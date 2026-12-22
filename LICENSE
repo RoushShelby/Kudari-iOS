@@ -1,0 +1,36 @@
+Kudari
+Copyright (c) 2026 RoushShelby. All rights reserved.
+
+This source code is made available for viewing only. It is not open source.
+
+Kudari is intended to always be free to use. Its source code is published so that anyone
+can inspect it and verify how the app handles their privacy and data. Publishing the code
+does not give anyone the right to reuse it.
+
+You may:
+  - read this code on GitHub,
+  - build and run it privately on your own device, solely to inspect and verify what the
+    app does, without sharing the result with anyone, and
+  - install and use the official Kudari app released from this repository.
+
+Unless you have the copyright holder's written permission, you may not:
+  - copy, modify, or create derivative works of any part of this code;
+  - distribute or redistribute this code, or any app or build made from it, in any form;
+  - sublicense, sell, rent, or otherwise use any part of this code for any commercial
+    purpose, including in a paid, ad-supported, or revenue-generating product or service; or
+  - use any part of this code, in whole or in part, in another project or product. Forking this repository on GitHub, which GitHub's Terms of Service allow,
+does not grant any of these rights.
+
+Collaborators may work on this code only under written permission from the copyright holder,
+and only within the scope of that permission.
+
+Third-party libraries, fonts, map data and services used by Kudari keep their own licenses
+and terms; see THIRD_PARTY_NOTICES.md and the licenses/ folder. Nothing in this file limits
+the rights those licenses grant.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE.
+
+For permission requests, contact kudariapp.dev@gmail.com.
