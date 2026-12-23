@@ -2,7 +2,9 @@
 
 An iPhone version of [Kudari](https://github.com/RoushShelby/Kudari), the touge-themed drive tracker for Android. It is a personal build for a jailbroken iPhone 6s on iOS 13.6.1, not an App Store app.
 
-**So far:** a first test build with the map, your position and your live speed. It doesn't record drives yet.
+It records drives, also with the screen off, and shows them with stats, a speed graph and a replay. It finds places and gives spoken directions, warns over the speed limit, draws pace notes in the Rally look and times rally stages. Drives and stages stay on the phone, and a backup from the Android app can be brought in under Trips.
+
+It has only run in the simulator so far. Live traffic, and starting a drive while the app is closed, are only in the Android app.
 
 ## Install
 
@@ -20,6 +22,7 @@ The app is Swift and UIKit, for iOS 13 and newer.
 
 - `App/` is the iPhone app.
 - `KudariCore/` holds the driving rules, ported from Android along with their tests. Run them with `swift test --package-path KudariCore`.
+- `scripts/screenshots.sh` runs the app on a simulated drive and takes the pictures that come with every build.
 - `project.yml` describes the Xcode project. Run `xcodegen` to create `Kudari.xcodeproj`.
 
 Use Xcode 15.4 or 16.4. MapLibre has to stay on version 6, because version 7 needs iOS 15.5.
@@ -28,4 +31,8 @@ Use Xcode 15.4 or 16.4. MapLibre has to stay on version 6, because version 7 nee
 
 Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Tiles by [OpenFreeMap](https://openfreemap.org/) © [OpenMapTiles](https://openmaptiles.org/), drawn with [MapLibre](https://maplibre.org/) (BSD 2-Clause). Fonts: Geist and Saira Condensed, under the SIL Open Font License (see `licenses/`).
 
-All rights reserved, see [LICENSE](LICENSE).
+## License
+
+Kudari is free to use, and its source code is public so anyone can verify its privacy. It is **not** open source: all rights are reserved. You may read the code, and build it on your own device to check what it does, but you may not copy, modify, redistribute, sell, or use any part of it commercially or in another project without written permission. See [LICENSE](LICENSE).
+
+That license covers Kudari's own code. Bundled libraries and fonts keep their own licenses, and map data and services have their own terms; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
