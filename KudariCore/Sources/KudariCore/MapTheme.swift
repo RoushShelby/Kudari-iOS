@@ -1,5 +1,53 @@
-/// The Minimal map look: neutral greys, drawn from OpenFreeMap's OpenStreetMap vector tiles.
-/// Colors and layers match the Android app's Minimal style, with flat buildings only.
+/// The map looks to choose from. The names match the Android app's.
+public enum MapLook: String, CaseIterable {
+    case minimal = "MINIMAL"
+    case modern = "MODERN"
+    case rally = "RALLY"
+    case satellite = "SATELLITE"
+
+    public var label: String { rawValue.prefix(1) + rawValue.dropFirst().lowercased() }
+
+    public var detail: String {
+        switch self {
+        case .minimal: return "Quiet neutral greys"
+        case .modern: return "Colored roads and parks"
+        case .rally: return "Dirt roads and grass"
+        case .satellite: return "Aerial pictures"
+        }
+    }
+
+    public func styleJSON(dark: Bool) -> String {
+        switch self {
+        case .minimal: return (dark ? MapTheme.dark : .light).styleJSON
+        case .modern: return (dark ? MapTheme.modernDark : .modernLight).styleJSON
+        case .rally: return (dark ? MapTheme.rallyDark : .rallyLight).styleJSON
+        case .satellite: return MapLook.satelliteJSON
+        }
+    }
+
+    private static let satelliteJSON = """
+        {
+          "version": 8,
+          "name": "Kudari satellite",
+          "sources": {
+            "satellite": {
+              "type": "raster",
+              "tiles": ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+              "tileSize": 256,
+              "maxzoom": 19,
+              "attribution": "Esri, Maxar, Earthstar Geographics"
+            }
+          },
+          "layers": [
+            { "id": "background", "type": "background", "paint": { "background-color": "#0E1B1A" } },
+            { "id": "satellite", "type": "raster", "source": "satellite" }
+          ]
+        }
+        """
+}
+
+/// The colors of a map look, drawn from OpenFreeMap's OpenStreetMap vector tiles. Colors and layers
+/// match the Android app's, with flat buildings only.
 public struct MapTheme: Equatable {
     public let ground: String
     public let water: String
@@ -51,6 +99,78 @@ public struct MapTheme: Equatable {
         rail: "#32323D",
         labelText: "#F4F4F5",
         labelHalo: "#09090B"
+    )
+
+    static let modernLight = MapTheme(
+        ground: "#F1F3F4",
+        water: "#AADAFF",
+        park: "#CDEAC0",
+        buildingFill: "#E3E6EB",
+        buildingRim: "#D2D7DF",
+        roadCasing: "#7C8696",
+        roadMinor: "#FFFFFF",
+        roadSecondary: "#FFFBEB",
+        roadPrimary: "#FEF08A",
+        roadPrimaryCasing: "#CA8A04",
+        motorwayFill: "#FDBA74",
+        motorwayCasing: "#EA580C",
+        rail: "#9AA2AF",
+        labelText: "#18181B",
+        labelHalo: "#FFFFFF"
+    )
+
+    static let modernDark = MapTheme(
+        ground: "#0B0E14",
+        water: "#0E1E33",
+        park: "#0D1214",
+        buildingFill: "#242A35",
+        buildingRim: "#3A4251",
+        roadCasing: "#1E2532",
+        roadMinor: "#465068",
+        roadSecondary: "#566179",
+        roadPrimary: "#6A7690",
+        roadPrimaryCasing: "#8792AC",
+        motorwayFill: "#7C89A6",
+        motorwayCasing: "#9AA6C2",
+        rail: "#2A303C",
+        labelText: "#D3DAE6",
+        labelHalo: "#0B0E14"
+    )
+
+    static let rallyLight = MapTheme(
+        ground: "#6E8C45",
+        water: "#4F8DA6",
+        park: "#3F6A2C",
+        buildingFill: "#B9A684",
+        buildingRim: "#8E7B5B",
+        roadCasing: "#6B5A3C",
+        roadMinor: "#B0916A",
+        roadSecondary: "#B0916A",
+        roadPrimary: "#A88A62",
+        roadPrimaryCasing: "#6B5A3C",
+        motorwayFill: "#A0825A",
+        motorwayCasing: "#5E4E33",
+        rail: "#5B5446",
+        labelText: "#FFF8EC",
+        labelHalo: "#2A2116"
+    )
+
+    static let rallyDark = MapTheme(
+        ground: "#26361C",
+        water: "#17323F",
+        park: "#1A2C14",
+        buildingFill: "#4A4030",
+        buildingRim: "#5E523D",
+        roadCasing: "#2C2418",
+        roadMinor: "#6E5A40",
+        roadSecondary: "#6E5A40",
+        roadPrimary: "#6A563C",
+        roadPrimaryCasing: "#2C2418",
+        motorwayFill: "#64513A",
+        motorwayCasing: "#B0602A",
+        rail: "#3D3A30",
+        labelText: "#F2E8D6",
+        labelHalo: "#120E0A"
     )
 
     /// The full MapLibre style document for this theme.

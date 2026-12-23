@@ -1,0 +1,159 @@
+import KudariCore
+import UIKit
+
+/// Pick a place to drive to: home, favorites and recent places, or a search.
+final class SearchViewController: UITableViewController, UISearchBarDelegate {
+    private struct Section {
+        let title: String?
+        let places: [Place]
+    }
+
+    private let near: Stage.Spot?
+    private let onPick: (Place) -> Void
+    private let service = PlaceSearchService()
+    private let searchBar = UISearchBar()
+    private var results: [Place] = []
+    private var sections: [Section] = []
+    private var isSearching = false
+    private var pending: DispatchWorkItem?
+
+    init(near: Stage.Spot?, onPick: @escaping (Place) -> Void) {
+        self.near = near
+        self.onPick = onPick
+        super.init(style: .insetGrouped)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        searchBar.placeholder = "Where to?"
+        searchBar.delegate = self
+        searchBar.autocorrectionType = .no
+        navigationItem.titleView = searchBar
+        navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(close))
+        tableView.keyboardDismissMode = .onDrag
+        reload()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        searchBar.becomeFirstResponder()
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        pending?.cancel()
+        service.cancel()
+    }
+
+    @objc private func close() { dismiss(animated: true) }
+
+    private var typed: String { (searchBar.text ?? "").trimmingCharacters(in: .whitespaces) }
+
+    private func reload() {
+        if typed.count < 2 {
+            let store = PlaceStore.shared
+            sections = [
+                Section(title: "Home", places: store.home.map { [$0] } ?? []),
+                Section(title: "Favorites", places: store.favorites),
+                Section(title: "Recent", places: store.recents)
+            ].filter { !$0.places.isEmpty }
+        } else {
+            sections = [Section(title: nil, places: results)]
+        }
+        let empty = sections.allSatisfy { $0.places.isEmpty }
+        let note = UILabel.make(Theme.bodyFont(size: 15), .secondaryLabel, lines: 0)
+        note.textAlignment = .center
+        note.text = typed.count < 2 ? "Search for a place or an address."
+            : isSearching ? "Searching…" : "Nothing found. Check the spelling or the connection."
+        tableView.backgroundView = empty ? note : nil
+        tableView.reloadData()
+    }
+
+    // MARK: Searching
+
+    func searchBar(_ searchBar: UISearchBar, textDidChange searchText: String) {
+        pending?.cancel()
+        results = []
+        isSearching = typed.count >= 2
+        if !isSearching { service.cancel() }
+        reload()
+        guard isSearching else { return }
+        // Waits for a short stop in typing, to be easy on the free search server.
+        let work = DispatchWorkItem { [weak self] in self?.search() }
+        pending = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45, execute: work)
+    }
+
+    func searchBarSearchButtonClicked(_ searchBar: UISearchBar) { searchBar.resignFirstResponder() }
+
+    private func search() {
+        service.search(typed, near: near) { [weak self] places, finished in
+            self?.results = places
+            self?.isSearching = !finished
+            self?.reload()
+        }
+    }
+
+    // MARK: Table
+
+    override func numberOfSections(in tableView: UITableView) -> Int { sections.count }
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { sections[section].places.count }
+    override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? { sections[section].title }
+
+    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let place = sections[indexPath.section].places[indexPath.row]
+        let cell = tableView.dequeueReusableCell(withIdentifier: "place") ?? UITableViewCell(style: .subtitle, reuseIdentifier: "place")
+        cell.textLabel?.text = place.name
+        cell.textLabel?.font = Theme.bodyFont(size: 16)
+        var detail = place.address
+        if let near = near {
+            let away = TripInfo.distanceLeft(near.meters(to: place.lat, place.lng), metric: Preferences.metric)
+            detail = detail.isEmpty ? away : "\(away), \(detail)"
+        }
+        cell.detailTextLabel?.text = detail
+        cell.detailTextLabel?.textColor = .secondaryLabel
+        cell.detailTextLabel?.numberOfLines = 2
+        cell.accessoryType = PlaceStore.shared.isFavorite(place) ? .checkmark : .none
+        cell.tintColor = Theme.accent
+        return cell
+    }
+
+    override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        let place = sections[indexPath.section].places[indexPath.row]
+        dismiss(animated: true) { self.onPick(place) }
+    }
+
+    override func tableView(
+        _ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath
+    ) -> UISwipeActionsConfiguration? {
+        let place = sections[indexPath.section].places[indexPath.row]
+        let store = PlaceStore.shared
+        let favorite = UIContextualAction(style: .normal, title: store.isFavorite(place) ? "Unfavorite" : "Favorite") { [weak self] _, _, done in
+            store.toggleFavorite(place)
+            done(true)
+            self?.reload()
+        }
+        favorite.backgroundColor = Theme.accent
+        let isHome = store.home?.isSameSpot(as: place) ?? false
+        let home = UIContextualAction(style: .normal, title: isHome ? "Not home" : "Home") { [weak self] _, _, done in
+            store.home = isHome ? nil : place
+            done(true)
+            self?.reload()
+        }
+        home.backgroundColor = .systemBlue
+        var actions = [favorite, home]
+        if sections[indexPath.section].title == "Recent" {
+            actions.insert(UIContextualAction(style: .destructive, title: "Remove") { [weak self] _, _, done in
+                store.removeRecent(place)
+                done(true)
+                self?.reload()
+            }, at: 0)
+        }
+        let swipe = UISwipeActionsConfiguration(actions: actions)
+        swipe.performsFirstActionWithFullSwipe = false
+        return swipe
+    }
+}

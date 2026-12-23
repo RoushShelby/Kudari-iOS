@@ -1,7 +1,6 @@
 name: Build and test
 
-# Mac minutes on a private repo are limited, so only the newest push of a pull request builds,
-# and changes to documents don't build at all.
+# Only the newest push of a pull request builds, and changes to documents don't build at all.
 on:
   pull_request:
     paths-ignore: ['**.md', 'licenses/**', 'LICENSE']
@@ -65,18 +64,7 @@ jobs:
           xcodebuild -project Kudari.xcodeproj -scheme Kudari -configuration Debug \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim \
             ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build | tail -20
-          device=$(xcrun simctl create kudari-test 'iPhone SE (3rd generation)')
-          xcrun simctl bootstatus "$device" -b
-          xcrun simctl install "$device" build/sim/Build/Products/Debug-iphonesimulator/Kudari.app
-          xcrun simctl privacy "$device" grant location com.kudari.ios
-          xcrun simctl location "$device" start --speed=20 --interval=1 30.2500,-97.7500 30.2700,-97.7400 30.2900,-97.7350
-          xcrun simctl launch "$device" com.kudari.ios
-          sleep 40
-          xcrun simctl io "$device" screenshot build/light.png
-          xcrun simctl ui "$device" appearance dark
-          sleep 15
-          xcrun simctl io "$device" screenshot build/dark.png
-          xcrun simctl spawn "$device" launchctl list | grep com.kudari.ios
+          scripts/screenshots.sh build/sim/Build/Products/Debug-iphonesimulator/Kudari.app build/screens
 
       # A pre-release per pull request, replaced by each new build.
       - name: Post the install file
@@ -87,6 +75,6 @@ jobs:
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           gh release delete "$TAG" --cleanup-tag --yes 2>/dev/null || true
-          gh release create "$TAG" build/Kudari.ipa build/light.png build/dark.png \
+          gh release create "$TAG" build/Kudari.ipa build/screens/* \
             --prerelease --target "$SHA" --title "Kudari for iPhone, $TAG" \
             --notes "Build ${{ github.run_number }} of ${SHA:0:7}, for a jailbroken iPhone with AppSync Unified."

@@ -1,7 +1,7 @@
 import CoreLocation
 import KudariCore
 
-/// Full-rate GPS while the app is open.
+/// Full-rate GPS. It keeps running with the screen off only while `inBackground` is set.
 final class LocationService: NSObject, CLLocationManagerDelegate {
     var onFix: ((GeoPoint, _ accuracyMeters: Double) -> Void)?
     /// Called with true when the person has turned location off for Kudari.
@@ -9,12 +9,21 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 
     private let manager = CLLocationManager()
 
+    /// Set while a drive is recording. iOS then shows its blue location bar.
+    var inBackground = false {
+        didSet {
+            manager.allowsBackgroundLocationUpdates = inBackground
+            manager.showsBackgroundLocationIndicator = inBackground
+        }
+    }
+
     override init() {
         super.init()
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyBestForNavigation
         manager.distanceFilter = kCLDistanceFilterNone
         manager.activityType = .automotiveNavigation
+        manager.pausesLocationUpdatesAutomatically = false
     }
 
     func start() {
@@ -22,20 +31,18 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         manager.startUpdatingLocation()
     }
 
-    func stop() {
-        manager.stopUpdatingLocation()
-    }
+    func stop() { manager.stopUpdatingLocation() }
 
     // iOS 13 only has this older callback; newer versions still call it.
     func locationManager(_ manager: CLLocationManager, didChangeAuthorization status: CLAuthorizationStatus) {
         onDenied?(status == .denied || status == .restricted)
-        if status == .authorizedWhenInUse || status == .authorizedAlways {
-            manager.startUpdatingLocation()
-        }
+        if status == .authorizedWhenInUse || status == .authorizedAlways { manager.startUpdatingLocation() }
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         for location in locations where location.horizontalAccuracy >= 0 {
+            // iOS first hands over the last known position, which can be hours old.
+            guard abs(location.timestamp.timeIntervalSinceNow) < 10 else { continue }
             let point = GeoPoint(
                 lat: location.coordinate.latitude,
                 lng: location.coordinate.longitude,

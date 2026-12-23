@@ -42,3 +42,15 @@ final class DriveViewTests: XCTestCase {
         }
     }
 }
+
+final class MapLookTests: XCTestCase {
+    func testEveryLookIsAValidStyle() throws {
+        for look in MapLook.allCases {
+            for dark in [true, false] {
+                let json = try JSONSerialization.jsonObject(with: Data(look.styleJSON(dark: dark).utf8)) as? [String: Any]
+                XCTAssertEqual(json?["version"] as? Int, 8, look.label)
+                XCTAssertFalse((json?["layers"] as? [Any] ?? []).isEmpty)
+            }
+        }
+    }
+}

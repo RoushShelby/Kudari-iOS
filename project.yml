@@ -15,7 +15,13 @@ targets:
   Kudari:
     type: application
     platform: iOS
-    sources: [App]
+    sources:
+      - App
+      # Shown under Settings, Licenses and credits.
+      - path: licenses
+        buildPhase: resources
+      - path: LICENSE
+        buildPhase: resources
     dependencies:
       - package: KudariCore
       - package: MapLibre
@@ -25,7 +31,7 @@ targets:
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        MARKETING_VERSION: "0.1"
+        MARKETING_VERSION: "0.2"
         CURRENT_PROJECT_VERSION: "1"
     info:
       path: App/Info.plist
@@ -40,7 +46,26 @@ targets:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        NSLocationWhenInUseUsageDescription: Kudari shows your position and speed on the map while you drive.
+        NSLocationWhenInUseUsageDescription: Kudari shows your position and speed, and records your drives, also with the screen off.
+        NSPhotoLibraryAddUsageDescription: Kudari saves the picture of a drive to your photos when you ask it to.
+        # Location records a drive with the screen off, audio reads directions out loud meanwhile.
+        UIBackgroundModes: [location, audio]
+        # Kudari can open backups and GPX files sent to it from Files, Mail or AirDrop.
+        LSSupportsOpeningDocumentsInPlace: false
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Kudari backup
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.json]
+          - CFBundleTypeName: GPX track
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.topografix.gpx]
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.topografix.gpx
+            UTTypeDescription: GPX track
+            UTTypeConformsTo: [public.xml]
+            UTTypeTagSpecification:
+              public.filename-extension: [gpx]
+              public.mime-type: [application/gpx+xml]
 schemes:
   Kudari:
     build:

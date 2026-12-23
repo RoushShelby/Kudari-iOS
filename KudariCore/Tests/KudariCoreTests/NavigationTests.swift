@@ -176,7 +176,7 @@ final class NavigationTests: XCTestCase {
     {"code":"Ok","routes":[{"distance":1000,"duration":90,"geometry":{"type":"LineString","coordinates":[[-97.8,30.5],[-97.8,30.505],[-97.795,30.505]]},
      "legs":[{"steps":[
        {"distance":556,"name":"Main Street","maneuver":{"location":[-97.8,30.5],"type":"depart","bearing_before":0,"bearing_after":0}},
-       {"distance":444,"name":"","ref":"US 183","exits":"251;252","destinations":"Austin;Leander","intersections":[{"classes":["toll"]}],
+       {"distance":444,"name":"","ref":"US 183","exits":"251;252","destinations":"North;South","intersections":[{"classes":["toll"]}],
         "maneuver":{"location":[-97.8,30.505],"type":"turn","modifier":"right","bearing_before":0,"bearing_after":90}},
        {"distance":0,"maneuver":{"location":[-97.795,30.505],"type":"arrive","bearing_before":90,"bearing_after":0}}]}]}]}
     """
@@ -189,7 +189,7 @@ final class NavigationTests: XCTestCase {
         XCTAssertEqual(route.maneuvers[1].distanceFromStartMeters, 556)
         XCTAssertEqual(route.maneuvers[1].roadName, "US 183")
         XCTAssertEqual(route.maneuvers[1].exitNumber, "251")
-        XCTAssertEqual(route.maneuvers[1].destinations, "Austin, Leander")
+        XCTAssertEqual(route.maneuvers[1].destinations, "North, South")
         XCTAssertEqual(route.mainRoad, "Main Street")
         XCTAssertNil(Routing.parse(Data("{\"code\":\"NoRoute\"}".utf8)))
         XCTAssertNil(Routing.parse(Data("<html>".utf8)))
@@ -229,14 +229,14 @@ final class NavigationTests: XCTestCase {
     func testReadsPlaces() {
         let json = """
         {"features":[
-          {"geometry":{"coordinates":[-97.8,30.5]},"properties":{"name":"Taco Place","housenumber":"12","street":"Main St","city":"Leander","state":"Texas"}},
+          {"geometry":{"coordinates":[-97.8,30.5]},"properties":{"name":"Taco Place","housenumber":"12","street":"Main St","city":"Springfield","state":"Illinois"}},
           {"geometry":{"coordinates":[-97.8001,30.5]},"properties":{"name":"taco place"}},
-          {"geometry":{"coordinates":[-97.9,30.5]},"properties":{"housenumber":"9","street":"Oak Dr","town":"Leander"}},
+          {"geometry":{"coordinates":[-97.9,30.5]},"properties":{"housenumber":"9","street":"Oak Dr","town":"Springfield"}},
           {"geometry":{"coordinates":[]},"properties":{}}]}
         """
         let places = PlaceSearch.parsePhoton(Data(json.utf8))
         XCTAssertEqual(places.map { $0.name }, ["Taco Place", "taco place", "9 Oak Dr"])
-        XCTAssertEqual(places[0].address, "12 Main St, Leander, Texas")
+        XCTAssertEqual(places[0].address, "12 Main St, Springfield, Illinois")
         XCTAssertEqual(PlaceSearch.merge(places, places).count, 2)
     }
 }

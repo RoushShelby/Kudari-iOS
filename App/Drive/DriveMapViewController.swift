@@ -1,0 +1,435 @@
+import KudariCore
+import MapLibre
+import UIKit
+
+/// The drive screen: map, car, next turn, speed, and the controls of a drive.
+final class DriveMapViewController: UIViewController {
+    private static let drivingZoom = 16.0
+    private static let gestures: MLNCameraChangeReason = [
+        .gesturePan, .gesturePinch, .gestureRotate, .gestureZoomIn, .gestureZoomOut,
+        .gestureOneFingerZoom, .gestureTilt
+    ]
+    private static let trailMs = 2_000.0
+
+    private let session = DriveSession.shared
+    private let smoother = LiveMotionSmoother()
+    private let follow = BehindCarFollow()
+
+    private var mapView: MLNMapView!
+    private let lines = MapLines()
+    private let marker = CarMarkerView()
+    private let card = DriveCardView()
+    private let guidanceView = GuidanceView()
+    private let toast = ToastView()
+    private lazy var searchButton = makeSearchButton()
+    private lazy var recenterButton = MapButton("location.fill", label: "Center on my position") { [weak self] in self?.recenter() }
+    private lazy var voiceButton = MapButton("speaker.2.fill", label: "Voice") { [weak self] in self?.nextVoiceMode() }
+    private lazy var settingsButton = ActionButton("Turn on location in Settings") {
+        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+    }
+
+    private var displayLink: CADisplayLink?
+    private var following = true
+    private var hasCentered = false
+    private var fingerDown = false
+    private var lastTouchMs = 0.0
+    private var frames = 0
+    private var framesSinceMs = 0.0
+    private var trailDrawnMs = 0.0
+    private var shownStyle = ""
+    private var shownRoutes: [Route] = []
+    private var shownRoute = -1
+    private var pins: [MLNPointAnnotation] = []
+
+    // MARK: Setup
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .systemBackground
+        setUpMap()
+        setUpControls()
+
+        session.onFix = { [weak self] in self?.receive($0) }
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(refresh), name: DriveSession.changed, object: nil)
+        center.addObserver(self, selector: #selector(refresh), name: Preferences.changed, object: nil)
+        center.addObserver(self, selector: #selector(showMessage), name: DriveSession.message, object: nil)
+        center.addObserver(self, selector: #selector(resume), name: UIApplication.didBecomeActiveNotification, object: nil)
+        center.addObserver(self, selector: #selector(pause), name: UIApplication.didEnterBackgroundNotification, object: nil)
+        refresh()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        if UIApplication.shared.applicationState != .background { resume() }
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        // The map needs no frames while another tab is open. The drive itself goes on.
+        pause()
+    }
+
+    private func setUpMap() {
+        shownStyle = styleJSON
+        mapView = MLNMapView(frame: view.bounds, styleJSON: shownStyle)
+        mapView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        mapView.delegate = self
+        mapView.automaticallyAdjustsContentInset = false
+        mapView.logoView.isHidden = true
+        mapView.attributionButtonPosition = .bottomLeft
+        mapView.compassViewPosition = .topRight
+        mapView.tintColor = Theme.accent
+        mapView.setCenter(CLLocationCoordinate2D(latitude: 39.5, longitude: -98.35), zoomLevel: 3, animated: false)
+        view.addSubview(mapView)
+
+        marker.isHidden = true
+        view.addSubview(marker)
+
+        // Watches for fingers without taking touches away from the map.
+        mapView.addGestureRecognizer(TouchWatcher { [weak self] down in
+            self?.fingerDown = down
+            self?.lastTouchMs = Self.nowMs
+        })
+        mapView.addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(heldMap)))
+    }
+
+    private func makeSearchButton() -> UIButton {
+        let button = ActionButton("Where to?", icon: "magnifyingglass", color: Theme.card, textColor: .label) { [weak self] in
+            self?.openSearch()
+        }
+        button.contentHorizontalAlignment = .leading
+        button.layer.shadowOpacity = 0.15
+        button.layer.shadowRadius = 8
+        button.layer.shadowOffset = CGSize(width: 0, height: 2)
+        return button
+    }
+
+    private func setUpControls() {
+        recenterButton.isHidden = true
+        settingsButton.isHidden = true
+        guidanceView.isHidden = true
+        for control in [card, guidanceView, searchButton, recenterButton, voiceButton, settingsButton, toast] as [UIView] {
+            control.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(control)
+        }
+        let safe = view.safeAreaLayoutGuide
+        // As wide as the screen in portrait, at the left side in landscape.
+        func widths(_ item: UIView) -> [NSLayoutConstraint] {
+            let full = item.widthAnchor.constraint(equalTo: safe.widthAnchor, constant: -24)
+            full.priority = .defaultHigh
+            return [full, item.widthAnchor.constraint(lessThanOrEqualToConstant: 400), item.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: 12)]
+        }
+        NSLayoutConstraint.activate(widths(card) + widths(guidanceView) + widths(searchButton) + [
+            card.bottomAnchor.constraint(equalTo: safe.bottomAnchor, constant: -10),
+            guidanceView.topAnchor.constraint(equalTo: safe.topAnchor, constant: 8),
+            searchButton.topAnchor.constraint(equalTo: safe.topAnchor, constant: 8),
+            recenterButton.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -12),
+            recenterButton.bottomAnchor.constraint(equalTo: voiceButton.topAnchor, constant: -10),
+            voiceButton.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -12),
+            settingsButton.centerXAnchor.constraint(equalTo: safe.centerXAnchor),
+            settingsButton.centerYAnchor.constraint(equalTo: safe.centerYAnchor),
+            toast.centerXAnchor.constraint(equalTo: safe.centerXAnchor),
+            toast.bottomAnchor.constraint(equalTo: card.topAnchor, constant: -12),
+            toast.widthAnchor.constraint(lessThanOrEqualTo: safe.widthAnchor, constant: -150)
+        ])
+        placeVoiceButton()
+    }
+
+    private lazy var voiceBottomPortrait = voiceButton.bottomAnchor.constraint(equalTo: card.topAnchor, constant: -10)
+    private lazy var voiceBottomLandscape = voiceButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -10)
+
+    private var isWide: Bool { view.bounds.width > view.bounds.height }
+
+    /// Above the card in portrait; beside it, in the corner, in landscape.
+    private func placeVoiceButton() {
+        let (wanted, other) = isWide ? (voiceBottomLandscape, voiceBottomPortrait) : (voiceBottomPortrait, voiceBottomLandscape)
+        guard !wanted.isActive else { return }
+        other.isActive = false
+        wanted.isActive = true
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        placeVoiceButton()
+        // The car sits low in the part of the map that nothing covers, so most of it is road ahead.
+        let safe = view.safeAreaInsets
+        let inset: UIEdgeInsets
+        if isWide {
+            inset = UIEdgeInsets(top: view.bounds.height * 0.4, left: card.frame.maxX, bottom: safe.bottom, right: 0)
+        } else {
+            let bottom = view.bounds.height - card.frame.minY
+            inset = UIEdgeInsets(top: safe.top + max(0, view.bounds.height - bottom - safe.top) * 0.4, left: 0, bottom: bottom, right: 0)
+        }
+        guard mapView.contentInset != inset else { return }
+        mapView.setContentInset(inset, animated: false, completionHandler: nil)
+        // MapLibre moves its compass and info button by the inset. Put the compass back in its
+        // corner, under the search bar or the next turn.
+        mapView.compassViewMargins = CGPoint(x: 8, y: safe.top + 100 - inset.top)
+    }
+
+    override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+        super.traitCollectionDidChange(previous)
+        updateStyle()
+    }
+
+    private var styleJSON: String { Preferences.mapLook.styleJSON(dark: traitCollection.userInterfaceStyle == .dark) }
+
+    private func updateStyle() {
+        let wanted = styleJSON
+        guard mapView != nil, wanted != shownStyle else { return }
+        shownStyle = wanted
+        mapView.styleJSON = wanted
+    }
+
+    // MARK: What the session says
+
+    @objc private func refresh() {
+        updateStyle()
+        card.refresh()
+        settingsButton.isHidden = !session.isLocationDenied
+        if let guidance = session.guidance {
+            guidanceView.show(guidance, rally: session.stage != nil || Preferences.voiceStyle == .paceNotes)
+        }
+        guidanceView.isHidden = session.guidance == nil
+        searchButton.isHidden = session.guidance != nil
+        let mode = Preferences.voiceMode
+        let icons: [VoiceMode: String] = [.directions: "speaker.2.fill", .alertsOnly: "exclamationmark.bubble.fill", .off: "speaker.slash.fill"]
+        voiceButton.show(icons[mode] ?? "speaker.2.fill", label: "Voice: \(mode.label)")
+        showRoutes()
+        showTrail()
+    }
+
+    @objc private func showMessage(_ note: Notification) {
+        if let text = note.object as? String { toast.show(text) }
+    }
+
+    private func showRoutes() {
+        guard session.routes != shownRoutes || session.selectedRoute != shownRoute || session.routes.isEmpty != pins.isEmpty else { return }
+        let isNew = session.routes != shownRoutes
+        shownRoutes = session.routes
+        shownRoute = session.selectedRoute
+        let others = shownRoutes.enumerated().filter { $0.offset != shownRoute }.map { $0.element.points.map { $0.coordinate } }
+        let chosen = session.route?.points.map { $0.coordinate } ?? []
+        lines.set("route-others", parts: others, color: .systemGray, width: 5, on: mapView)
+        lines.set("route-edge", chosen, color: .white, width: 10, on: mapView)
+        lines.set("route", chosen, color: UIColor(rgb: 0x2563EB), width: 7, on: mapView)
+        showPins(end: chosen.last)
+        if isNew && !session.isDriving && !chosen.isEmpty {
+            following = false
+            recenterButton.isHidden = !hasCentered
+            // The content inset already keeps the route clear of the card.
+            mapView.show(shownRoutes.flatMap { $0.points.map { $0.coordinate } },
+                         padding: UIEdgeInsets(top: isWide ? 40 : -60, left: 30, bottom: 30, right: 30), animated: true)
+        } else if isNew && chosen.isEmpty {
+            recenter()
+        }
+    }
+
+    private func showPins(end: CLLocationCoordinate2D?) {
+        if !pins.isEmpty { mapView.removeAnnotations(pins) }
+        pins = []
+        guard let end = end else { return }
+        let finish = MLNPointAnnotation()
+        finish.coordinate = end
+        finish.title = session.destination?.name
+        pins = [finish]
+        if let stage = session.stage {
+            let start = MLNPointAnnotation()
+            start.coordinate = CLLocationCoordinate2D(latitude: stage.start.lat, longitude: stage.start.lng)
+            start.title = "Stage start"
+            pins.append(start)
+        }
+        mapView.addAnnotations(pins)
+    }
+
+    /// The line behind the car. Redrawing it is the heaviest part of the map, so not on every fix.
+    private func showTrail() {
+        let now = Self.nowMs
+        guard now - trailDrawnMs >= Self.trailMs else { return }
+        trailDrawnMs = now
+        let path = session.isDriving ? session.recorder.path.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lng) } : []
+        lines.set("trail", path, color: Theme.accent, width: 5, on: mapView)
+    }
+
+    // MARK: Actions
+
+    private func openSearch() {
+        guard DriveRules.searchAllowed(passenger: false, speedMph: session.speedMph) else {
+            let ask = UIAlertController(title: "You're driving", message: "Only a passenger should type now.", preferredStyle: .alert)
+            ask.addAction(UIAlertAction(title: "I'm a passenger", style: .default) { [weak self] _ in self?.presentSearch() })
+            ask.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+            present(ask, animated: true)
+            return
+        }
+        presentSearch()
+    }
+
+    private func presentSearch() {
+        let search = SearchViewController(near: session.fix.map { Stage.Spot(lat: $0.lat, lng: $0.lng) }) { [weak self] place in
+            self?.session.go(to: place)
+        }
+        present(UINavigationController(rootViewController: search), animated: true)
+    }
+
+    private func nextVoiceMode() {
+        Preferences.voiceMode = Preferences.voiceMode.next
+        toast.show("Voice: \(Preferences.voiceMode.label)")
+    }
+
+    private var stageStart: Stage.Spot?
+
+    @objc private func heldMap(_ press: UILongPressGestureRecognizer) {
+        guard press.state == .began, !session.isDriving else { return }
+        let at = press.location(in: mapView)
+        let spot = mapView.convert(at, toCoordinateFrom: mapView)
+        let here = Stage.Spot(lat: spot.latitude, lng: spot.longitude)
+        let menu = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+        menu.addAction(UIAlertAction(title: "Drive here", style: .default) { [weak self] _ in
+            self?.session.go(to: Place(name: "Dropped pin", lat: here.lat, lng: here.lng))
+        })
+        menu.addAction(UIAlertAction(title: "Start a stage here", style: .default) { [weak self] _ in
+            self?.stageStart = here
+            self?.toast.show("Stage start set. Now hold the map where the stage ends.")
+        })
+        if let start = stageStart {
+            menu.addAction(UIAlertAction(title: "End the stage here", style: .default) { [weak self] _ in self?.saveStage(from: start, to: here) })
+        }
+        menu.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        menu.popoverPresentationController?.sourceView = mapView
+        menu.popoverPresentationController?.sourceRect = CGRect(origin: at, size: .zero)
+        present(menu, animated: true)
+    }
+
+    private func saveStage(from start: Stage.Spot, to finish: Stage.Spot) {
+        guard start.meters(to: finish.lat, finish.lng) > StageTimer.lineMeters * 3 else {
+            toast.show("The end is too close to the start.")
+            return
+        }
+        askForText("Name this stage", value: "Stage \(StageStore.shared.stages.count + 1)", button: "Save") { [weak self] name in
+            let stage = Stage(name: Trip.plainText(name, max: 60), start: start, finish: finish)
+            StageStore.shared.save(stage)
+            self?.stageStart = nil
+            self?.session.go(to: stage)
+        }
+    }
+
+    // MARK: Moving map
+
+    private static var nowMs: Double { CACurrentMediaTime() * 1000 }
+
+    private func receive(_ fix: GeoPoint) {
+        smoother.onFix(fix, nowMs: Self.nowMs)
+        if !hasCentered {
+            hasCentered = true
+            marker.isHidden = false
+            mapView.setCenter(coordinate, zoomLevel: Self.drivingZoom, animated: false)
+            draw()
+        }
+    }
+
+    private var coordinate: CLLocationCoordinate2D {
+        CLLocationCoordinate2D(latitude: smoother.lat, longitude: smoother.lng)
+    }
+
+    @objc private func frame() {
+        let now = Self.nowMs
+        countFrame(now)
+        guard hasCentered else { return }
+
+        let changed = smoother.step(nowMs: now)
+        follow.onSpeed(smoother.speedMph, nowMs: now)
+        if BehindCarFollow.shouldAutoRecenter(
+            following: following, behindCar: follow.moving, hasLocation: true,
+            fingerDown: fingerDown, lastTouchMs: lastTouchMs, nowMs: now
+        ) {
+            recenter()
+        }
+        if changed { draw() }
+    }
+
+    private func draw() {
+        card.show(speedMph: smoother.speedMph)
+        if following {
+            let heading = follow.moving ? smoother.bearing : mapView.direction
+            mapView.setCenter(coordinate, zoomLevel: mapView.zoomLevel, direction: heading, animated: false)
+        }
+        placeMarker()
+    }
+
+    private func placeMarker() {
+        guard hasCentered else { return }
+        marker.center = mapView.convert(coordinate, toPointTo: view)
+        let turn = (smoother.bearing - mapView.direction) * .pi / 180
+        marker.transform = CGAffineTransform(rotationAngle: CGFloat(turn))
+    }
+
+    private func recenter() {
+        following = true
+        recenterButton.isHidden = true
+        guard hasCentered else { return }
+        if mapView.zoomLevel < 13 { mapView.zoomLevel = Self.drivingZoom }
+        draw()
+    }
+
+    private func countFrame(_ now: Double) {
+        if framesSinceMs == 0 { framesSinceMs = now }
+        frames += 1
+        let elapsed = now - framesSinceMs
+        if elapsed >= 1000 {
+            card.fps = Int((Double(frames) * 1000 / elapsed).rounded())
+            frames = 0
+            framesSinceMs = now
+        }
+    }
+
+    @objc private func resume() {
+        guard displayLink == nil, isViewLoaded, tabBarController?.selectedViewController === self else { return }
+        frames = 0
+        framesSinceMs = 0
+        trailDrawnMs = 0
+        let link = CADisplayLink(target: self, selector: #selector(frame))
+        link.add(to: .main, forMode: .common)
+        displayLink = link
+        refresh()
+    }
+
+    @objc private func pause() {
+        displayLink?.invalidate()
+        displayLink = nil
+    }
+}
+
+extension DriveMapViewController: MLNMapViewDelegate {
+    func mapView(_ mapView: MLNMapView, regionWillChangeWith reason: MLNCameraChangeReason, animated: Bool) {
+        stopFollowing(ifGesture: reason)
+    }
+
+    func mapView(_ mapView: MLNMapView, regionIsChangingWith reason: MLNCameraChangeReason) {
+        stopFollowing(ifGesture: reason)
+        placeMarker()
+    }
+
+    func mapView(_ mapView: MLNMapView, regionDidChangeWith reason: MLNCameraChangeReason, animated: Bool) {
+        placeMarker()
+    }
+
+    func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) { lines.redraw(on: style) }
+
+    func mapView(_ mapView: MLNMapView, annotationCanShowCallout annotation: MLNAnnotation) -> Bool { true }
+
+    func mapViewDidFailLoadingMap(_ mapView: MLNMapView, withError error: Error) {
+        NSLog("Kudari map: %@", error.localizedDescription)
+        toast.show("The map didn't load. Check the connection.")
+    }
+
+    private func stopFollowing(ifGesture reason: MLNCameraChangeReason) {
+        guard !reason.isDisjoint(with: Self.gestures) else { return }
+        following = false
+        recenterButton.isHidden = !hasCentered
+    }
+}
+
+extension GeoPoint {
+    var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: lat, longitude: lng) }
+}
