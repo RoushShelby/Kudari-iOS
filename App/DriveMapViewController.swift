@@ -134,6 +134,11 @@ final class DriveMapViewController: UIViewController {
         )
         if mapView.contentInset != inset {
             mapView.setContentInset(inset, animated: false, completionHandler: nil)
+            // MapLibre moves its compass and info button down by the inset. Undo that, so they
+            // stay in the top corners just under the status bar.
+            let margin = CGPoint(x: 8, y: 8 + view.safeAreaInsets.top - inset.top)
+            mapView.attributionButtonMargins = margin
+            mapView.compassViewMargins = margin
         }
     }
 
