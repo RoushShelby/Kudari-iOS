@@ -31,7 +31,8 @@ show() {
 }
 picture() {
   xcrun simctl io "$device" screenshot "$out/$1.png"
-  xcrun simctl spawn "$device" launchctl list | grep -q "$id" || { echo "The app is not running at $1"; exit 1; }
+  # Not `grep -q`: it stops reading early, which the pipe then counts as a failure.
+  xcrun simctl spawn "$device" launchctl list | grep "$id" >/dev/null || { echo "The app is not running at $1"; exit 1; }
 }
 drive() {
   # shellcheck disable=SC2086

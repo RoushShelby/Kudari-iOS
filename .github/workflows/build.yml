@@ -66,6 +66,16 @@ jobs:
             ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build | tail -20
           scripts/screenshots.sh build/sim/Build/Products/Debug-iphonesimulator/Kudari.app build/screens
 
+      - name: Keep the pictures of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: |
+            build/screens
+            ~/Library/Logs/DiagnosticReports/Kudari*
+          if-no-files-found: ignore
+
       # A pre-release per pull request, replaced by each new build.
       - name: Post the install file
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
