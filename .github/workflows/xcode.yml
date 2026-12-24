@@ -19,7 +19,8 @@ permissions:
 jobs:
   project:
     name: Project file is up to date
-    runs-on: macos-15
+    # Intel Macs are free sooner.
+    runs-on: macos-15-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -43,7 +44,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: Xcode 16.4 for iPhone, runner: macos-15, xcode: Xcode_16.4.app, destination: generic/platform=iOS }
+          - { name: Xcode 16.4 for iPhone, runner: macos-15-intel, xcode: Xcode_16.4.app, destination: generic/platform=iOS }
           - { name: Xcode 26 for the simulator, runner: macos-26, xcode: '', destination: generic/platform=iOS Simulator }
           - { name: Xcode 27 for the simulator, runner: xcode-27, xcode: '', destination: generic/platform=iOS Simulator }
     runs-on: ${{ matrix.runner }}
