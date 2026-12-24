@@ -91,6 +91,7 @@ final class PanelView: UIView {
 /// A filled button with a title, an icon, or both. At least 44 points high.
 final class ActionButton: UIButton {
     private let onTap: () -> Void
+    private var touchStart = CGPoint.zero
 
     init(_ title: String?, icon: String? = nil, color: UIColor = Theme.accent, textColor: UIColor = .white, onTap: @escaping () -> Void) {
         self.onTap = onTap
@@ -126,7 +127,25 @@ final class ActionButton: UIButton {
         if let glass = subviews.first(where: { $0 is GlassView }) { sendSubviewToBack(glass) }
     }
 
-    override var isHighlighted: Bool { didSet { if isHighlighted != oldValue { Motion.press(self, isHighlighted) } } }
+    override var isHighlighted: Bool {
+        didSet {
+            guard isHighlighted != oldValue else { return }
+            if hasGlass { Motion.pressGlass(self, isHighlighted) } else { Motion.press(self, isHighlighted) }
+        }
+    }
+
+    override func beginTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
+        touchStart = touch.location(in: superview)
+        return super.beginTracking(touch, with: event)
+    }
+
+    override func continueTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
+        let goesOn = super.continueTracking(touch, with: event)
+        if hasGlass, isHighlighted { Motion.pull(self, from: touchStart, to: touch.location(in: superview)) }
+        return goesOn
+    }
+
+    private var hasGlass: Bool { subviews.contains { $0 is GlassView } }
 
     func set(title: String?, icon: String?) {
         if self.title(for: .normal) != title { setTitle(title, for: .normal) }
@@ -140,17 +159,50 @@ final class ActionButton: UIButton {
     @objc private func tapped() { onTap() }
 }
 
+/// Round buttons that share one piece of glass. It grows when another one appears.
+final class MapButtons: UIView {
+    init(_ buttons: [MapButton]) {
+        super.init(frame: .zero)
+        GlassView.add(behind: self)
+        let stack = UIStackView(.vertical, spacing: 0, buttons)
+        addSubview(stack)
+        stack.pin(to: self)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func show(_ button: MapButton, _ isShown: Bool) {
+        guard button.isHidden == isShown else { return }
+        guard window != nil else {
+            button.isHidden = !isShown
+            return
+        }
+        Motion.spring(0.5, bounce: 0.68) {
+            button.isHidden = !isShown
+            button.alpha = isShown ? 1 : 0
+            self.superview?.layoutIfNeeded()
+        }
+    }
+}
+
 /// A round button on the map.
 final class MapButton: UIButton {
     private let onTap: () -> Void
+    private var touchStart = CGPoint.zero
 
-    init(_ icon: String, label: String, onTap: @escaping () -> Void) {
+    /// Without glass of its own when it is one of `MapButtons`.
+    init(_ icon: String, label: String, hasGlass: Bool = true, onTap: @escaping () -> Void) {
         self.onTap = onTap
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         tintColor = .label
-        GlassView.add(behind: self)
-        size(50, 50)
+        if hasGlass { GlassView.add(behind: self) }
+        widthAnchor.constraint(equalToConstant: 50).isActive = true
+        // A little weaker, so that it can fold away inside `MapButtons`.
+        let height = heightAnchor.constraint(equalToConstant: 50)
+        height.priority = UILayoutPriority(999)
+        height.isActive = true
         show(icon, label: label)
         addTarget(self, action: #selector(tapped), for: .touchUpInside)
     }
@@ -169,7 +221,25 @@ final class MapButton: UIButton {
         if let glass = subviews.first(where: { $0 is GlassView }) { sendSubviewToBack(glass) }
     }
 
-    override var isHighlighted: Bool { didSet { if isHighlighted != oldValue { Motion.press(self, isHighlighted) } } }
+    override var isHighlighted: Bool {
+        didSet {
+            guard isHighlighted != oldValue else { return }
+            if hasGlass { Motion.pressGlass(self, isHighlighted) } else { Motion.press(self, isHighlighted) }
+        }
+    }
+
+    override func beginTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
+        touchStart = touch.location(in: superview)
+        return super.beginTracking(touch, with: event)
+    }
+
+    override func continueTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
+        let goesOn = super.continueTracking(touch, with: event)
+        if hasGlass, isHighlighted { Motion.pull(self, from: touchStart, to: touch.location(in: superview)) }
+        return goesOn
+    }
+
+    private var hasGlass: Bool { subviews.contains { $0 is GlassView } }
 
     @objc private func tapped() { onTap() }
 }

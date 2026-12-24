@@ -12,22 +12,20 @@ final class GlassLookTests: XCTestCase {
     /// The clearest glass, over the worst map there can be behind it, in every tint at full strength.
     func testSpeedStaysReadableAtEverySetting() {
         for tint in GlassLook.tints {
-            for (strength, frost) in [(0.0, GlassLook.Frost.none), (0.5, .none), (1, .none), (1, .light), (1, .heavy)] {
+            for (strength, blur) in [(0.0, 0.0), (0.5, 0), (1, 0), (0, 0.2), (1, 0.2), (1, 1)] {
                 var look = GlassLook(.clear)
-                look.frost = frost
+                look.blur = blur
                 look.tintRgb = tint
                 look.tintStrength = strength
                 for use in GlassLook.Use.allCases {
                     for dark in [false, true] {
                         let fill = look.fill(dark: dark, for: use)
-                        let own = dark ? 0.09 : 1.0
-                        func blurred(_ map: Double) -> Double { map * (1 - frost.cover) + own * frost.cover }
-                        let map = blurred(dark ? 1 : 0)
+                        let map: Double = dark ? 1 : 0
                         let seen = light([fill.red, fill.green, fill.blue].map { $0 * fill.alpha + map * (1 - fill.alpha) })
                         XCTAssertGreaterThan(contrast(seen, dark ? 1 : 0), 4.5, "\(use) \(dark) \(String(tint, radix: 16)) \(strength)")
                         // The red of a speed over the limit, in large numbers, over an unusually dark or bright map.
                         guard use == .panel else { continue }
-                        let ground = blurred(dark ? 0.7 : 0.3)
+                        let ground = dark ? 0.7 : 0.3
                         let below = light([fill.red, fill.green, fill.blue].map { $0 * fill.alpha + ground * (1 - fill.alpha) })
                         let red = GlassLook.warning(dark: dark)
                         let ink = light([16, 8, 0].map { Double(red >> UInt32($0) & 0xFF) / 255 })
@@ -39,19 +37,22 @@ final class GlassLookTests: XCTestCase {
     }
 
     func testBlurLeavesLessToCover() {
-        let covers = GlassLook.Frost.allCases.map { frost -> Double in
-            var look = GlassLook()
-            look.frost = frost
-            return look.fill(dark: false, for: .panel).alpha
+        for use in GlassLook.Use.allCases {
+            XCTAssertGreaterThan(GlassLook(.clear).fill(dark: false, for: use).alpha, GlassLook(.frosted).fill(dark: false, for: use).alpha)
+            XCTAssertGreaterThan(GlassLook().fill(dark: false, for: use, moreContrast: true).alpha, 0.9)
         }
-        XCTAssertEqual(covers, covers.sorted(by: >))
-        XCTAssertEqual(covers[3], 0, accuracy: 0.001)
-        XCTAssertGreaterThan(GlassLook().fill(dark: false, for: .panel, moreContrast: true).alpha, 0.7)
+    }
+
+    func testLooksFromOlderVersionsKeepWhatTheyHave() throws {
+        let old = Data(#"{"isOn":true,"frost":3,"seeThrough":1,"tintRgb":1,"tintStrength":0.4,"shine":0.8,"roundness":0.1}"#.utf8)
+        let look = try JSONDecoder().decode(GlassLook.self, from: old)
+        XCTAssertEqual(look.roundness, 0.1)
+        XCTAssertEqual(look.blur, GlassLook().blur)
     }
 
     func testPresetsAreRecognizedUntilChanged() {
         for preset in GlassLook.Preset.allCases { XCTAssertEqual(GlassLook(preset).preset, preset) }
-        XCTAssertEqual(GlassLook().preset, .frosted)
+        XCTAssertEqual(GlassLook().preset, .liquid)
         var look = GlassLook(.tinted)
         look.shine = 0.1
         XCTAssertNil(look.preset)

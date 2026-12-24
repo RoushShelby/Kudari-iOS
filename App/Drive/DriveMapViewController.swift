@@ -27,8 +27,9 @@ final class DriveMapViewController: UIViewController {
     private let toast = ToastView()
     private let topShade = TopShade()
     private lazy var searchButton = makeSearchButton()
-    private lazy var recenterButton = MapButton("location.fill", label: "Center on my position") { [weak self] in self?.recenter() }
-    private lazy var voiceButton = MapButton("speaker.2.fill", label: "Voice") { [weak self] in self?.nextVoiceMode() }
+    private lazy var recenterButton = MapButton("location.fill", label: "Center on my position", hasGlass: false) { [weak self] in self?.recenter() }
+    private lazy var voiceButton = MapButton("speaker.2.fill", label: "Voice", hasGlass: false) { [weak self] in self?.nextVoiceMode() }
+    private lazy var mapButtons = MapButtons([recenterButton, voiceButton])
     private lazy var settingsButton = ActionButton("Turn on location in Settings") {
         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
     }
@@ -39,6 +40,7 @@ final class DriveMapViewController: UIViewController {
     private var fingerDown = false
     private var lastTouchMs = 0.0
     private var frames = 0
+    private var slowSeconds = 0
     private var framesSinceMs = 0.0
     private var trailDrawnMs = 0.0
     private var shownStyle = ""
@@ -116,7 +118,7 @@ final class DriveMapViewController: UIViewController {
         settingsButton.isHidden = true
         guidanceView.isHidden = true
         view.addSubview(topShade)
-        for control in [card, guidanceView, searchButton, recenterButton, voiceButton, settingsButton, toast] as [UIView] {
+        for control in [card, guidanceView, searchButton, mapButtons, settingsButton, toast] as [UIView] {
             control.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(control)
         }
@@ -133,25 +135,25 @@ final class DriveMapViewController: UIViewController {
             guidanceView.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -12),
             searchButton.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -12),
             searchButton.topAnchor.constraint(equalTo: safe.topAnchor, constant: 8),
-            recenterButton.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -12),
-            recenterButton.bottomAnchor.constraint(equalTo: voiceButton.topAnchor, constant: -10),
-            voiceButton.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -12),
+            mapButtons.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -12),
             settingsButton.centerXAnchor.constraint(equalTo: safe.centerXAnchor),
             settingsButton.centerYAnchor.constraint(equalTo: safe.centerYAnchor),
             toast.centerXAnchor.constraint(equalTo: safe.centerXAnchor),
             toast.bottomAnchor.constraint(equalTo: card.topAnchor, constant: -12),
             toast.widthAnchor.constraint(lessThanOrEqualTo: safe.widthAnchor, constant: -150)
         ])
+        // They all lie on the map and never on each other.
+        GlassView.share(in: view, as: "map")
         arrange()
     }
 
     private lazy var portrait = [
-        voiceButton.bottomAnchor.constraint(equalTo: card.topAnchor, constant: -10),
+        mapButtons.bottomAnchor.constraint(equalTo: card.topAnchor, constant: -10),
         guidanceView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 12),
         searchButton.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 12)
     ]
     private lazy var landscape = [
-        voiceButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -10),
+        mapButtons.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -10),
         guidanceView.leadingAnchor.constraint(equalTo: card.trailingAnchor, constant: 10),
         searchButton.leadingAnchor.constraint(equalTo: card.trailingAnchor, constant: 10),
         card.widthAnchor.constraint(equalTo: view.safeAreaLayoutGuide.widthAnchor, multiplier: 0.46)
@@ -208,6 +210,9 @@ final class DriveMapViewController: UIViewController {
     }
 
     private func updateStyle() {
+        // Aerial pictures are dark by day too, so the glass on them is as well.
+        let style: UIUserInterfaceStyle = Preferences.mapLook == .satellite ? .dark : .unspecified
+        if overrideUserInterfaceStyle != style { overrideUserInterfaceStyle = style }
         let saved = OfflineMaps.shared.tiles(at: session.fix?.coordinate)
         // A short moment of internet during a drive doesn't switch maps back and forth.
         savedTiles = session.isOffline || (session.isDriving && saved == savedTiles) ? saved : nil
@@ -258,7 +263,7 @@ final class DriveMapViewController: UIViewController {
         scenery.showFinish(of: session.route, on: mapView.style)
         if isNew && !session.isDriving && !chosen.isEmpty {
             following = false
-            recenterButton.isHidden = !hasCentered
+            mapButtons.show(recenterButton, hasCentered)
             // The card has just grown to fit the route, and its new inset would stop the camera's move.
             view.setNeedsLayout()
             view.layoutIfNeeded()
@@ -465,7 +470,7 @@ final class DriveMapViewController: UIViewController {
 
     private func recenter() {
         following = true
-        Motion.show(recenterButton, false)
+        mapButtons.show(recenterButton, false)
         guard hasCentered else { return }
         if mapView.zoomLevel < 13 { mapView.zoomLevel = Self.drivingZoom }
         tilt(Preferences.tiltedMap)
@@ -477,10 +482,20 @@ final class DriveMapViewController: UIViewController {
         frames += 1
         let elapsed = now - framesSinceMs
         if elapsed >= 1000 {
-            card.fps = Int((Double(frames) * 1000 / elapsed).rounded())
+            let fps = Int((Double(frames) * 1000 / elapsed).rounded())
+            card.fps = fps
+            easeGlass(fps)
             frames = 0
             framesSinceMs = now
         }
+    }
+
+    /// Bent glass is the first thing to go when the phone can't keep the map smooth.
+    private func easeGlass(_ fps: Int) {
+        #if !targetEnvironment(simulator)
+        slowSeconds = fps < 52 ? slowSeconds + 1 : 0
+        if slowSeconds >= 6, GlassStyle.isOn, GlassStyle.bend > 0 { GlassStyle.isPlain = true }
+        #endif
     }
 
     @objc private func resume() {
@@ -532,7 +547,7 @@ extension DriveMapViewController: MLNMapViewDelegate {
     private func stopFollowing(ifGesture reason: MLNCameraChangeReason) {
         guard !reason.isDisjoint(with: Self.gestures) else { return }
         following = false
-        Motion.show(recenterButton, hasCentered)
+        mapButtons.show(recenterButton, hasCentered)
     }
 }
 

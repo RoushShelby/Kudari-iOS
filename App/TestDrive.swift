@@ -152,16 +152,21 @@ enum TestDrive {
             GlassStyle.look = GlassLook(.off)
             later(20) { GlassStyle.look = GlassLook() }
             session.go(to: end)
-        case "glass-page", "glass-tinted", "glass-clear":
+        case "glass-page", "glass-tinted", "glass-clear", "glass-frosted":
             if screen == "glass-tinted" { GlassStyle.look = GlassLook(.tinted) }
             if screen == "glass-clear" { GlassStyle.look = GlassLook(.clear) }
-            if screen == "glass-clear" {
+            if screen == "glass-frosted" { GlassStyle.look = GlassLook(.frosted) }
+            if screen == "glass-clear" || screen == "glass-frosted" {
                 session.go(to: end)
             } else {
                 tabs.selectedIndex = 4
                 later(3) { (tabs.selectedViewController as? UINavigationController)?.pushViewController(GlassViewController(), animated: false) }
             }
             later(16) { GlassStyle.look = GlassLook() }
+        case "lens":
+            Preferences.mapLook = .rally
+            session.go(to: end)
+            later(4) { (tabs as? FloatingTabController)?.holdLens() }
         case "satellite": Preferences.mapLook = .satellite
         case "minimal":
             Preferences.mapLook = .minimal

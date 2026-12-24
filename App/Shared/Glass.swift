@@ -1,3 +1,4 @@
+import CoreMotion
 import KudariCore
 import UIKit
 
@@ -15,21 +16,102 @@ enum GlassStyle {
 
     static var isOn: Bool { look.isOn && !UIAccessibility.isReduceTransparencyEnabled }
 
+    /// Set when the map can't keep up, until the app is opened again.
+    static var isPlain = false {
+        didSet { if isPlain != oldValue { NotificationCenter.default.post(name: changed, object: nil) } }
+    }
+
+    static var bend: Double { isPlain ? 0 : look.bend }
+
     static func capsuleRadius(_ size: CGSize) -> CGFloat { min(size.width, size.height) / 2 * CGFloat(look.capsuleShare) }
 }
 
-/// The material of everything that floats over the map: a system blur, a thin layer of color and a
-/// bright rim. iOS 13 has no Liquid Glass of its own. The rim is one stretched picture, which is
-/// cheap to draw. It is solid when the driver turns glass off or iOS is set to reduce transparency.
+/// What is behind a view, blurred and bent at the edges. iOS has the parts for this since long before
+/// Liquid Glass, and draws them outside of the app without copying the map, but keeps them to itself.
+/// Kudari isn't in the App Store, so it may use them. Everything is looked up by name, and what an iOS
+/// version doesn't have is left out.
+private final class BackdropView: UIView {
+    private static let backdrop = NSClassFromString("CABackdropLayer") as? CALayer.Type
+    static var isAvailable: Bool { backdrop != nil }
+
+    override class var layerClass: AnyClass { backdrop ?? CALayer.self }
+
+    private var lens: [CGFloat] = []
+
+    /// Every glass over the map shares one copy of what is behind it.
+    var group: String? {
+        didSet { if Self.isAvailable, group != oldValue { layer.setValue(group, forKey: "groupName") } }
+    }
+
+    func setBlur(_ radius: Double) {
+        guard Self.isAvailable else { return }
+        var filters = [Self.filter("colorSaturate", ["inputAmount": 1.5])]
+        if radius > 0.2 { filters.insert(Self.filter("gaussianBlur", ["inputRadius": radius, "inputNormalizeEdges": true]), at: 0) }
+        layer.filters = filters.compactMap { $0 }
+        // A strong blur hides that it is worked out on fewer pixels.
+        layer.setValue(radius > 8 ? 0.25 : radius > 2 ? 0.5 : 1, forKey: "scale")
+    }
+
+    func setLens(cornerRadius: CGFloat, bend: Double) {
+        let new = [bounds.width, bounds.height, cornerRadius, CGFloat(bend)]
+        guard new != lens else { return }
+        lens = new
+        let shape = GlassLens(width: Double(bounds.width), height: Double(bounds.height), cornerRadius: Double(cornerRadius), bend: bend)
+        layer.setValue(shape.flatMap(Self.mesh), forKey: "meshTransform")
+    }
+
+    private static func filter(_ type: String, _ values: [String: Any]) -> NSObject? {
+        let make = NSSelectorFromString("filterWithType:")
+        guard let maker = NSClassFromString("CAFilter") as? NSObject.Type, maker.responds(to: make),
+              let filter = maker.perform(make, with: type)?.takeUnretainedValue() as? NSObject else { return nil }
+        for (key, value) in values { filter.setValue(value, forKey: key) }
+        return filter
+    }
+
+    /// `CAMeshVertex` and `CAMeshFace`, as Core Animation has them in memory.
+    private struct Vertex { let fromX, fromY, toX, toY, toZ: Double }
+    private struct Face {
+        let corners: (UInt32, UInt32, UInt32, UInt32)
+        let weights: (Float, Float, Float, Float) = (0, 0, 0, 0)
+    }
+
+    private static func mesh(_ lens: GlassLens) -> NSObject? {
+        typealias Make = @convention(c) (AnyObject, Selector, UInt, UnsafeRawPointer, UInt, UnsafeRawPointer, NSString) -> Unmanaged<AnyObject>?
+        let make = NSSelectorFromString("meshTransformWithVertexCount:vertices:faceCount:faces:depthNormalization:")
+        guard let maker = NSClassFromString("CAMeshTransform"), let method = class_getClassMethod(maker, make) else { return nil }
+        let vertices = lens.points.map { Vertex(fromX: $0.shownX, fromY: $0.shownY, toX: $0.atX, toY: $0.atY, toZ: 0) }
+        let faces = lens.cells.map { Face(corners: (UInt32($0[0]), UInt32($0[1]), UInt32($0[2]), UInt32($0[3]))) }
+        let call = unsafeBitCast(method_getImplementation(method), to: Make.self)
+        let made = vertices.withUnsafeBytes { vertices in
+            faces.withUnsafeBytes { faces -> AnyObject? in
+                guard let v = vertices.baseAddress, let f = faces.baseAddress else { return nil }
+                return call(maker, make, UInt(lens.points.count), v, UInt(lens.cells.count), f, "none")?.takeUnretainedValue()
+            }
+        } as? NSObject
+        // The grid is fine enough already.
+        guard let mesh = made?.mutableCopy() as? NSObject else { return made }
+        if mesh.responds(to: NSSelectorFromString("setSubdivisionSteps:")) { mesh.setValue(0, forKey: "subdivisionSteps") }
+        return mesh
+    }
+}
+
+/// The material of everything that floats over the map: the map behind it, blurred and bent, a thin
+/// layer of color, and a rim that catches the light. The rim is two stretched pictures, which are cheap
+/// to draw. It is all solid when the driver turns glass off or iOS is set to reduce transparency.
 final class GlassView: UIView {
-    enum Shape { case capsule, panel }
+    enum Shape {
+        case capsule, panel
+        /// Clear, for the moment that it slides over something.
+        case lens
+    }
 
     private let shape: Shape
-    private let blur = UIVisualEffectView()
+    private let pane = UIView()
+    private let backdrop = BackdropView()
     private let fill = UIView()
-    private let rim = UIImageView()
+    /// Lit from the left and from the right.
+    private let rims = [UIImageView(), UIImageView()]
     private var drawnRadius: CGFloat = -1
-    private var frost: GlassLook.Frost?
 
     init(_ shape: Shape = .capsule) {
         self.shape = shape
@@ -38,20 +120,20 @@ final class GlassView: UIView {
         layer.shadowOpacity = 0.16
         layer.shadowRadius = 14
         layer.shadowOffset = CGSize(width: 0, height: 5)
-        for part in [blur, fill] as [UIView] {
-            part.clipsToBounds = true
-            part.layer.cornerCurve = .continuous
-        }
-        for part in [blur, fill] as [UIView] {
-            addSubview(part)
-            part.pin(to: self)
-        }
+        // The backdrop is bent, so its corners are cut by the view that holds it.
+        pane.clipsToBounds = true
+        pane.layer.cornerCurve = .continuous
+        pane.addSubview(backdrop)
+        pane.addSubview(fill)
+        addSubview(pane)
+        for part in [pane, backdrop, fill] as [UIView] { part.pin(to: self) }
         // Placed by frame: with constraints, the picture's own size would push the glass bigger.
-        addSubview(rim)
+        rims.forEach(addSubview)
         let center = NotificationCenter.default
         for name in [
             GlassStyle.changed, UIAccessibility.reduceTransparencyStatusDidChangeNotification, UIAccessibility.darkerSystemColorsStatusDidChangeNotification
         ] { center.addObserver(self, selector: #selector(refresh), name: name, object: nil) }
+        center.addObserver(self, selector: #selector(lightMoved), name: GlassLight.moved, object: nil)
         refresh()
     }
 
@@ -59,72 +141,162 @@ final class GlassView: UIView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     /// Puts glass behind everything in a view.
-    static func add(behind view: UIView, _ shape: Shape = .capsule) {
+    @discardableResult
+    static func add(behind view: UIView, _ shape: Shape = .capsule) -> GlassView {
         let glass = GlassView(shape)
         view.insertSubview(glass, at: 0)
         glass.pin(to: view)
+        return glass
+    }
+
+    /// Lets all the glass in a view share its work. Only for glass that lies on the same thing.
+    static func share(in view: UIView, as group: String) {
+        (view as? GlassView)?.backdrop.group = group
+        view.subviews.forEach { share(in: $0, as: group) }
+    }
+
+    /// Brighter while a finger is on it.
+    var isLit = false {
+        didSet {
+            guard isLit != oldValue else { return }
+            Motion.spring(0.3) {
+                self.fill.alpha = self.isLit ? 0.75 : 1
+                self.lightMoved()
+            }
+        }
     }
 
     @objc private func refresh() {
         let look = GlassStyle.look
-        let new: GlassLook.Frost = GlassStyle.isOn ? look.frost : GlassLook.Frost.none
-        if new != frost {
-            frost = new
-            let styles: [UIBlurEffect.Style?] = [nil, .systemUltraThinMaterial, .systemThinMaterial, .systemMaterial]
-            blur.effect = styles[new.rawValue].map { UIBlurEffect(style: $0) }
-            blur.isHidden = new == GlassLook.Frost.none
-        }
-        if GlassStyle.isOn {
-            let use: GlassLook.Use = shape == .panel ? .panel : .button
-            fill.backgroundColor = UIColor { traits in
-                let color = look.fill(dark: traits.userInterfaceStyle == .dark, for: use, moreContrast: UIAccessibility.isDarkerSystemColorsEnabled)
+        let isOn = GlassStyle.isOn
+        backdrop.isHidden = !isOn
+        if isOn {
+            backdrop.setBlur(shape == .lens ? 0 : look.blurRadius)
+            fill.backgroundColor = shape == .lens ? UIColor(white: 1, alpha: 0.08) : UIColor { [shape] traits in
+                let color = look.fill(
+                    dark: traits.userInterfaceStyle == .dark, for: shape == .panel ? .panel : .button, moreContrast: UIAccessibility.isDarkerSystemColorsEnabled
+                )
                 return UIColor(red: CGFloat(color.red), green: CGFloat(color.green), blue: CGFloat(color.blue), alpha: CGFloat(color.alpha))
             }
-            rim.alpha = CGFloat(look.shine)
         } else {
-            fill.backgroundColor = Theme.card
-            rim.alpha = 0
+            fill.backgroundColor = shape == .lens ? .tertiarySystemFill : Theme.card
         }
+        lightMoved()
         setNeedsLayout()
+    }
+
+    @objc private func lightMoved() {
+        let shine = GlassStyle.isOn ? CGFloat(GlassStyle.look.shine) * (isLit ? 1.4 : 1) : 0
+        rims[0].alpha = min(1, shine * (1 - GlassLight.shared.side))
+        rims[1].alpha = min(1, shine * GlassLight.shared.side)
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        lightMoved()
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        rim.frame = bounds
-        let radius = shape == .capsule ? GlassStyle.capsuleRadius(bounds.size)
-            : min(CGFloat(GlassStyle.look.panelRadius), min(bounds.width, bounds.height) / 2)
+        rims.forEach { $0.frame = bounds }
+        let radius = shape == .panel ? min(CGFloat(GlassStyle.look.panelRadius), min(bounds.width, bounds.height) / 2)
+            : GlassStyle.capsuleRadius(bounds.size)
         // Without a path, the shadow would be worked out again in every frame.
         layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: radius).cgPath
+        backdrop.setLens(cornerRadius: radius, bend: GlassStyle.isOn ? GlassStyle.bend : 0)
         guard abs(radius - drawnRadius) > 0.1 else { return }
         drawnRadius = radius
-        blur.layer.cornerRadius = radius
-        fill.layer.cornerRadius = radius
-        rim.image = rimPicture()
+        pane.layer.cornerRadius = radius
+        drawRims()
     }
 
     override func traitCollectionDidChange(_ previous: UITraitCollection?) {
         super.traitCollectionDidChange(previous)
-        if previous?.userInterfaceStyle != traitCollection.userInterfaceStyle, drawnRadius >= 0 { rim.image = rimPicture() }
+        if previous?.userInterfaceStyle != traitCollection.userInterfaceStyle, drawnRadius >= 0 { drawRims() }
     }
 
-    /// Light caught by the edge: bright at the top, faint at the sides, a little at the bottom.
-    private func rimPicture() -> UIImage {
+    private func drawRims() {
+        rims[0].image = rimPicture()
+        rims[1].image = rimPicture(fromRight: true)
+    }
+
+    /// Light caught by the edge: bright at the corner it comes from, a little at the one across, where
+    /// it leaves the glass, and a faint glow just inside.
+    private func rimPicture(fromRight: Bool = false) -> UIImage {
         let radius = max(1, drawnRadius)
         let isDark = traitCollection.userInterfaceStyle == .dark
         let side = (radius * 2 + 3).rounded(.up)
         let box = CGRect(x: 0, y: 0, width: side, height: side)
-        let strengths: [CGFloat] = isDark ? [0.55, 0.12, 0.28] : [1, 0.4, 0.8]
-        let edge = UIEdgeInsets(top: radius + 1, left: radius + 1, bottom: radius + 1, right: radius + 1)
+        let cap = radius + 1
         return UIGraphicsImageRenderer(size: box.size).image { context in
-            let line = UIBezierPath(roundedRect: box.insetBy(dx: 0.5, dy: 0.5), cornerRadius: radius)
-            context.cgContext.addPath(line.cgPath)
-            context.cgContext.setLineWidth(1)
-            context.cgContext.replacePathWithStrokedPath()
-            context.cgContext.clip()
-            let colors = strengths.map { UIColor(white: 1, alpha: $0).cgColor } as CFArray
-            guard let light = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.5, 1]) else { return }
-            context.cgContext.drawLinearGradient(light, start: .zero, end: CGPoint(x: 0, y: side), options: [])
-        }.resizableImage(withCapInsets: edge, resizingMode: .stretch)
+            let canvas = context.cgContext
+            if fromRight {
+                canvas.translateBy(x: side, y: 0)
+                canvas.scaleBy(x: -1, y: 1)
+            }
+            func stroke(_ width: CGFloat, _ strengths: [CGFloat]) {
+                canvas.saveGState()
+                UIBezierPath(roundedRect: box, cornerRadius: radius).addClip()
+                canvas.addPath(UIBezierPath(roundedRect: box, cornerRadius: radius).cgPath)
+                // Only the inner half of the line is inside.
+                canvas.setLineWidth(width * 2)
+                canvas.replacePathWithStrokedPath()
+                canvas.clip()
+                let colors = strengths.map { UIColor(white: 1, alpha: $0).cgColor } as CFArray
+                if let light = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.45, 0.6, 1]) {
+                    canvas.drawLinearGradient(light, start: .zero, end: CGPoint(x: side, y: side), options: [])
+                }
+                canvas.restoreGState()
+            }
+            stroke(5, isDark ? [0.1, 0.02, 0.01, 0.05] : [0.3, 0.08, 0.05, 0.2])
+            stroke(2.5, isDark ? [0.14, 0.03, 0.02, 0.08] : [0.35, 0.1, 0.08, 0.25])
+            stroke(1, isDark ? [0.8, 0.2, 0.1, 0.45] : [1, 0.55, 0.4, 0.9])
+        }.resizableImage(withCapInsets: UIEdgeInsets(top: cap, left: cap, bottom: cap, right: cap), resizingMode: .stretch)
+    }
+}
+
+/// Where the light on the glass comes from. It moves a little when the phone is tilted.
+final class GlassLight {
+    static let moved = Notification.Name("KudariGlassLight")
+    static let shared = GlassLight()
+
+    /// 0 is the left, 1 the right.
+    private(set) var side: CGFloat = 0.25
+    private let manager = CMMotionManager()
+
+    private init() {
+        let center = NotificationCenter.default
+        for name in [
+            UIApplication.didBecomeActiveNotification, UIApplication.willResignActiveNotification, GlassStyle.changed,
+            UIAccessibility.reduceMotionStatusDidChangeNotification, .NSProcessInfoPowerStateDidChange
+        ] { center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in self?.refresh() } }
+        refresh()
+    }
+
+    private func refresh() {
+        let wanted = GlassStyle.isOn && GlassStyle.look.shine > 0 && UIApplication.shared.applicationState != .background
+            && !UIAccessibility.isReduceMotionEnabled && !ProcessInfo.processInfo.isLowPowerModeEnabled
+        guard manager.isDeviceMotionAvailable, wanted != manager.isDeviceMotionActive else { return }
+        guard wanted else { return manager.stopDeviceMotionUpdates() }
+        manager.deviceMotionUpdateInterval = 1 / 20
+        manager.startDeviceMotionUpdates(to: .main) { [weak self] motion, _ in
+            if let gravity = motion?.gravity { self?.tilted(gravity) }
+        }
+    }
+
+    private func tilted(_ gravity: CMAcceleration) {
+        let across: Double
+        switch UIApplication.shared.windows.first?.windowScene?.interfaceOrientation {
+        case .landscapeLeft: across = gravity.y
+        case .landscapeRight: across = -gravity.y
+        default: across = gravity.x
+        }
+        // A third of a quarter turn takes the light from one side to the other.
+        let wanted = CGFloat(min(1, max(0, 0.25 - across * 1.5)))
+        let new = side + (wanted - side) * 0.25
+        guard abs(new - side) > 0.004 else { return }
+        side = new
+        NotificationCenter.default.post(name: Self.moved, object: nil)
     }
 }
 
@@ -165,6 +337,25 @@ enum Motion {
                 options: [.allowUserInteraction, .beginFromCurrentState], animations: changes
             ) { _ in done?() }
         }
+    }
+
+    /// How a floating piece of glass answers a finger: it swells and lights up.
+    static func pressGlass(_ view: UIView, _ isDown: Bool) {
+        (view.subviews.first { $0 is GlassView } as? GlassView)?.isLit = isDown
+        spring(isDown ? 0.25 : 0.55, bounce: isDown ? 0.7 : 0.5) {
+            view.transform = isDown && !UIAccessibility.isReduceMotionEnabled ? CGAffineTransform(scaleX: 1.06, y: 1.06) : .identity
+        }
+    }
+
+    /// Glass that is held gives a little toward the finger, less and less the further it goes.
+    static func pull(_ view: UIView, from start: CGPoint, to now: CGPoint) {
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        func give(_ distance: CGFloat) -> CGFloat { 16 * tanh(distance / 90) }
+        let x = give(now.x - start.x), y = give(now.y - start.y)
+        let size = view.bounds.size
+        guard size.width > 0, size.height > 0 else { return }
+        let wide = 1.06 + (abs(x) - abs(y) * 0.4) / max(size.width, 60), tall = 1.06 + (abs(y) - abs(x) * 0.4) / max(size.height, 60)
+        view.transform = CGAffineTransform(translationX: x * 0.6, y: y * 0.6).scaledBy(x: max(0.9, wide), y: max(0.9, tall))
     }
 
     /// How a button answers a finger.

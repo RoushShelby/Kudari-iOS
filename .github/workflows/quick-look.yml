@@ -1,0 +1,38 @@
+name: Quick look
+
+# Pictures of the glass in minutes, for trying out how it looks. Runs for commits with [look] in the
+# message. It makes no install file: that only comes from "Build and test".
+on:
+  push:
+    branches: ['claude/**']
+
+concurrency:
+  group: look-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  look:
+    name: Glass pictures
+    if: contains(github.event.head_commit.message, '[look]')
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/xcodegen.sh
+      # The Xcode here is too new for iOS 13, which doesn't matter for a picture.
+      - name: Build for the simulator
+        run: |
+          scripts/build.sh build/sim.log -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO IPHONEOS_DEPLOYMENT_TARGET=15.0
+      - run: scripts/quick-look.sh build/sim/Build/Products/Debug-iphonesimulator/Kudari.app build/look
+      - name: Post the pictures
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete look --cleanup-tag --yes 2>/dev/null || true
+          gh release create look build/look/* --prerelease --target "$GITHUB_SHA" --title "Glass pictures" --notes "Only pictures, of ${GITHUB_SHA:0:7}."

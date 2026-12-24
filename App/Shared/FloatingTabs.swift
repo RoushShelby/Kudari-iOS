@@ -12,6 +12,7 @@ final class FloatingTabController: UITabBarController, UINavigationControllerDel
         super.viewDidLoad()
         tabBar.isHidden = true
         bar.onPick = { [weak self] in self?.pick($0) }
+        NotificationCenter.default.addObserver(self, selector: #selector(matchMap), name: Preferences.changed, object: nil)
         view.addSubview(bar)
         bar.translatesAutoresizingMaskIntoConstraints = false
         let height = bar.heightAnchor.constraint(equalToConstant: FloatingTabBar.height)
@@ -73,8 +74,14 @@ final class FloatingTabController: UITabBarController, UINavigationControllerDel
     private func refresh() {
         guard isViewLoaded else { return }
         bar.select(selectedIndex)
+        matchMap()
         watch()
         shrink(isDrivingShown)
+    }
+
+    /// Dark over the dark aerial pictures, like the glass on the drive screen.
+    @objc private func matchMap() {
+        bar.overrideUserInterfaceStyle = selectedIndex == 0 && Preferences.mapLook == .satellite ? .dark : .unspecified
     }
 
     private var isDrivingShown: Bool { selectedIndex == 0 && DriveSession.shared.isDriving }
@@ -91,6 +98,11 @@ final class FloatingTabController: UITabBarController, UINavigationControllerDel
             self.view.layoutIfNeeded()
         }
     }
+
+    #if DEBUG
+    /// For a picture of the lens between two sections.
+    func holdLens() { bar.holdLens(at: bar.bounds.width * 0.4) }
+    #endif
 
     // MARK: Scrolling
 
@@ -124,6 +136,9 @@ private final class FloatingTabBar: UIView, UILargeContentViewerInteractionDeleg
 
     var onPick: ((Int) -> Void)?
     private let pill = UIView()
+    private let lens = GlassView(.lens)
+    private let tick = UISelectionFeedbackGenerator()
+    private var hovered = 0
     private let row = UIStackView(.horizontal, spacing: 0, [])
     private var tabs: [TabButton] = []
     private var selected = 0
@@ -142,7 +157,65 @@ private final class FloatingTabBar: UIView, UILargeContentViewerInteractionDeleg
         accessibilityTraits = .tabBar
         NotificationCenter.default.addObserver(self, selector: #selector(roundAgain), name: GlassStyle.changed, object: nil)
         addInteraction(UILargeContentViewerInteraction(delegate: self))
+        lens.isHidden = true
+        addSubview(lens)
+        let slide = UIPanGestureRecognizer(target: self, action: #selector(slid))
+        slide.maximumNumberOfTouches = 1
+        addGestureRecognizer(slide)
     }
+
+    // MARK: Sliding
+
+    /// A clear lens follows a finger along the bar, and opens the section it is let go over.
+    @objc private func slid(_ pan: UIPanGestureRecognizer) {
+        let x = pan.location(in: self).x
+        switch pan.state {
+        case .began:
+            holdLens(at: x)
+        case .changed:
+            let half = tabWidth / 2
+            // It gets longer and flatter the faster it goes.
+            let speed = min(1, abs(pan.velocity(in: self).x) / 1200)
+            lens.transform = UIAccessibility.isReduceMotionEnabled ? .identity : CGAffineTransform(scaleX: 1.12 + speed * 0.22, y: 1.14 - speed * 0.1)
+            lens.center.x = min(bounds.width - 5 - half, max(5 + half, x))
+            let now = index(at: x)
+            if now != hovered {
+                hovered = now
+                tick.selectionChanged()
+            }
+        case .ended:
+            dropLens(on: index(at: x))
+        default:
+            dropLens(on: selected)
+        }
+    }
+
+    func holdLens(at x: CGFloat) {
+        lens.frame = pill.frame
+        lens.isHidden = false
+        lens.alpha = 0
+        hovered = selected
+        Motion.spring(0.35, bounce: 0.6) {
+            self.lens.alpha = 1
+            self.pill.alpha = 0
+            self.lens.transform = UIAccessibility.isReduceMotionEnabled ? .identity : CGAffineTransform(scaleX: 1.12, y: 1.14)
+            self.lens.center.x = min(self.bounds.width - 5 - self.tabWidth / 2, max(5 + self.tabWidth / 2, x))
+        }
+    }
+
+    private func dropLens(on index: Int) {
+        if index != selected { onPick?(index) }
+        Motion.spring(0.45, bounce: 0.6, {
+            self.lens.transform = .identity
+            self.lens.center = self.pill.center
+            self.lens.alpha = 0
+            self.pill.alpha = 1
+        }, then: { if self.pill.alpha == 1 { self.lens.isHidden = true } })
+    }
+
+    private var tabWidth: CGFloat { (bounds.width - 10) / CGFloat(max(1, tabs.count)) }
+
+    private func index(at x: CGFloat) -> Int { min(tabs.count - 1, max(0, Int((x - 5) / tabWidth))) }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -175,7 +248,7 @@ private final class FloatingTabBar: UIView, UILargeContentViewerInteractionDeleg
 
     private func placePill() {
         guard tabs.indices.contains(selected), bounds.width > 0 else { return }
-        let width = (bounds.width - 10) / CGFloat(tabs.count)
+        let width = tabWidth
         pill.frame = CGRect(x: 5 + width * CGFloat(selected), y: 4, width: width, height: bounds.height - 8)
         pill.layer.cornerRadius = GlassStyle.capsuleRadius(pill.frame.size)
     }

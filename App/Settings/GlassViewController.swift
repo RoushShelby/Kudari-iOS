@@ -4,13 +4,12 @@ import UIKit
 
 /// The glass, to the driver's taste: a map with the real panels on it, and everything that changes them.
 final class GlassViewController: UIViewController {
-    private static let presets: [GlassLook.Preset] = [.clear, .frosted, .tinted, .off]
+    private static let presets: [GlassLook.Preset] = [.liquid, .clear, .frosted, .tinted, .off]
     private static let tintNames = ["Orange", "Red", "Gold", "Green", "Blue", "Purple", "Gray"]
 
     private var look = GlassStyle.look
     private var mapView: MLNMapView!
-    private let presetPicker = UISegmentedControl(items: ["Clear", "Frosted", "Tinted", "Off"])
-    private let frostPicker = UISegmentedControl(items: ["None", "Light", "Medium", "Heavy"])
+    private let presetPicker = UISegmentedControl(items: ["Liquid", "Clear", "Frosted", "Tinted", "Off"])
     private var sliders: [(UISlider, WritableKeyPath<GlassLook, Double>)] = []
     private var swatches: [UIButton] = []
     private let details = UIStackView(.vertical, spacing: 16, [])
@@ -25,9 +24,9 @@ final class GlassViewController: UIViewController {
 
         let preview = makePreview()
         presetPicker.addTarget(self, action: #selector(pickedPreset), for: .valueChanged)
-        frostPicker.addTarget(self, action: #selector(pickedFrost), for: .valueChanged)
-        details.addArrangedSubview(box([label("Blur"), frostPicker]))
         details.addArrangedSubview(box([
+            slider("Blur", "Sharp", "Frosted", \.blur),
+            slider("Edge bend", "Flat", "Thick", \.bend),
             slider("See-through", "Solid", "Clear", \.seeThrough),
             slider("Edge shine", "None", "Bright", \.shine),
             slider("Corners", "Square", "Round", \.roundness)
@@ -95,6 +94,7 @@ final class GlassViewController: UIViewController {
             box.addSubview(part)
         }
         mapView.pin(to: box)
+        GlassView.share(in: box, as: "preview")
         NSLayoutConstraint.activate([
             search.topAnchor.constraint(equalTo: box.topAnchor, constant: 14),
             search.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 16),
@@ -166,7 +166,6 @@ final class GlassViewController: UIViewController {
 
     @objc private func refresh() {
         presetPicker.selectedSegmentIndex = look.preset.flatMap { Self.presets.firstIndex(of: $0) } ?? UISegmentedControl.noSegment
-        frostPicker.selectedSegmentIndex = look.frost.rawValue
         for (slider, path) in sliders where !slider.isTracking { slider.setValue(Float(look[keyPath: path]), animated: true) }
         for (rgb, button) in zip(GlassLook.tints, swatches) {
             let isPicked = look.tintRgb == rgb && look.tintStrength > 0
@@ -176,6 +175,8 @@ final class GlassViewController: UIViewController {
         details.isHidden = !look.isOn
         if UIAccessibility.isReduceTransparencyEnabled {
             note.text = "Reduce Transparency is on in the iPhone's settings, so everything is solid for now."
+        } else if look.isOn, GlassStyle.isPlain {
+            note.text = "The map was getting slow, so the edges are flat until you open Kudari again. Less edge bend or less blur is lighter on the phone."
         } else if look.isOn {
             note.text = "Behind the speed and the next turn, the glass stays thick enough to read them at a glance, whatever you pick here."
         } else {
@@ -186,11 +187,6 @@ final class GlassViewController: UIViewController {
     @objc private func pickedPreset() {
         UISelectionFeedbackGenerator().selectionChanged()
         change { $0 = GlassLook(Self.presets[presetPicker.selectedSegmentIndex]) }
-    }
-
-    @objc private func pickedFrost() {
-        UISelectionFeedbackGenerator().selectionChanged()
-        change { $0.frost = GlassLook.Frost(rawValue: frostPicker.selectedSegmentIndex) ?? .heavy }
     }
 
     @objc private func slid(_ slider: UISlider) {

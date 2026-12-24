@@ -90,6 +90,9 @@ show glass-tinted 12 35-glass-tinted
 sleep 6
 show glass-clear 12 36-glass-clear
 sleep 6
+show glass-frosted 12 37-glass-frosted
+sleep 6
+show lens 8 38-lens
 show search 12 11-search
 show satellite 12 12-satellite
 drive 20
