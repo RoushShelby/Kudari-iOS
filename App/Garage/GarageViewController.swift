@@ -279,7 +279,7 @@ final class GarageViewController: ListViewController {
 /// A car's XP and how far it is to the next level.
 final class LevelView: UIView {
     private let xp = UILabel.make(Theme.speedFont(size: 24))
-    private let next = UILabel.make(Theme.bodyFont(size: 14), .secondaryLabel)
+    private let toNext = UILabel.make(Theme.bodyFont(size: 14), .secondaryLabel)
     private let bar = UIProgressView(progressViewStyle: .default)
 
     init() {
@@ -290,7 +290,7 @@ final class LevelView: UIView {
         bar.clipsToBounds = true
         bar.heightAnchor.constraint(equalToConstant: 8).isActive = true
         let stack = UIStackView(.vertical, spacing: 8, [
-            UIStackView(.horizontal, spacing: 8, alignment: .lastBaseline, [xp, UIView(), next]), bar
+            UIStackView(.horizontal, spacing: 8, alignment: .lastBaseline, [xp, UIView(), toNext]), bar
         ])
         addSubview(stack)
         stack.pin(to: self)
@@ -303,10 +303,10 @@ final class LevelView: UIView {
         xp.text = "\(progress.xp) XP"
         if progress.isAtMaxLevel {
             bar.progress = 1
-            next.text = "Top level"
+            toNext.text = "Top level"
         } else {
             bar.progress = Float(progress.xpIntoLevel) / Float(progress.xpForNextLevel)
-            next.text = "\(progress.xpForNextLevel - progress.xpIntoLevel) XP to level \(progress.level + 1)"
+            toNext.text = "\(progress.xpForNextLevel - progress.xpIntoLevel) XP to level \(progress.level + 1)"
         }
     }
 }
