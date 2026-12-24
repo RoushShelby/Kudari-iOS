@@ -103,7 +103,8 @@ final class DriveSession {
         notify()
     }
 
-    @objc private func opened() {
+    @objc func opened() {
+        guard Preferences.isSetUp else { return }
         openedAt = Date()
         location.start()
         guard clock == nil else { return }

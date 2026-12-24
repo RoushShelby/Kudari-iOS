@@ -65,6 +65,9 @@ show roads 20 17-roads
 show road 25 18-road
 show offline 30 19-offline-maps
 show pick-area 12 20-pick-area
+show share 7 21-share
+show share-rally 7 22-share-rally
+show setup 5 23-setup
 show settings 4 10-settings
 show search 12 11-search
 show satellite 12 12-satellite

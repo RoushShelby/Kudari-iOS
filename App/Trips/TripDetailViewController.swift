@@ -279,7 +279,7 @@ final class TripDetailViewController: UIViewController {
         let menu = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
         let trip = self.trip
         menu.addAction(UIAlertAction(title: "Share a picture", style: .default) { [weak self] _ in
-            self?.share([ShareCard.image(for: trip)])
+            self?.present(UINavigationController(rootViewController: ShareCardViewController(trip)), animated: true)
         })
         menu.addAction(UIAlertAction(title: "Share as GPX", style: .default) { [weak self] _ in
             if let file = try? Storage.shareable(Data(GpxCodec.gpx(for: trip).utf8), name: "\(trip.title).gpx") {

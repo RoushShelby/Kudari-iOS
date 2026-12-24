@@ -107,6 +107,17 @@ enum Preferences {
         set { set(newValue, "tiltedMap") }
     }
 
+    /// Whether the questions of the first start were answered. The location isn't used before that.
+    static var isSetUp: Bool {
+        get { flag("isSetUp", false) }
+        set { set(newValue, "isSetUp") }
+    }
+
+    static var shareLook: ShareLook {
+        get { store.data(forKey: "shareLook").flatMap { try? JSONDecoder().decode(ShareLook.self, from: $0) } ?? ShareLook() }
+        set { set(try? JSONEncoder().encode(newValue), "shareLook") }
+    }
+
     static var trailStyle: TrailStyle {
         get { choice("trailStyle", .neon) }
         set { set(newValue.rawValue, "trailStyle") }

@@ -13,6 +13,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
+        #if DEBUG
+        if let screen = ProcessInfo.processInfo.environment["KUDARI_SCREEN"] { Preferences.isSetUp = screen != "setup" }
+        #endif
         _ = TripStore.shared
         _ = RoadBookStore.shared
         let drive = DriveMapViewController()
@@ -39,6 +42,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         }
         window.makeKeyAndVisible()
         self.window = window
+        if !Preferences.isSetUp {
+            tabs.present(SetupViewController { DriveSession.shared.opened() }, animated: false)
+        }
         #if DEBUG
         TestDrive.run(tabs, trips: trips, garage: garage, stages: stages)
         #endif

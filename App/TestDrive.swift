@@ -69,6 +69,15 @@ enum TestDrive {
         case "pick-area":
             tabs.selectedIndex = 4
             later(3) { (tabs.selectedViewController as? UINavigationController)?.pushViewController(PickAreaViewController(), animated: false) }
+        case "share", "share-rally":
+            tabs.selectedIndex = 1
+            Preferences.shareLook = screen == "share" ? ShareLook() : ShareLook(layout: .rally, background: .rally, tint: .gold, isDark: true, showsCar: true, showsDate: true)
+            later(3) {
+                TripStore.shared.load(TripStore.shared.summaries.first?.id ?? "") { trip in
+                    guard let trip = trip else { return }
+                    tabs.present(UINavigationController(rootViewController: ShareCardViewController(varied(trip))), animated: false)
+                }
+            }
         case "add-car":
             tabs.selectedIndex = 2
             later(2) { garage.present(UINavigationController(rootViewController: AddCarViewController()), animated: false) }
@@ -119,7 +128,7 @@ enum TestDrive {
             // Shows the share picture's file size in the log: proof that it was drawn.
             later(4) {
                 TripStore.shared.load(TripStore.shared.summaries.first?.id ?? "") { trip in
-                    guard let trip = trip, let png = ShareCard.image(for: trip).pngData() else { return }
+                    guard let trip = trip, let png = ShareCard(trip: trip, look: ShareLook(), car: nil).image().pngData() else { return }
                     let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
                     try? png.write(to: folder.appendingPathComponent("share.png"))
                     try? Data(GpxCodec.gpx(for: trip).utf8).write(to: folder.appendingPathComponent("trip.gpx"))
