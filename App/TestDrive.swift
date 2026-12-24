@@ -47,6 +47,15 @@ enum TestDrive {
                 GarageStore.shared.add(car)
                 later(2) { TripStore.shared.adopt(car.id) }
             }
+        case "roads":
+            tabs.selectedIndex = 2
+            later(1) { garage.navigationController?.pushViewController(RoadBookViewController(), animated: false) }
+        case "road":
+            tabs.selectedIndex = 2
+            later(4) {
+                guard let road = RoadBookStore.shared.book.roads.first else { return }
+                garage.navigationController?.pushViewController(RoadViewController(road), animated: false)
+            }
         case "add-car":
             tabs.selectedIndex = 2
             later(2) { garage.present(UINavigationController(rootViewController: AddCarViewController()), animated: false) }

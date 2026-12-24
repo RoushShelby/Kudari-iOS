@@ -23,6 +23,8 @@ final class DriveSession {
     private(set) var isLocationDenied = false
     private(set) var limit: SpeedLimitReading?
     private(set) var isOffline = false
+    /// On a phone's hotspot, where internet can cost money.
+    private(set) var isOnHotspot = false
 
     private(set) var destination: Place?
     private(set) var routes: [Route] = []
@@ -43,7 +45,7 @@ final class DriveSession {
     private let planner = VoicePromptPlanner()
     private let autoDrive = AutoDriveDetector()
     private let router = RouteService()
-    private let roads = RoadTileStore()
+    private let roads = RoadTileStore.shared
     private let limits = SpeedLimitTracker()
     private let connection = NWPathMonitor()
     private var clock: Timer?
@@ -66,7 +68,10 @@ final class DriveSession {
             self?.isLocationDenied = denied
             self?.notify()
         }
-        connection.pathUpdateHandler = { [weak self] path in self?.connectionChanged(online: path.status == .satisfied) }
+        connection.pathUpdateHandler = { [weak self] path in
+            self?.isOnHotspot = path.isExpensive
+            self?.connectionChanged(online: path.status == .satisfied)
+        }
         connection.start(queue: .main)
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(opened), name: UIApplication.didBecomeActiveNotification, object: nil)
@@ -89,6 +94,7 @@ final class DriveSession {
 
     private func connectionChanged(online: Bool) {
         let cameBack = online && isOffline
+        defer { if cameBack { RoadBookStore.shared.update() } }
         isOffline = !online
         // A route that couldn't load, or is still missing the car, gets another try.
         if cameBack && !isFindingRoute && destination != nil && (routes.isEmpty || follower?.isOffRoute == true) {
@@ -126,7 +132,7 @@ final class DriveSession {
 
     private func notify() { NotificationCenter.default.post(name: DriveSession.changed, object: nil) }
 
-    private func say(_ text: String) { NotificationCenter.default.post(name: DriveSession.message, object: text) }
+    func say(_ text: String) { NotificationCenter.default.post(name: DriveSession.message, object: text) }
 
     // MARK: Every fix, every second
 

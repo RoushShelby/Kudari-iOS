@@ -61,6 +61,8 @@ picture 8-stage-done
 show stage-replay 8 9-stage-replay
 show garage 8 15-garage
 show add-car 6 16-add-car
+show roads 20 17-roads
+show road 25 18-road
 show settings 4 10-settings
 show search 12 11-search
 show satellite 12 12-satellite

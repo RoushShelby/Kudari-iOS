@@ -28,5 +28,11 @@ public enum Geo {
         return r * 2 * atan2(sqrt(a), sqrt(1 - a))
     }
 
+    /// The direction from one point to another nearby, in degrees clockwise from north.
+    static func bearing(_ lat1: Double, _ lng1: Double, _ lat2: Double, _ lng2: Double) -> Double {
+        let degrees = atan2((lng2 - lng1) * cos(radians(lat2)), lat2 - lat1) * 180 / .pi
+        return degrees < 0 ? degrees + 360 : degrees
+    }
+
     static func radians(_ degrees: Double) -> Double { degrees * .pi / 180 }
 }

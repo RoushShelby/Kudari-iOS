@@ -167,7 +167,7 @@ public struct RoadTrace: Codable, Equatable {
     private static let stepMeters = 25.0
     private static let metersPerDegree = 111_320.0
     /// A longer jump between two points is a gap in the recording, not a road.
-    private static let maxGapMeters = 2_000.0
+    static let maxGapMeters = 2_000.0
 
     public init() {}
 
@@ -175,34 +175,65 @@ public struct RoadTrace: Codable, Equatable {
         var place: [Int64: Int] = [:]
         var current: Int64?
         var firstPass = false
-        for (a, b) in zip(route, route.dropFirst()) {
-            let dLat = b.lat - a.lat, dLng = b.lng - a.lng
-            let east = dLng * cos(b.lat * .pi / 180)
-            let length = (dLat * dLat + east * east).squareRoot() * RoadTrace.metersPerDegree
-            guard length > 0, length <= RoadTrace.maxGapMeters else { continue }
-            let steps = Int((length / RoadTrace.stepMeters).rounded(.up))
-            for step in 0..<steps {
-                let t = (Double(step) + 0.5) / Double(steps)
-                let cell = RoadTrace.cell(a.lat + dLat * t, a.lng + dLng * t)
-                if cell != current {
-                    firstPass = place[cell] == nil
-                    current = cell
-                }
-                guard firstPass else { continue }
-                if let i = place[cell] {
-                    meters[i] += Float(length / Double(steps))
-                } else {
-                    place[cell] = cells.count
-                    cells.append(cell)
-                    meters.append(Float(length / Double(steps)))
-                }
+        RoadTrace.walk(route.map { GeoPoint(lat: $0.lat, lng: $0.lng) }) { _, at, length in
+            let cell = RoadTrace.cell(at.lat, at.lng)
+            if cell != current {
+                firstPass = place[cell] == nil
+                current = cell
+            }
+            guard firstPass else { return }
+            if let i = place[cell] {
+                meters[i] += Float(length)
+            } else {
+                place[cell] = cells.count
+                cells.append(cell)
+                meters.append(Float(length))
             }
         }
     }
 
+    /// Walks a line in steps of up to 25 m, giving the segment, each step's middle and its length.
+    /// A map's own road has no gaps, only long straights, so it is walked without a `maxGap`.
+    static func walk(_ line: [GeoPoint], maxGap: Double = maxGapMeters, _ step: (_ segment: Int, _ at: GeoPoint, _ meters: Double) -> Void) {
+        for i in line.indices.dropFirst() {
+            let (a, b) = (line[i - 1], line[i])
+            let length = metersBetween(a, b)
+            guard length > 0, length <= maxGap else { continue }
+            let steps = Int((length / stepMeters).rounded(.up))
+            for s in 0..<steps {
+                let t = (Double(s) + 0.5) / Double(steps)
+                step(i, GeoPoint(lat: a.lat + (b.lat - a.lat) * t, lng: a.lng + (b.lng - a.lng) * t), length / Double(steps))
+            }
+        }
+    }
+
+    static func metersBetween(_ a: GeoPoint, _ b: GeoPoint) -> Double {
+        let north = b.lat - a.lat, east = (b.lng - a.lng) * cos(b.lat * .pi / 180)
+        return (north * north + east * east).squareRoot() * metersPerDegree
+    }
+
+    /// Whether a point is in one of `cells` or at most about `reach` meters outside it.
+    static func isWithin(_ at: GeoPoint, _ cells: Set<Int64>, reach: Double) -> Bool {
+        if cells.contains(cell(at.lat, at.lng)) { return true }
+        let dLat = reach / metersPerDegree, dLng = dLat / cos(at.lat * .pi / 180)
+        for a in [-1.0, 0, 1] {
+            for b in [-1.0, 0, 1] where cells.contains(cell(at.lat + a * dLat, at.lng + b * dLng)) { return true }
+        }
+        return false
+    }
+
+    /// The middle of a square.
+    static func center(_ cell: Int64) -> GeoPoint {
+        let lat = (Double(cell >> 32) + 0.5) * cellDegrees
+        let column = Double(Int32(truncatingIfNeeded: cell))
+        return GeoPoint(lat: lat, lng: (column + 0.5) * cellDegrees / shrink(lat))
+    }
+
     /// Meters on roads not near any square in `driven`.
-    func newMeters(notIn driven: Set<Int64>) -> Double {
-        zip(cells, meters).reduce(0) { $0 + (RoadTrace.isNear($1.0, driven) ? 0 : Double($1.1)) }
+    func newMeters(notIn driven: Set<Int64>) -> Double { newMetersByCell(notIn: driven).reduce(0, +) }
+
+    func newMetersByCell(notIn driven: Set<Int64>) -> [Double] {
+        zip(cells, meters).map { RoadTrace.isNear($0, driven) ? 0 : Double($1) }
     }
 
     private static func key(_ row: Int, _ column: Int) -> Int64 { Int64(row) << 32 | Int64(column) & 0xFFFF_FFFF }
@@ -216,10 +247,11 @@ public struct RoadTrace: Codable, Equatable {
         return false
     }
 
-    private static func cell(_ lat: Double, _ lng: Double) -> Int64 {
-        // One width per degree of latitude, so squares in neighboring rows line up.
-        let shrink = cos((lat.rounded(.down) + 0.5) * .pi / 180)
-        return key(Int((lat / cellDegrees).rounded(.down)), Int((lng * shrink / cellDegrees).rounded(.down)))
+    /// One width per degree of latitude, so squares in neighboring rows line up.
+    private static func shrink(_ lat: Double) -> Double { cos((lat.rounded(.down) + 0.5) * .pi / 180) }
+
+    static func cell(_ lat: Double, _ lng: Double) -> Int64 {
+        key(Int((lat / cellDegrees).rounded(.down)), Int((lng * shrink(lat) / cellDegrees).rounded(.down)))
     }
 }
 

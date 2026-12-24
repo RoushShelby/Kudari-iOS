@@ -41,7 +41,8 @@ public final class SpeedLimitTracker {
         let cost: Double
     }
 
-    private var current: RoadWay?
+    /// The road the car is on.
+    private(set) var current: RoadWay?
     private var currentForward = true
     private var pending: (id: Int64, hits: Int)?
     private var lastMatchMs = Int64.min / 2

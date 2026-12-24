@@ -14,6 +14,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
         _ = TripStore.shared
+        _ = RoadBookStore.shared
         let drive = DriveMapViewController()
         drive.tabBarItem = UITabBarItem(title: "Drive", image: UIImage(systemName: "location.north.fill"), tag: 0)
         tabs.viewControllers = [

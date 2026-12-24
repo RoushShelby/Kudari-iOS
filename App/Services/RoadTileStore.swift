@@ -4,6 +4,8 @@ import KudariCore
 /// Road data for speed limits, in tiles of about 2 km. A tile is fetched once from OpenStreetMap
 /// and kept for 30 days, so known roads need no network. Used from the main thread.
 final class RoadTileStore {
+    static let shared = RoadTileStore()
+
     private static let servers = [
         "https://overpass-api.de/api/interpreter",
         "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
@@ -25,6 +27,7 @@ final class RoadTileStore {
     /// The public servers allow only a couple of requests at once, so tiles are fetched one by one.
     private var waiting: [RoadData.TileKey] = []
     private var isFetching = false
+    private var callers: [RoadData.TileKey: [(RoadTile?) -> Void]] = [:]
     private var restingUntil: [URL: Date] = [:]
 
     /// The tiles around a point that are in memory. Missing ones start loading.
@@ -36,6 +39,19 @@ final class RoadTileStore {
             }
             touch(key)
             return tile
+        }
+    }
+
+    /// Gives one tile, loading it when needed, or nil when it can't be had right now.
+    func tile(_ key: RoadData.TileKey, then done: @escaping (RoadTile?) -> Void) {
+        if let tile = tiles[key] {
+            touch(key)
+            done(tile)
+        } else if let wait = retryAt[key], wait > Date() {
+            done(nil)
+        } else {
+            callers[key, default: []].append(done)
+            load(key)
         }
     }
 
@@ -91,13 +107,8 @@ final class RoadTileStore {
             fetchNext()
             return
         }
-        var request = URLRequest(url: server)
-        request.httpMethod = "POST"
-        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-        let query = key.query.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
-        request.httpBody = Data("data=\(query)".utf8)
         let file = folder.appendingPathComponent(key.fileName)
-        Net.fetch(request) { data in
+        Net.fetch(request(key.query, server)) { data in
             let tile = data.flatMap(RoadData.parse).map(RoadTile.init(ways:))
             if tile != nil { try? data?.write(to: file, options: .atomic) }
             DispatchQueue.main.async {
@@ -114,8 +125,34 @@ final class RoadTileStore {
         }
     }
 
+    /// Asks the servers a question of its own, such as for a whole road.
+    func ask(_ query: String, then done: @escaping ([RoadWay]?) -> Void) { ask(query, RoadTileStore.servers, then: done) }
+
+    private func ask(_ query: String, _ servers: [URL], then done: @escaping ([RoadWay]?) -> Void) {
+        guard let server = servers.first else {
+            DispatchQueue.main.async { done(nil) }
+            return
+        }
+        Net.fetch(request(query, server)) { data in
+            if let ways = data.flatMap(RoadData.parse) {
+                DispatchQueue.main.async { done(ways) }
+            } else {
+                self.ask(query, Array(servers.dropFirst()), then: done)
+            }
+        }
+    }
+
+    private func request(_ query: String, _ server: URL) -> URLRequest {
+        var request = URLRequest(url: server)
+        request.httpMethod = "POST"
+        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        request.httpBody = Data("data=\(query.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")".utf8)
+        return request
+    }
+
     private func finish(_ key: RoadData.TileKey, _ tile: RoadTile?) {
         loading.remove(key)
+        defer { callers.removeValue(forKey: key)?.forEach { $0(tile) } }
         guard let tile = tile else {
             retryAt[key] = Date().addingTimeInterval(RoadTileStore.retryAfter)
             return

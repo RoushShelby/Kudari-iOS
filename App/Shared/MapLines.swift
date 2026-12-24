@@ -1,3 +1,4 @@
+import KudariCore
 import MapLibre
 import UIKit
 
@@ -11,6 +12,8 @@ final class MapLines {
     }
 
     private var lines: [Line] = []
+
+    static func coordinates(_ line: [GeoPoint]) -> [CLLocationCoordinate2D] { line.map { $0.coordinate } }
 
     /// Draws or replaces a line. Lines first drawn later lie on top.
     func set(_ id: String, _ coordinates: [CLLocationCoordinate2D], color: UIColor, width: Double, on map: MLNMapView) {

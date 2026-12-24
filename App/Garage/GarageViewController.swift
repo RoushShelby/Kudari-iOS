@@ -3,7 +3,7 @@ import UIKit
 
 /// The cars, their levels and what they have earned.
 final class GarageViewController: UITableViewController {
-    private enum Section: Int, CaseIterable { case progress, earned, cars, map, ranks }
+    private enum Section: Int, CaseIterable { case progress, earned, roads, cars, map, ranks }
 
     private let store = GarageStore.shared
     private let header = UIView()
@@ -27,6 +27,7 @@ final class GarageViewController: UITableViewController {
 
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(reload), name: GarageStore.changed, object: nil)
+        center.addObserver(self, selector: #selector(reload), name: RoadBookStore.changed, object: nil)
         center.addObserver(self, selector: #selector(reload), name: Preferences.changed, object: nil)
         reload()
     }
@@ -57,7 +58,7 @@ final class GarageViewController: UITableViewController {
 
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         switch Section(rawValue: section) {
-        case .progress, .map: return 1
+        case .progress, .roads, .map: return 1
         case .earned: return 3
         case .cars: return store.cars.count + 1
         case .ranks: return GarageRank.allCases.count
@@ -93,6 +94,14 @@ final class GarageViewController: UITableViewController {
                 ("New roads", UnitFormatter.distance(progress.newRoadMiles * 1609.344, metric: metric))
             ]
             return plain(rows[row].0, rows[row].1)
+        case .roads:
+            let book = RoadBookStore.shared.book
+            let cell = plain("Road Book", book.roads.isEmpty ? "Every road you drive" : RoadText.count(book.roads.count, "road"))
+            cell.imageView?.image = UIImage(systemName: "book.fill")
+            cell.imageView?.tintColor = Theme.accent
+            cell.accessoryType = .disclosureIndicator
+            cell.selectionStyle = .default
+            return cell
         case .cars where row < store.cars.count:
             let other = store.cars[row]
             let cell = plain(other.name, "Level \(store.progress(of: other).level)")
@@ -135,6 +144,9 @@ final class GarageViewController: UITableViewController {
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
+        if Section(rawValue: indexPath.section) == .roads {
+            navigationController?.pushViewController(RoadBookViewController(), animated: true)
+        }
         guard Section(rawValue: indexPath.section) == .cars else { return }
         guard indexPath.row < store.cars.count else {
             addCar()

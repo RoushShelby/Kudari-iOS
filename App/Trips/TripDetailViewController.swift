@@ -148,6 +148,9 @@ final class TripDetailViewController: UIViewController {
         }
         let when = UILabel.make(Theme.bodyFont(size: 14), .secondaryLabel, lines: 0)
         when.text = TripText.date(trip) + (trip.destinationLabel.isEmpty ? "" : "\nTo \(trip.destinationLabel)")
+        if let finds = RoadBookStore.shared.book.finds[trip.id] {
+            when.text? += "\nNew roads: " + finds.map { $0.title }.joined(separator: ", ")
+        }
         return padded([when, grid])
     }
 

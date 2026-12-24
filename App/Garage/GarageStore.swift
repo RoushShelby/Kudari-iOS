@@ -97,9 +97,8 @@ final class GarageStore {
     @objc private func tripsChanged() {
         // A drive being recorded is saved every few seconds; it counts once it is finished.
         guard TripStore.shared.isLoaded, !DriveSession.shared.isDriving else { return }
-        let trips = TripStore.shared.summaries
-        queue.async {
-            let cars = GarageXp.progressByCar(self.garageDrives(trips))
+        withDrives { drives in
+            let cars = GarageXp.progressByCar(drives)
             DispatchQueue.main.async {
                 guard cars != self.progress else { return }
                 self.progress = cars
@@ -110,13 +109,19 @@ final class GarageStore {
 
     /// What a saved drive earned its car.
     func reward(for tripId: String, then done: @escaping (DriveReward?) -> Void) {
-        let trips = TripStore.shared.summaries
-        queue.async {
-            let reward = GarageXp.reward(self.garageDrives(trips), id: tripId)
+        withDrives { drives in
+            let reward = GarageXp.reward(drives, id: tripId)
             DispatchQueue.main.async { done(reward) }
         }
     }
 
+    /// The saved drives with their roads, on a queue in the background.
+    func withDrives(_ work: @escaping ([GarageDrive]) -> Void) {
+        let trips = TripStore.shared.summaries
+        queue.async { work(self.garageDrives(trips)) }
+    }
+
+    /// On `queue` only.
     private func garageDrives(_ trips: [Trip]) -> [GarageDrive] {
         var isNew = false
         let drives = trips.map { trip -> GarageDrive in
