@@ -81,7 +81,9 @@ final class SpeedGraphView: UIView {
             if i == 0 { speed.move(to: point) } else { speed.addLine(to: point) }
             if i > 0, s.isSpeeding {
                 let last = samples[i - 1]
-                over.move(to: CGPoint(x: x(Double(last.t)), y: y(last.speed)))
+                // Starts where the speed crosses the limit, not at the slower point before it.
+                let share = last.speed < s.limit ? (s.limit - last.speed) / (s.speed - last.speed) : 0
+                over.move(to: CGPoint(x: x(Double(last.t) + share * Double(s.t - last.t)), y: y(last.speed + share * (s.speed - last.speed))))
                 over.addLine(to: point)
             }
         }

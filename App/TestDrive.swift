@@ -137,6 +137,10 @@ enum TestDrive {
             trip.speedSamples[i].limitKnown = i > 6
         }
         for i in trip.routePoints.indices { trip.routePoints[i].speed = speed(Double(i) / Double(trip.routePoints.count)) }
+        let speeds = trip.speedSamples.map { $0.speed }
+        trip.maxSpeedMph = speeds.max() ?? 0
+        trip.avgSpeedMph = speeds.reduce(0, +) / Double(max(1, speeds.count))
+        trip.distanceMeters = trip.avgSpeedMph / SpeedUnit.mphPerMeterPerSecond * Double(trip.durationSeconds)
         return trip
     }
 }

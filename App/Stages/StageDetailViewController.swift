@@ -141,8 +141,8 @@ final class StageDetailViewController: UIViewController {
             if let at = TracePoint.at(trace, now) { pin.coordinate = CLLocationCoordinate2D(latitude: at.lat, longitude: at.lng) }
         }
         let behind = TracePoint.gap(best: stage.bestTrace, latest: stage.lastTrace, at: min(now, stage.lastTrace.last?.tMs ?? now)) ?? 0
-        gap.text = "\(StageTimer.format(now))   Blue is the best run, orange the latest: "
-            + (abs(behind) < 100 ? "level" : "\(StageTimer.format(abs(behind))) \(behind > 0 ? "behind" : "ahead")")
+        gap.text = "\(StageTimer.format(now))   Blue: best. Orange: latest, "
+            + (abs(behind) < 100 ? "side by side" : "\(StageTimer.format(abs(behind))) \(behind > 0 ? "behind" : "ahead")")
     }
 
     private func togglePlay() {

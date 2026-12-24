@@ -58,6 +58,20 @@ final class DriveRecordingTests: XCTestCase {
         return (now, lat)
     }
 
+    func testLostGpsDoesNotTiltTheAverageOrTheTimeOverTheLimit() throws {
+        let r = DriveRecorder()
+        r.start(nowMs: 0, at: GeoPoint(lat: 30, lng: -97.8))
+        r.limit = ActiveLimit(mph: 30, known: true)
+        var (now, _) = drive(r, mph: 45, seconds: 30, from: 0, lat: 30)
+        for _ in 0..<30 {
+            now += 1000
+            r.tick(nowMs: now)
+        }
+        let trip = try XCTUnwrap(r.finish(title: "Test", nowMs: now))
+        XCTAssertEqual(trip.avgSpeedMph, 22.5, accuracy: 0.1)
+        XCTAssertEqual(trip.speedingDurationSeconds, 34)
+    }
+
     func testRecordsDistanceSpeedAndSamples() throws {
         let r = DriveRecorder()
         r.start(nowMs: 0, at: GeoPoint(lat: 30, lng: -97.8))

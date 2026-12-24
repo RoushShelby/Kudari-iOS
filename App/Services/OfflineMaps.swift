@@ -73,7 +73,7 @@ final class OfflineMaps: NSObject {
             return
         }
         Net.fetch(URLRequest(url: address, cachePolicy: .reloadIgnoringLocalCacheData)) { data in
-            let tiles = data.flatMap(OfflineArea.tiles)
+            let tiles = data.flatMap { OfflineArea.tiles(in: $0) }
             DispatchQueue.main.async {
                 guard let tiles = tiles else {
                     done(false)

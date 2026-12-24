@@ -20,6 +20,7 @@ public final class DriveRecorder {
 
     /// This much over a known limit, for two fixes in a row, counts as speeding.
     public static let speedingMarginMph = 1.5
+    private static let freshFixMs: Int64 = 5_000
     static let maxSamples = 14_400
     static let maxPoints = 7_200
     /// A fix vaguer than this says too little about where the car went.
@@ -48,15 +49,18 @@ public final class DriveRecorder {
     private var lastSampleSecond = 0
     private var previous: GeoPoint?
     private var speedMph = 0.0
-    private var speedSum = 0.0
-    private var speedCount = 0
     private var gSum = 0.0
     private var gCount = 0
     private var overLimitFixes = 0
+    private var lastFixMs: Int64 = 0
 
     public init() {}
 
-    public var averageSpeedMph: Double { speedCount > 0 ? speedSum / Double(speedCount) : 0 }
+    /// The distance over the time, so that seconds without a fix don't tilt it.
+    private func averageSpeedMph(nowMs: Int64) -> Double {
+        let seconds = Double(countedMs + (runningSinceMs.map { max(0, nowMs - $0) } ?? 0)) / 1000
+        return seconds > 0 ? min(maxSpeedMph, distanceMeters / seconds * SpeedUnit.mphPerMeterPerSecond) : 0
+    }
 
     public func elapsedSeconds(nowMs: Int64) -> Int {
         Int((countedMs + (runningSinceMs.map { max(0, nowMs - $0) } ?? 0)) / 1000)
@@ -79,8 +83,6 @@ public final class DriveRecorder {
         runningSinceMs = nowMs
         lastSampleSecond = 0
         previous = nil
-        speedSum = 0
-        speedCount = 0
         gSum = 0
         gCount = 0
         overLimitFixes = 0
@@ -127,9 +129,8 @@ public final class DriveRecorder {
         }
         distanceMeters += moved
         speedMph = fix.speedMph
+        lastFixMs = fix.timestampMs
         maxSpeedMph = max(maxSpeedMph, fix.speedMph)
-        speedSum += fix.speedMph
-        speedCount += 1
         checkSpeeding()
         addToPath(fix)
         return moved
@@ -174,7 +175,8 @@ public final class DriveRecorder {
         guard state == .recording else { return }
         let second = elapsedSeconds(nowMs: nowMs)
         guard second > lastSampleSecond else { return }
-        if isSpeeding { speedingSeconds += min(5, second - lastSampleSecond) }
+        // In a tunnel the last known speed says nothing about now.
+        if isSpeeding, nowMs - lastFixMs <= DriveRecorder.freshFixMs { speedingSeconds += min(5, second - lastSampleSecond) }
         lastSampleSecond = second
         samples.append(SpeedSample(
             t: second,
@@ -199,7 +201,7 @@ public final class DriveRecorder {
         trip.distanceMeters = distanceMeters
         trip.durationSeconds = elapsedSeconds(nowMs: nowMs)
         trip.maxSpeedMph = maxSpeedMph
-        trip.avgSpeedMph = averageSpeedMph
+        trip.avgSpeedMph = averageSpeedMph(nowMs: nowMs)
         trip.avgAccelerationMs2 = gCount > 0 ? gSum / Double(gCount) * UnitFormatter.gravityMs2 : 0
         trip.maxAccelerationMs2 = maxG * UnitFormatter.gravityMs2
         trip.speedLimitViolations = violations
