@@ -1,5 +1,74 @@
-import Foundation
 import KudariCore
+import UIKit
+
+/// How the line behind the car is drawn. The names match the Android app's.
+enum TrailStyle: String, CaseIterable {
+    case neon = "NEON_SOLID"
+    case speed = "SPEED_HEATMAP"
+    case dash = "DASHED_TACTICAL"
+    case dots = "DOTTED_PULSE"
+    case rail = "DOUBLE_RAIL"
+
+    var label: String {
+        switch self {
+        case .neon: return "Glow"
+        case .speed: return "Colored by speed"
+        case .dash: return "Dashes"
+        case .dots: return "Dots"
+        case .rail: return "Twin rail"
+        }
+    }
+}
+
+enum TrailColor: String, CaseIterable {
+    case orange = "ORANGE"
+    case gold = "AMBER"
+    case red = "CRIMSON"
+    case green = "MINT"
+    case cyan = "CYAN"
+    case coral = "MAGENTA"
+    case black = "WHITE"
+
+    var label: String {
+        switch self {
+        case .orange: return "Kudari orange"
+        case .gold: return "Rally gold"
+        case .red: return "Red"
+        case .green: return "Stage green"
+        case .cyan: return "Cyan"
+        case .coral: return "Coral"
+        case .black: return "Obsidian"
+        }
+    }
+
+    var color: UIColor {
+        switch self {
+        case .orange: return Theme.accent
+        case .gold: return UIColor(rgb: 0xD97706)
+        case .red: return UIColor(rgb: 0xDC2626)
+        case .green: return UIColor(rgb: 0x15803D)
+        case .cyan: return UIColor(rgb: 0x0284C7)
+        case .coral: return UIColor(rgb: 0xDB2777)
+        case .black: return UIColor(rgb: 0x09090B)
+        }
+    }
+}
+
+enum Appearance: String, CaseIterable {
+    case system = "SYSTEM"
+    case light = "LIGHT"
+    case dark = "DARK"
+
+    var label: String { self == .system ? "Same as iPhone" : rawValue.capitalized }
+
+    var style: UIUserInterfaceStyle {
+        switch self {
+        case .system: return .unspecified
+        case .light: return .light
+        case .dark: return .dark
+        }
+    }
+}
 
 /// The driver's choices, kept on the phone.
 enum Preferences {
@@ -36,6 +105,21 @@ enum Preferences {
     static var tiltedMap: Bool {
         get { flag("tiltedMap", true) }
         set { set(newValue, "tiltedMap") }
+    }
+
+    static var trailStyle: TrailStyle {
+        get { choice("trailStyle", .neon) }
+        set { set(newValue.rawValue, "trailStyle") }
+    }
+
+    static var trailColor: TrailColor {
+        get { choice("trailColor", .orange) }
+        set { set(newValue.rawValue, "trailColor") }
+    }
+
+    static var appearance: Appearance {
+        get { choice("appearance", .system) }
+        set { set(newValue.rawValue, "appearance") }
     }
 
     static var voiceMode: VoiceMode {

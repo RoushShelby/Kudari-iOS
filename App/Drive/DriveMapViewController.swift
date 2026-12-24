@@ -293,8 +293,34 @@ final class DriveMapViewController: UIViewController {
         let now = Self.nowMs
         guard now - trailDrawnMs >= Self.trailMs else { return }
         trailDrawnMs = now
-        let path = session.isDriving ? session.recorder.path.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lng) } : []
-        lines.set("trail", path, color: Theme.accent, width: 5, on: mapView)
+        let route = session.isDriving ? session.recorder.path : []
+        let path = route.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lng) }
+        let color = Preferences.trailColor.color
+        // Under the line, the line, then what lies on top of it.
+        var under = (color: UIColor.white, width: 0.0), line = (color: color, width: 6.0, dash: [Double]()), core = 0.0
+        var steps: [[[CLLocationCoordinate2D]]] = []
+        switch Preferences.trailStyle {
+        case .neon: under = (color.withAlphaComponent(0.28), 13)
+        case .speed:
+            under = (.white, 8.5)
+            line.width = 0
+            steps = SpeedSteps.split(route)
+        case .dash:
+            under = (UIColor.white.withAlphaComponent(0.85), 8.5)
+            line.dash = [3.2, 1.8]
+        case .dots:
+            under = (color.withAlphaComponent(0.25), 4)
+            line = (color, 7.5, [0.01, 2.1])
+        case .rail:
+            line.width = 10
+            core = 4
+        }
+        lines.set("trail-under", under.width > 0 ? path : [], color: under.color, width: under.width, on: mapView)
+        lines.set("trail", line.width > 0 ? path : [], color: line.color, width: line.width, dash: line.dash, on: mapView)
+        lines.set("trail-core", core > 0 ? path : [], color: .white, width: core, on: mapView)
+        for (i, step) in SpeedSteps.colors.enumerated() {
+            lines.set("trail-\(i)", parts: steps.isEmpty ? [] : steps[i], color: UIColor(rgb: step), width: 6, on: mapView)
+        }
     }
 
     // MARK: Actions

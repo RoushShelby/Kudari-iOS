@@ -43,6 +43,12 @@ final class SettingsViewController: UITableViewController {
                 },
                 choice("Speed", [SpeedUnit.mph, .kmh], Preferences.unit, { $0.label }, { Preferences.unit = $0 })
             ]),
+            Section(title: "Look", rows: [
+                choice("Light or dark", Appearance.allCases, Preferences.appearance, { $0.label }, { Preferences.appearance = $0 }),
+                choice("Line behind the car", TrailStyle.allCases, Preferences.trailStyle, { $0.label }, { Preferences.trailStyle = $0 })
+            ] + (Preferences.trailStyle == .speed ? [] : [
+                choice("Line color", TrailColor.allCases, Preferences.trailColor, { $0.label }, { Preferences.trailColor = $0 })
+            ])),
             Section(title: "Driving", footer: "A drive starts by itself while Kudari is open, and ends after five minutes parked.", rows: [
                 .toggle("Start and stop by itself", isOn: Preferences.autoDrive) { Preferences.autoDrive = $0 },
                 .toggle("Warn when over the limit", isOn: Preferences.speedAlert) { Preferences.speedAlert = $0 },

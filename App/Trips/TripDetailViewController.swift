@@ -4,8 +4,6 @@ import UIKit
 
 /// One drive: its route colored by speed, a replay, its numbers and the speed graph.
 final class TripDetailViewController: UIViewController {
-    /// Slow to fast, light to dark.
-    private static let speedColors: [UInt32] = [0xFDBA74, 0xF97316, 0xC2410C, 0x7C2D12]
     private static let replaySeconds = 20.0
 
     private var trip: Trip
@@ -93,22 +91,8 @@ final class TripDetailViewController: UIViewController {
     /// The route in four steps of speed, each a quarter of the drive's top speed.
     private func drawRoute() {
         lines.set("route-edge", points, color: .white, width: 8, on: mapView)
-        let top = max(1, trip.routePoints.map { $0.speed }.max() ?? 1)
-        var parts = [[[CLLocationCoordinate2D]]](repeating: [], count: Self.speedColors.count)
-        var current: [CLLocationCoordinate2D] = []
-        var step = -1
-        for (i, p) in trip.routePoints.enumerated() {
-            let next = min(Self.speedColors.count - 1, Int(p.speed / top * Double(Self.speedColors.count)))
-            if next != step {
-                // Pieces share their end point, so the line has no gaps.
-                if step >= 0 { parts[step].append(current + [points[i]]) }
-                current = []
-                step = next
-            }
-            current.append(points[i])
-        }
-        if step >= 0 { parts[step].append(current) }
-        for (i, color) in Self.speedColors.enumerated() {
+        let parts = SpeedSteps.split(trip.routePoints)
+        for (i, color) in SpeedSteps.colors.enumerated() {
             lines.set("route-\(i)", parts: parts[i], color: UIColor(rgb: color), width: 5, on: mapView)
         }
     }
@@ -124,7 +108,7 @@ final class TripDetailViewController: UIViewController {
         let legend = UIStackView(.horizontal, spacing: 4, alignment: .center, [])
         legend.addArrangedSubview(UILabel.make(Theme.bodyFont(size: 12), .secondaryLabel))
         (legend.arrangedSubviews[0] as? UILabel)?.text = "Slow "
-        for color in Self.speedColors {
+        for color in SpeedSteps.colors {
             let swatch = UIView()
             swatch.backgroundColor = UIColor(rgb: color)
             swatch.layer.cornerRadius = 3

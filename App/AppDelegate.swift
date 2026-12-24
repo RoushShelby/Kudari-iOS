@@ -33,6 +33,10 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         let window = UIWindow(frame: UIScreen.main.bounds)
         window.tintColor = Theme.accent
         window.rootViewController = tabs
+        window.overrideUserInterfaceStyle = Preferences.appearance.style
+        NotificationCenter.default.addObserver(forName: Preferences.changed, object: nil, queue: .main) { [weak window] _ in
+            window?.overrideUserInterfaceStyle = Preferences.appearance.style
+        }
         window.makeKeyAndVisible()
         self.window = window
         #if DEBUG
