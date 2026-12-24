@@ -152,6 +152,7 @@ final class DriveMapViewController: UIViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         placeVoiceButton()
+        defer { placeCompass() }
         // The car sits low in the part of the map that nothing covers, so most of it is road ahead.
         let safe = view.safeAreaInsets
         let inset: UIEdgeInsets
@@ -163,9 +164,14 @@ final class DriveMapViewController: UIViewController {
         }
         guard mapView.contentInset != inset else { return }
         mapView.setContentInset(inset, animated: false, completionHandler: nil)
-        // MapLibre moves its compass and info button by the inset. Put the compass back in its
-        // corner, under the search bar or the next turn.
-        mapView.compassViewMargins = CGPoint(x: 8, y: safe.top + 100 - inset.top)
+    }
+
+    /// MapLibre moves its compass by the content inset. This puts it back in its corner, under the
+    /// search bar or the next turn.
+    private func placeCompass() {
+        let covered = guidanceView.isHidden ? searchButton.frame.maxY : guidanceView.frame.maxY
+        let margins = CGPoint(x: 12, y: (isWide ? view.safeAreaInsets.top : covered) + 10 - mapView.contentInset.top)
+        if mapView.compassViewMargins != margins { mapView.compassViewMargins = margins }
     }
 
     override func traitCollectionDidChange(_ previous: UITraitCollection?) {
@@ -192,7 +198,10 @@ final class DriveMapViewController: UIViewController {
             guidanceView.show(guidance, rally: session.stage != nil || Preferences.voiceStyle == .paceNotes)
         }
         guidanceView.isHidden = session.guidance == nil
-        searchButton.isHidden = session.guidance != nil
+        if searchButton.isHidden != (session.guidance != nil) {
+            searchButton.isHidden = session.guidance != nil
+            view.setNeedsLayout()
+        }
         let mode = Preferences.voiceMode
         let icons: [VoiceMode: String] = [.directions: "speaker.2.fill", .alertsOnly: "exclamationmark.bubble.fill", .off: "speaker.slash.fill"]
         voiceButton.show(icons[mode] ?? "speaker.2.fill", label: "Voice: \(mode.label)")
@@ -218,6 +227,9 @@ final class DriveMapViewController: UIViewController {
         if isNew && !session.isDriving && !chosen.isEmpty {
             following = false
             recenterButton.isHidden = !hasCentered
+            // The card has just grown to fit the route, and its new inset would stop the camera's move.
+            view.setNeedsLayout()
+            view.layoutIfNeeded()
             // The content inset already keeps the route clear of the card.
             mapView.show(shownRoutes.flatMap { $0.points.map { $0.coordinate } },
                          padding: UIEdgeInsets(top: isWide ? 40 : -60, left: 30, bottom: 30, right: 30), animated: true)

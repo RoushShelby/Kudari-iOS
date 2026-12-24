@@ -49,13 +49,18 @@ picture 3-drive-dark
 sleep 40
 xcrun simctl ui "$device" appearance light
 show trip 9 4-trip
-show trips 4 5-trips
+show graph 8 5-graph
+show trips 4 6-trips
 for file in share.png trip.gpx; do
   cp "$(xcrun simctl get_app_container "$device" "$id" data)/Documents/$file" "$out/" || echo "No $file"
 done
 drive 20
-show stage 70 6-stage
-sleep 60
-show stages 4 7-stages
-show settings 4 8-settings
-show satellite 12 9-satellite
+show stage 70 7-stage
+sleep 100
+picture 8-stage-done
+show stage-replay 8 9-stage-replay
+show settings 4 10-settings
+show search 12 11-search
+show satellite 12 12-satellite
+drive 20
+show wide 30 13-wide

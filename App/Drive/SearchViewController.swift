@@ -48,6 +48,13 @@ final class SearchViewController: UITableViewController, UISearchBarDelegate {
         service.cancel()
     }
 
+    #if DEBUG
+    func type(_ text: String) {
+        searchBar.text = text
+        searchBar(searchBar, textDidChange: text)
+    }
+    #endif
+
     @objc private func close() { dismiss(animated: true) }
 
     private var typed: String { (searchBar.text ?? "").trimmingCharacters(in: .whitespaces) }

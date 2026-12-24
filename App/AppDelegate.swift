@@ -21,13 +21,19 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             tab(stages, "Stages", "flag.fill"),
             tab(SettingsViewController(style: .insetGrouped), "Settings", "gear")
         ]
+        if #available(iOS 15, *) {
+            // Newer versions make the bar clear over the map, where its names can't be read.
+            let bar = UITabBarAppearance()
+            bar.configureWithDefaultBackground()
+            tabs.tabBar.scrollEdgeAppearance = bar
+        }
         let window = UIWindow(frame: UIScreen.main.bounds)
         window.tintColor = Theme.accent
         window.rootViewController = tabs
         window.makeKeyAndVisible()
         self.window = window
         #if DEBUG
-        TestDrive.run(tabs, trips: trips)
+        TestDrive.run(tabs, trips: trips, stages: stages)
         #endif
         return true
     }

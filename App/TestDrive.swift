@@ -7,7 +7,7 @@ import UIKit
 enum TestDrive {
     private static let end = Place(name: "Test finish", lat: 30.2900, lng: -97.7350)
 
-    static func run(_ tabs: UITabBarController, trips: TripsViewController) {
+    static func run(_ tabs: UITabBarController, trips: TripsViewController, stages: StagesViewController) {
         guard let screen = ProcessInfo.processInfo.environment["KUDARI_SCREEN"] else { return }
         let session = DriveSession.shared
         func later(_ seconds: Double, _ work: @escaping () -> Void) {
@@ -31,11 +31,46 @@ enum TestDrive {
             var stage = StageStore.shared.stage("test-stage") ?? Stage(name: "Test stage", start: spots[0], finish: spots[1])
             stage.id = "test-stage"
             StageStore.shared.save(stage)
+            // The test car goes 45 where 30 is allowed, and the run has to count to be replayed.
+            Preferences.timeStagesOverLimit = true
             session.go(to: stage)
             later(6) { session.startDrive() }
         case "trip":
             tabs.selectedIndex = 1
             later(3) { if let newest = TripStore.shared.summaries.first { trips.open(newest) } }
+        case "graph":
+            tabs.selectedIndex = 1
+            later(2) {
+                TripStore.shared.load(TripStore.shared.summaries.first?.id ?? "") { trip in
+                    guard let trip = trip else { return }
+                    let detail = TripDetailViewController(varied(trip))
+                    trips.navigationController?.pushViewController(detail, animated: false)
+                    later(1) {
+                        guard let scroll = detail.view.subviews.first(where: { $0 is UIScrollView }) as? UIScrollView else { return }
+                        scroll.contentOffset.y = scroll.contentSize.height - scroll.bounds.height
+                    }
+                }
+            }
+        case "search":
+            let search = SearchViewController(near: .init(lat: 30.2672, lng: -97.7431)) { _ in }
+            later(2) { tabs.present(UINavigationController(rootViewController: search), animated: false) }
+            later(4) { search.type("coffee") }
+        case "stage-replay":
+            guard var stage = StageStore.shared.stage("test-stage"), stage.bestTrace.count >= 2 else { return }
+            // A second, slower run.
+            stage.runs = 2
+            stage.lastTrace = stage.bestTrace.map { TracePoint(lat: $0.lat, lng: $0.lng, tMs: $0.tMs * 11 / 10) }
+            stage.lastMs = stage.bestMs.map { $0 * 11 / 10 }
+            tabs.selectedIndex = 2
+            stages.navigationController?.pushViewController(StageDetailViewController(stage), animated: false)
+        case "wide":
+            if #available(iOS 16, *) {
+                later(2) {
+                    tabs.view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { NSLog("Kudari: %@", "\($0)") }
+                }
+            }
+            session.go(to: end)
+            later(5) { session.startDrive() }
         case "trips": tabs.selectedIndex = 1
         case "stages": tabs.selectedIndex = 2
         case "settings": tabs.selectedIndex = 3
@@ -54,6 +89,18 @@ enum TestDrive {
                 }
             }
         }
+    }
+
+    /// The test car never changes speed, so this makes up ups and downs to look at.
+    private static func varied(_ trip: Trip) -> Trip {
+        var trip = trip
+        func speed(_ share: Double) -> Double { max(0, 26 + 16 * sin(share * 14) + 6 * sin(share * 41)) }
+        for i in trip.speedSamples.indices {
+            trip.speedSamples[i].speed = speed(Double(i) / Double(trip.speedSamples.count))
+            trip.speedSamples[i].limitKnown = i > 6
+        }
+        for i in trip.routePoints.indices { trip.routePoints[i].speed = speed(Double(i) / Double(trip.routePoints.count)) }
+        return trip
     }
 }
 #endif
