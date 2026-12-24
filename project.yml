@@ -1,0 +1,94 @@
+# Kudari.xcodeproj and App/Info.plist are made from this file with scripts/xcodegen.sh, and kept in
+# the repository so that Xcode alone is enough to build the app. GitHub checks that they match.
+name: Kudari
+options:
+  bundleIdPrefix: com.kudari
+  deploymentTarget:
+    iOS: "13.0"
+settings:
+  base:
+    # Xcode 26 and newer can't build for iOS 13. There the app still runs in the simulator.
+    IPHONEOS_DEPLOYMENT_TARGET[sdk=iphoneos26*]: "15.0"
+    IPHONEOS_DEPLOYMENT_TARGET[sdk=iphonesimulator26*]: "15.0"
+    IPHONEOS_DEPLOYMENT_TARGET[sdk=iphoneos27*]: "15.0"
+    IPHONEOS_DEPLOYMENT_TARGET[sdk=iphonesimulator27*]: "15.0"
+packages:
+  KudariCore:
+    path: KudariCore
+  MapLibre:
+    # The newest MapLibre built with Xcode 15.4. MapLibre 7 needs iOS 15.5, so stay on 6.
+    url: https://github.com/maplibre/maplibre-gl-native-distribution
+    exactVersion: 6.27.0
+  libwebp:
+    # iOS 13 can't open WebP, which is what pictures on cards from Android phones are.
+    url: https://github.com/SDWebImage/libwebp-Xcode
+    exactVersion: 1.5.0
+targets:
+  Kudari:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      # Shown under Settings, Licenses and credits.
+      - path: licenses
+        buildPhase: resources
+      - path: LICENSE
+        buildPhase: resources
+    dependencies:
+      - package: KudariCore
+      - package: MapLibre
+      - package: libwebp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.kudari.ios
+        SWIFT_VERSION: "5.0"
+        CODE_SIGN_STYLE: Automatic
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        MARKETING_VERSION: "0.2"
+        CURRENT_PROJECT_VERSION: "1"
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Kudari
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchStoryboardName: LaunchScreen
+        UIAppFonts: [SairaCondensed-Bold.ttf, Geist-Medium.ttf]
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSLocationWhenInUseUsageDescription: Kudari shows your position and speed, and records your drives, also with the screen off.
+        NSCameraUsageDescription: Kudari reads the code on a friend's phone to swap car cards. Nothing the camera sees is saved.
+        NSMicrophoneUsageDescription: Kudari listens when you tap the microphone, so you can say where to go.
+        NSSpeechRecognitionUsageDescription: Apple turns what you say into text, to search for the place.
+        NSPhotoLibraryAddUsageDescription: Kudari saves the picture of a drive to your photos when you ask it to.
+        # Location records a drive with the screen off, audio reads directions out loud meanwhile.
+        UIBackgroundModes: [location, audio]
+        # Kudari can open backups and GPX files sent to it from Files, Mail or AirDrop.
+        LSSupportsOpeningDocumentsInPlace: false
+        # An address or a spot tapped in another app.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.kudari.ios.geo
+            CFBundleURLSchemes: [geo]
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Kudari backup
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.json]
+          - CFBundleTypeName: GPX track
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.topografix.gpx]
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.topografix.gpx
+            UTTypeDescription: GPX track
+            UTTypeConformsTo: [public.xml]
+            UTTypeTagSpecification:
+              public.filename-extension: [gpx]
+              public.mime-type: [application/gpx+xml]
+schemes:
+  Kudari:
+    build:
+      targets:
+        Kudari: all

@@ -1,0 +1,65 @@
+name: Xcode project
+
+# The Xcode project in the repository has to match project.yml, and a fresh download has to build with
+# nothing but Xcode, as it does for someone who gets the code from GitHub.
+on:
+  pull_request:
+    paths-ignore: ['**.md', 'licenses/**', 'LICENSE']
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'licenses/**', 'LICENSE']
+
+concurrency:
+  group: xcode-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  project:
+    name: Project file is up to date
+    # Intel Macs are free sooner.
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - run: scripts/xcodegen.sh
+      - run: xcodebuild -resolvePackageDependencies -project Kudari.xcodeproj -scheme Kudari
+      # When they differ, the log has the right files, for someone without a Mac at hand.
+      - name: Compare it with the one in the repository
+        run: |
+          git add -A Kudari.xcodeproj App/Info.plist
+          git diff --cached --exit-code --stat && exit 0
+          echo "The project is out of date. Run scripts/xcodegen.sh and commit it, or unpack this with base64 -d | tar -xz:"
+          git ls-files -z Kudari.xcodeproj App/Info.plist | xargs -0 tar -cz | base64 -b 120 | sed 's/^/PROJECT /'
+          exit 1
+
+  download:
+    name: Fresh download, ${{ matrix.name }}
+    needs: project
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Xcode 16.4 for iPhone, runner: macos-15-intel, xcode: Xcode_16.4.app, destination: generic/platform=iOS }
+          - { name: Xcode 26 for the simulator, runner: macos-26, xcode: '', destination: generic/platform=iOS Simulator }
+          - { name: Xcode 27 for the simulator, runner: xcode-27, xcode: '', destination: generic/platform=iOS Simulator }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    steps:
+      - name: Download the code like the green Code button does
+        env:
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          curl -fsSL --retry 3 -o code.zip "https://github.com/$GITHUB_REPOSITORY/archive/$SHA.zip"
+          unzip -q code.zip
+          mv Kudari-iOS-* code
+      - name: Build it
+        working-directory: code
+        run: |
+          [ -z "${{ matrix.xcode }}" ] || export DEVELOPER_DIR=/Applications/${{ matrix.xcode }}/Contents/Developer
+          xcodebuild -version
+          scripts/build.sh build/log -destination '${{ matrix.destination }}' -derivedDataPath build/data CODE_SIGNING_ALLOWED=NO

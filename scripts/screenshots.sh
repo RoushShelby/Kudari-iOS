@@ -1,0 +1,108 @@
+#!/bin/bash
+# Runs the simulator app on a made-up drive through downtown Austin and takes pictures of its
+# screens. Fails when the app crashes. Usage: screenshots.sh Kudari.app output-folder
+set -euo pipefail
+app=$1
+out=$2
+id=com.kudari.ios
+mkdir -p "$out"
+
+# The simulated car follows real roads when the route server answers, else a straight line.
+from=-97.7500,30.2500
+to=-97.7350,30.2900
+points=$(curl -fsS -m 20 -A 'Kudari build test' \
+  "https://router.project-osrm.org/route/v1/driving/$from;$to?overview=full&geometries=geojson" |
+  jq -r '.routes[0].geometry.coordinates[] | "\(.[1]),\(.[0])"' || true)
+[ -n "$points" ] || points=$'30.2500,-97.7500\n30.2600,-97.7450\n30.2700,-97.7400\n30.2900,-97.7350'
+count=$(wc -l <<<"$points")
+stage="$(sed -n "$((count / 5 + 1))p" <<<"$points");$(sed -n "$((count / 2 + 1))p" <<<"$points")"
+
+device=$(xcrun simctl create kudari-test 'iPhone SE (3rd generation)')
+xcrun simctl bootstatus "$device" -b
+xcrun simctl install "$device" "$app"
+xcrun simctl privacy "$device" grant location "$id"
+
+# show <screen> <seconds to wait> <picture>
+show() {
+  xcrun simctl terminate "$device" "$id" 2>/dev/null || true
+  SIMCTL_CHILD_KUDARI_SCREEN=$1 SIMCTL_CHILD_KUDARI_STAGE=$stage xcrun simctl launch "$device" "$id"
+  sleep "$2"
+  picture "$3"
+}
+picture() {
+  xcrun simctl io "$device" screenshot "$out/$1.png"
+  # Not `grep -q`: it stops reading early, which the pipe then counts as a failure.
+  xcrun simctl spawn "$device" launchctl list | grep "$id" >/dev/null || { echo "The app is not running at $1"; exit 1; }
+}
+drive() {
+  # shellcheck disable=SC2086
+  xcrun simctl location "$device" start --speed="$1" --interval=1 $points
+}
+
+xcrun simctl location "$device" set 30.2500,-97.7500
+show plan 20 1-route
+drive 20
+show drive 40 2-drive
+xcrun simctl ui "$device" appearance dark
+sleep 12
+picture 3-drive-dark
+sleep 40
+xcrun simctl ui "$device" appearance light
+show trip 30 4-trip
+show graph 8 5-graph
+show trips 4 6-trips
+for file in share.png trip.gpx; do
+  cp "$(xcrun simctl get_app_container "$device" "$id" data)/Documents/$file" "$out/" || echo "No $file"
+done
+drive 20
+show stage 70 7-stage
+sleep 100
+picture 8-stage-done
+show stage-replay 8 9-stage-replay
+show garage 8 15-garage
+show add-car 6 16-add-car
+show roads 20 17-roads
+show road 25 18-road
+show complete 14 39-complete
+show offline 30 19-offline-maps
+show pick-area 12 20-pick-area
+show share 7 21-share
+show share-rally 7 22-share-rally
+show setup 5 23-setup
+show swap 6 24-swap
+show binder 6 25-binder
+show card 6 26-card
+show my-card 6 27-my-card
+show card-back 7 40-card-back
+show customize 6 28-customize
+show settings 4 10-settings
+show choice 4 29-choice
+xcrun simctl ui "$device" appearance dark
+show garage 5 30-garage-dark
+xcrun simctl ui "$device" appearance light
+xcrun simctl ui "$device" content_size accessibility-large
+show settings 4 31-large-text
+show plan 14 32-drive-large-text
+xcrun simctl ui "$device" content_size large
+show solid 12 33-glass-off
+sleep 10
+show glass-page 12 34-glass-page
+sleep 6
+show glass-tinted 12 35-glass-tinted
+sleep 6
+show glass-clear 12 36-glass-clear
+sleep 6
+show glass-frosted 12 37-glass-frosted
+sleep 6
+show lens 8 38-lens
+show search 12 11-search
+show link 16 41-link
+show satellite 12 12-satellite
+drive 20
+show wide 30 13-wide
+show minimal 30 14-minimal-flat
+
+# The app can crash and be started again by iOS, which the check in `picture` would miss.
+sleep 5
+crashes=$(find ~/Library/Logs/DiagnosticReports -name 'Kudari*' 2>/dev/null || true)
+[ -z "$crashes" ] || { echo "The app crashed: $crashes"; exit 1; }
