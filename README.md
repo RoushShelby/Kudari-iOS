@@ -8,7 +8,9 @@ Every drive earns XP for the car in your Garage, and most for roads you haven't 
 
 Cars also have cards. Two phones swap them by scanning each other's codes, without internet, and the codes are the same as in the Android app.
 
-It runs at 60 frames a second on the iPhone 6s. Recording a real drive hasn't been tried there yet. Live traffic, and starting a drive while the app is closed, are only in the Android app.
+The controls are glass in the style of newer iPhones: they blur and bend the map behind them, catch the light when the phone is tilted, and can be changed under Settings, Glass. This uses parts of iOS that Apple doesn't document, which is another reason that it isn't an App Store app.
+
+It ran at 60 frames a second on the iPhone 6s before the glass was added. Recording a real drive hasn't been tried there yet. Live traffic, and starting a drive while the app is closed, are only in the Android app.
 
 ## Install
 

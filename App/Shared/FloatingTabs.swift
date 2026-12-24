@@ -101,7 +101,7 @@ final class FloatingTabController: UITabBarController, UINavigationControllerDel
 
     #if DEBUG
     /// For a picture of the lens between two sections.
-    func holdLens() { bar.holdLens(at: bar.bounds.width * 0.4) }
+    func holdLens() { bar.holdLens(at: bar.bounds.width * 0.34) }
     #endif
 
     // MARK: Scrolling

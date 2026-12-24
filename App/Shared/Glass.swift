@@ -117,7 +117,7 @@ final class GlassView: UIView {
         self.shape = shape
         super.init(frame: .zero)
         isUserInteractionEnabled = false
-        layer.shadowOpacity = 0.16
+        layer.shadowOpacity = 0.2
         layer.shadowRadius = 14
         layer.shadowOffset = CGSize(width: 0, height: 5)
         // The backdrop is bent, so its corners are cut by the view that holds it.
@@ -203,7 +203,7 @@ final class GlassView: UIView {
             : GlassStyle.capsuleRadius(bounds.size)
         // Without a path, the shadow would be worked out again in every frame.
         layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: radius).cgPath
-        backdrop.setLens(cornerRadius: radius, bend: GlassStyle.isOn ? GlassStyle.bend : 0)
+        backdrop.setLens(cornerRadius: radius, bend: !GlassStyle.isOn ? 0 : shape == .lens ? min(0.4, GlassStyle.bend) : GlassStyle.bend)
         guard abs(radius - drawnRadius) > 0.1 else { return }
         drawnRadius = radius
         pane.layer.cornerRadius = radius
@@ -248,9 +248,16 @@ final class GlassView: UIView {
                 }
                 canvas.restoreGState()
             }
+            if !isDark {
+                // On a white map, only a shade tells where the glass ends.
+                let shade = UIBezierPath(roundedRect: box.insetBy(dx: 0.25, dy: 0.25), cornerRadius: radius)
+                UIColor(white: 0, alpha: 0.16).setStroke()
+                shade.lineWidth = 0.5
+                shade.stroke()
+            }
             stroke(5, isDark ? [0.1, 0.02, 0.01, 0.05] : [0.3, 0.08, 0.05, 0.2])
             stroke(2.5, isDark ? [0.14, 0.03, 0.02, 0.08] : [0.35, 0.1, 0.08, 0.25])
-            stroke(1, isDark ? [0.8, 0.2, 0.1, 0.45] : [1, 0.55, 0.4, 0.9])
+            stroke(1, isDark ? [0.8, 0.2, 0.1, 0.45] : [1, 0.4, 0.3, 0.85])
         }.resizableImage(withCapInsets: UIEdgeInsets(top: cap, left: cap, bottom: cap, right: cap), resizingMode: .stretch)
     }
 }
