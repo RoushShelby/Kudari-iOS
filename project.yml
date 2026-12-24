@@ -2,8 +2,6 @@
 # the repository so that Xcode alone is enough to build the app. GitHub checks that they match.
 name: Kudari
 options:
-  # Opens in Xcode 15, the last one that can run apps on iOS 13 phones.
-  projectFormat: xcode15_0
   bundleIdPrefix: com.kudari
   deploymentTarget:
     iOS: "13.0"

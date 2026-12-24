@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 77;
+	objectVersion = 60;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -429,7 +429,7 @@
 				0FEB828F02E24A71911D86F6 /* XCRemoteSwiftPackageReference "libwebp-Xcode" */,
 				3B32160E181A4BBF3C4C7A01 /* XCLocalSwiftPackageReference "KudariCore" */,
 			);
-			preferredProjectObjectVersion = 77;
+			preferredProjectObjectVersion = 60;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
