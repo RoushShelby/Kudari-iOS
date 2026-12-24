@@ -21,6 +21,7 @@ device=$(xcrun simctl create kudari-test 'iPhone SE (3rd generation)')
 xcrun simctl bootstatus "$device" -b
 xcrun simctl install "$device" "$app"
 xcrun simctl privacy "$device" grant location "$id"
+"$(dirname "$0")/test-photo.sh" "$device" "$id"
 
 # show <screen> <seconds to wait> <picture>
 show() {
@@ -61,6 +62,10 @@ picture 8-stage-done
 show stage-replay 8 9-stage-replay
 show garage 8 15-garage
 show add-car 6 16-add-car
+show squish 22 42-squish
+show squish-edit 26 43-cut-out
+show squish-wheels 26 44-wheels
+show squish-done 28 45-own-chibi
 show roads 20 17-roads
 show road 25 18-road
 show complete 14 39-complete

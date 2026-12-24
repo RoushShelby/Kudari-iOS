@@ -117,6 +117,28 @@ enum TestDrive {
         case "add-car":
             tabs.selectedIndex = 2
             later(2) { garage.present(UINavigationController(rootViewController: AddCarViewController()), animated: false) }
+        case "squish", "squish-done", "squish-edit", "squish-wheels":
+            // The photo is put into the simulator by the test, and isn't part of the app.
+            let photo = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("test-car.jpg")
+            guard let picture = UIImage(contentsOfFile: photo.path) else { return NSLog("Kudari has no test photo") }
+            tabs.selectedIndex = 2
+            later(2) {
+                let add = AddCarViewController()
+                let pages = UINavigationController(rootViewController: add)
+                garage.present(pages, animated: false)
+                later(1) { add.squish(picture) }
+                guard screen != "squish" else { return }
+                later(16) {
+                    guard let squish = pages.topViewController as? SquishViewController else { return }
+                    switch screen {
+                    case "squish-edit": squish.fixCutOut()
+                    case "squish-wheels": squish.fixWheels()
+                    default:
+                        squish.finish()
+                        later(1) { add.save() }
+                    }
+                }
+            }
         case "graph":
             tabs.selectedIndex = 1
             later(2) {

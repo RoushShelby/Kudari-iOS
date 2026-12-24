@@ -8,6 +8,8 @@ public struct PhoneBackup: Codable, Equatable {
     public var showsCarOnMap = true
     /// Photos of the driver's own cars, by car id.
     public var photos: [String: Data] = [:]
+    /// Their cut-out chibi pictures, by car id.
+    public var art: [String: Data] = [:]
     public var stages: [Stage] = []
     public var home: Place?
     public var favorites: [Place] = []
@@ -41,6 +43,7 @@ public struct PhoneBackup: Codable, Equatable {
         activeCarId = one(.activeCarId, String.self).flatMap { ids.contains($0) ? $0 : nil } ?? ""
         showsCarOnMap = one(.showsCarOnMap, Bool.self) ?? true
         photos = (one(.photos, [String: Data].self) ?? [:]).filter { ids.contains($0.key) && $0.value.count <= PhoneBackup.maxPhotoBytes }
+        art = (one(.art, [String: Data].self) ?? [:]).filter { ids.contains($0.key) && $0.value.count <= PhoneBackup.maxPhotoBytes }
         stages = list(.stages, Stage.self)
         home = one(.home, Place.self)
         favorites = list(.favorites, Place.self)

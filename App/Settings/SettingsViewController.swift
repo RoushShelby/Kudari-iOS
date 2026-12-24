@@ -160,7 +160,7 @@ final class CreditsViewController: UIViewController {
         text.font = Theme.bodyFont(size: 13)
         text.dataDetectorTypes = .link
         text.textContainerInset = UIEdgeInsets(top: 16, left: 12, bottom: 16, right: 12)
-        let files = [("LICENSE", nil), ("MapLibre-BSD", "txt"), ("libwebp-BSD", "txt"), ("Geist-OFL", "txt"), ("SairaCondensed-OFL", "txt")]
+        let files = [("LICENSE", nil), ("MapLibre-BSD", "txt"), ("libwebp-BSD", "txt"), ("MagicTouch-Apache", "txt"), ("Geist-OFL", "txt"), ("SairaCondensed-OFL", "txt")]
         let licenses = files.compactMap { name, type in
             Bundle.main.url(forResource: name, withExtension: type).flatMap { try? String(contentsOf: $0, encoding: .utf8) }
         }

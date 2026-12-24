@@ -111,12 +111,12 @@ final class SwapViewController: UIViewController, AVCaptureMetadataOutputObjects
             note.text = "Add a car to your Garage first, so there is a card to share."
             return
         }
-        let (card, photo) = GarageStore.shared.friendCard(for: car)
-        let texts = [FriendCardCode.encode(card)] + (photo.map(FriendCardCode.encode(picture:)) ?? [])
+        let (card, picture) = GarageStore.shared.friendCard(for: car)
+        let texts = [FriendCardCode.encode(card)] + (picture.map(FriendCardCode.encode(picture:)) ?? [])
         codes = texts.compactMap(SwapViewController.qrCode)
         code.image = codes.first
         note.text = "On your friend's phone: Garage, Swap cards, Scan a friend. This sends your \(car.name). Then scan their code to get theirs."
-            + (codes.count > 1 ? " The code keeps changing because your photo comes with it, so hold still for a moment." : "")
+            + (codes.count > 1 ? " The code keeps changing because your picture comes with it, so hold still for a moment." : "")
         brightness = UIScreen.main.brightness
         UIScreen.main.brightness = 1
         UIApplication.shared.isIdleTimerDisabled = true

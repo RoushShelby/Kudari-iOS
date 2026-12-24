@@ -22,12 +22,15 @@ final class GarageSceneView: UIView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     func show(_ new: GarageCar?) {
+        show(new, picture: new.flatMap(GarageStore.shared.picture))
+    }
+
+    /// `picture` stands in for one that isn't saved yet.
+    func show(_ new: GarageCar?, picture: UIImage?) {
         accessibilityLabel = new?.name ?? "Empty garage"
-        let picture = new.flatMap(GarageStore.shared.picture)
-        let isCutOut = new?.preset != nil
-        let room = new?.scene ?? .garage
-        scene.image = new == nil || isCutOut ? UIImage(named: "scene-\(room.rawValue).jpg") : picture
-        car.image = isCutOut ? picture : nil
+        let isPhoto = new?.photoFirst ?? false
+        scene.image = isPhoto ? picture : UIImage(named: "scene-\((new?.scene ?? .garage).rawValue).jpg")
+        car.image = isPhoto ? nil : picture
     }
 
     override func layoutSubviews() {

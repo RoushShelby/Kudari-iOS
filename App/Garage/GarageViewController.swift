@@ -7,6 +7,7 @@ final class GarageViewController: ListViewController {
     private let store = GarageStore.shared
     private let header = UIView()
     private let scene = GarageSceneView()
+    private let photos = PhotoPicker()
     private let name = UILabel.make(Theme.speedFont(size: 34))
     private let rank = UILabel.make(Theme.bodyFont(size: 17, .semibold), Theme.accent)
 
@@ -241,24 +242,83 @@ final class GarageViewController: ListViewController {
         present(UINavigationController(rootViewController: AddCarViewController()), animated: true)
     }
 
-    /// Changes the scene behind a ready-made car.
+    /// What the car's picture shows: chibi or real, and the scene behind it.
     @objc private func tappedScene() {
-        guard var car = car else {
+        guard let car = car else {
             addCar()
             return
         }
-        guard car.preset != nil else { return }
+        let menu = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+        func add(_ title: String, _ style: UIAlertAction.Style = .default, _ work: @escaping () -> Void) {
+            menu.addAction(UIAlertAction(title: title, style: style) { _ in work() })
+        }
+        func change(_ edit: (inout GarageCar) -> Void) {
+            var car = car
+            edit(&car)
+            store.update(car)
+        }
+        let hasPhoto = store.photo(of: car) != nil, hasChibi = store.chibi(of: car) != nil
+        if car.photoFirst {
+            add(hasChibi ? "Show the Chibi Car" : "Add a Chibi Car\u{2026}") { hasChibi ? change { $0.photoFirst = false } : self.changeChibi(car) }
+            add("Change the Photo\u{2026}") { self.pickPhoto(for: car) }
+            add(car.sharesPhoto ? "Stop Showing Friends the Photo" : "Show Friends the Photo\u{2026}") {
+                guard !car.sharesPhoto else { return change { $0.sharesPhoto = false } }
+                self.askToSharePhoto(car)
+            }
+        } else {
+            add("Change the Chibi Car\u{2026}") { self.changeChibi(car) }
+            add("Background\u{2026}") { self.pickBackground(for: car) }
+            add(hasPhoto ? "Show the Real Photo" : "Add a Real Photo\u{2026}") { hasPhoto ? change { $0.photoFirst = true } : self.pickPhoto(for: car) }
+            if hasPhoto { add("Delete the Real Photo", .destructive) { self.store.removePhoto(of: car) } }
+        }
+        add("Cancel", .cancel) {}
+        present(menu)
+    }
+
+    private func present(_ menu: UIAlertController) {
+        menu.popoverPresentationController?.sourceView = scene
+        menu.popoverPresentationController?.sourceRect = scene.bounds
+        present(menu, animated: true)
+    }
+
+    private func pickBackground(for car: GarageCar) {
         let menu = UIAlertController(title: "Background", message: nil, preferredStyle: .actionSheet)
         for option in GarageScene.allCases {
             menu.addAction(UIAlertAction(title: option.label, style: .default) { _ in
+                var car = car
                 car.backgroundKey = option.rawValue
                 GarageStore.shared.update(car)
             })
         }
         menu.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-        menu.popoverPresentationController?.sourceView = scene
-        menu.popoverPresentationController?.sourceRect = scene.bounds
-        present(menu, animated: true)
+        present(menu)
+    }
+
+    private func changeChibi(_ car: GarageCar) {
+        present(UINavigationController(rootViewController: AddCarViewController(changing: car)), animated: true)
+    }
+
+    private func pickPhoto(for car: GarageCar) {
+        photos.pick(from: self) { photo in
+            var car = car
+            car.photoFirst = true
+            GarageStore.shared.update(car, photo: photo.sceneSized())
+        }
+    }
+
+    private func askToSharePhoto(_ car: GarageCar) {
+        let ask = UIAlertController(
+            title: "Show friends your real photo?",
+            message: "They get a copy with your card and keep it. Check that you're okay with the license plate and anyone in the photo being seen.",
+            preferredStyle: .alert
+        )
+        ask.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        ask.addAction(UIAlertAction(title: "Show It", style: .default) { _ in
+            var car = car
+            car.sharesPhoto = true
+            GarageStore.shared.update(car)
+        })
+        present(ask, animated: true)
     }
 
     private final class ProgressCell: UITableViewCell {

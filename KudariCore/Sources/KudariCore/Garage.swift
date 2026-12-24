@@ -266,17 +266,40 @@ public struct RoadTrace: Codable, Equatable {
 public struct GarageCar: Codable, Equatable {
     public let id: String
     public var name: String
-    /// The ready-made car it was made from, such as `hatch-red`, or empty for a photo.
+    /// The ready-made car it was made from, such as `hatch-red`, or empty for the driver's own picture.
     public var presetKey: String
     public var backgroundKey: String
     public let createdAtMs: Int64
+    /// Whether it shows the photo of the real car instead of the chibi one.
+    public var photoFirst: Bool
+    /// Whether friends get that photo with the card. They see a chibi car otherwise.
+    public var sharesPhoto = false
+    /// Which way the driver's own chibi picture faces. The ready-made ones face left.
+    public var artFacesRight = false
 
-    public init(id: String = UUID().uuidString, name: String, presetKey: String, backgroundKey: String = GarageScene.garage.rawValue, createdAtMs: Int64) {
+    public init(
+        id: String = UUID().uuidString, name: String, presetKey: String, backgroundKey: String = GarageScene.garage.rawValue,
+        createdAtMs: Int64, photoFirst: Bool = false
+    ) {
         self.id = id
         self.name = name
         self.presetKey = presetKey
         self.backgroundKey = backgroundKey
         self.createdAtMs = createdAtMs
+        self.photoFirst = photoFirst
+    }
+
+    public init(from decoder: Decoder) throws {
+        let all = try decoder.container(keyedBy: CodingKeys.self)
+        id = try all.decode(String.self, forKey: .id)
+        name = try all.decode(String.self, forKey: .name)
+        presetKey = try all.decode(String.self, forKey: .presetKey)
+        backgroundKey = try all.decode(String.self, forKey: .backgroundKey)
+        createdAtMs = try all.decode(Int64.self, forKey: .createdAtMs)
+        // Before there were own chibi pictures, a car that wasn't ready-made was a photo.
+        photoFirst = try all.decodeIfPresent(Bool.self, forKey: .photoFirst) ?? presetKey.isEmpty
+        sharesPhoto = try all.decodeIfPresent(Bool.self, forKey: .sharesPhoto) ?? false
+        artFacesRight = try all.decodeIfPresent(Bool.self, forKey: .artFacesRight) ?? false
     }
 
     /// Car ids name files on the phone, so one from outside has to be plain.
@@ -337,6 +360,9 @@ public struct GaragePreset: Equatable {
 
     public var key: String { "\(body.rawValue)-\(paint.rawValue)" }
     public var name: String { "\(paint.label) \(body.label.lowercased())" }
+
+    /// What friends see of a car that only has a photo, until the driver shares it.
+    public static let standIn = GaragePreset(body: .sedan, paint: .blue)
 
     public static let all = Body.allCases.flatMap { body in Paint.allCases.map { GaragePreset(body: body, paint: $0) } }
 }

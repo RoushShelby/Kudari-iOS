@@ -9,6 +9,7 @@ final class FriendBinder {
 
     private let folder = Storage.folder("friends")
     private var url: URL { folder.appendingPathComponent("binder.json") }
+    private let cutOuts = NSCache<NSString, UIImage>()
     /// The newest card first.
     private(set) var cards: [BinderCard]
 
@@ -34,6 +35,16 @@ final class FriendBinder {
 
     func picture(_ picture: CardPicture?, of card: FriendCard) -> UIImage? {
         picture.flatMap { try? Data(contentsOf: file(card.id, $0.checksum)) }.flatMap(FriendBinder.decode)
+    }
+
+    /// The cut-out car on a card, the way the Garage shows one. Phones send it without its empty border.
+    func cutOut(of card: FriendCard) -> UIImage? {
+        guard let sum = card.picture?.checksum else { return nil }
+        let key = "\(card.id).\(sum)" as NSString
+        if let known = cutOuts.object(forKey: key) { return known }
+        guard let pixels = picture(card.picture, of: card)?.pixels(), let image = UIImage(CarSquish.picture(ofFinished: pixels)) else { return nil }
+        cutOuts.setObject(image, forKey: key)
+        return image
     }
 
     /// The files of every picture in the binder, for a backup.
@@ -111,6 +122,26 @@ final class FriendBinder {
         return UIImage(cgImage: image)
     }
 
+    /// A chibi car without its empty border, as WebP small enough to send as QR codes.
+    static func smallCutOut(_ art: UIImage) -> Data? {
+        guard let pixels = art.pixels(), let box = pixels.bounds(minAlpha: 16),
+              let car = UIImage(pixels.cropped(x: box.x, y: box.y, width: box.width, height: box.height))
+        else { return nil }
+        for width in [360, 300, 240, 180, 130] as [CGFloat] {
+            guard let small = car.scaled(toFit: width).pixels() else { return nil }
+            var rgba = [UInt8]()
+            rgba.reserveCapacity(small.pixels.count * 4)
+            for p in small.pixels { rgba += [UInt8(p >> 16 & 0xFF), UInt8(p >> 8 & 0xFF), UInt8(p & 0xFF), UInt8(p >> 24)] }
+            for quality in [80, 60, 40] as [Float] {
+                var bytes: UnsafeMutablePointer<UInt8>?
+                let count = WebPEncodeRGBA(rgba, Int32(small.width), Int32(small.height), Int32(small.width * 4), quality, &bytes)
+                defer { WebPFree(bytes) }
+                if let bytes = bytes, (1...FriendCardCode.maxSceneBytes).contains(count) { return Data(bytes: bytes, count: count) }
+            }
+        }
+        return nil
+    }
+
     /// The photo of a car, small enough to send as QR codes.
     static func smallCopy(_ photo: UIImage) -> Data? {
         let format = UIGraphicsImageRendererFormat()
@@ -128,9 +159,12 @@ final class FriendBinder {
 }
 
 extension GarageStore {
-    /// One of the driver's own cars as friends get it, with the photo that goes with it.
-    func friendCard(for car: GarageCar) -> (card: FriendCard, photo: Data?) {
-        let photo = car.preset == nil ? picture(of: car).flatMap(FriendBinder.smallCopy) : nil
-        return (FriendCard(car, progress(of: car), driver: Preferences.driverName, style: Preferences.cardStyle, photo: photo), photo)
+    /// One of the driver's own cars as friends get it, with the picture that goes with it: the photo
+    /// of the real car only when the driver turned that on.
+    func friendCard(for car: GarageCar) -> (card: FriendCard, picture: Data?) {
+        let photo = car.photoFirst && car.sharesPhoto ? self.photo(of: car).flatMap(FriendBinder.smallCopy) : nil
+        let art = car.preset == nil && photo == nil ? chibi(of: car).flatMap(FriendBinder.smallCutOut) : nil
+        let card = FriendCard(car, progress(of: car), driver: Preferences.driverName, style: Preferences.cardStyle, art: art, photo: photo)
+        return (card, photo ?? art)
     }
 }

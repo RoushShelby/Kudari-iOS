@@ -9,7 +9,10 @@ extension PhoneBackup {
         backup.cars = garage.cars
         backup.activeCarId = garage.activeCar?.id ?? ""
         backup.showsCarOnMap = garage.showsCarOnMap
-        for car in garage.cars { backup.photos[car.id] = garage.photo(of: car) }
+        for car in garage.cars {
+            backup.photos[car.id] = garage.photoFile(of: car)
+            backup.art[car.id] = garage.artFile(of: car)
+        }
         backup.stages = StageStore.shared.stages
         backup.home = places.home
         backup.favorites = places.favorites

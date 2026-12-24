@@ -142,12 +142,13 @@ public struct FriendCard: Equatable {
 
     init(id: String) { self.id = id }
 
-    /// The card for one of the driver's own cars. A photo of the real car travels as `photo`.
-    public init(_ car: GarageCar, _ progress: GarageProgress, driver: String, style: CardStyle, photo: Data?) {
+    /// The card for one of the driver's own cars. Its own chibi picture travels as `art`, and a photo
+    /// of the real car, which takes its place, as `photo`. Without either, friends see a ready-made car.
+    public init(_ car: GarageCar, _ progress: GarageProgress, driver: String, style: CardStyle, art: Data? = nil, photo: Data?) {
         id = car.id
         self.driver = FriendCard.cleanDriver(driver)
         carName = FriendCard.cleanCarName(car.name)
-        presetKey = car.preset == nil ? "" : car.presetKey
+        presetKey = photo != nil || (car.preset == nil && art != nil) ? "" : (car.preset ?? .standIn).key
         backgroundKey = car.scene.rawValue
         xp = progress.xp
         stats = style.stats.map { stat in
@@ -157,7 +158,8 @@ public struct FriendCard: Equatable {
             case .newRoad: return Stat(stat: stat, value: Int64(progress.newRoadMiles * 1609.344))
             }
         }
-        scene = car.preset == nil ? photo.map(CardPicture.init) : nil
+        scene = photo.map(CardPicture.init)
+        picture = presetKey.isEmpty && photo == nil ? art.map(CardPicture.init) : nil
         finishKey = style.finish?.rawValue ?? ""
         accentRgb = style.accentRgb
     }
