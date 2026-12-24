@@ -191,9 +191,11 @@ public struct TripBackup: Encodable {
     let version = 1
     let exportedAtMs: Int64
     let trips: [Trip]
+    let phone: PhoneBackup?
 
-    public init(trips: [Trip], exportedAtMs: Int64) {
+    public init(trips: [Trip], phone: PhoneBackup? = nil, exportedAtMs: Int64) {
         self.trips = trips
+        self.phone = phone
         self.exportedAtMs = exportedAtMs
     }
 
@@ -201,10 +203,13 @@ public struct TripBackup: Encodable {
         public let trips: [Trip]
         /// Entries that looked like trips but couldn't be read.
         public let skipped: Int
+        /// Nil in a backup from Android, or from an iPhone that only backed up its drives.
+        public let phone: PhoneBackup?
     }
 
     private struct File: Decodable {
         let trips: [Entry]
+        let phone: PhoneBackup?
         struct Entry: Decodable {
             let trip: Trip?
             init(from decoder: Decoder) throws { trip = try? Trip(from: decoder) }
@@ -215,6 +220,6 @@ public struct TripBackup: Encodable {
     public static func read(_ data: Data) -> Contents? {
         guard let file = try? JSONDecoder().decode(File.self, from: data) else { return nil }
         let trips = file.trips.compactMap { $0.trip }
-        return Contents(trips: trips, skipped: file.trips.count - trips.count)
+        return Contents(trips: trips, skipped: file.trips.count - trips.count, phone: file.phone)
     }
 }

@@ -339,11 +339,7 @@ public enum FriendCardCode {
             default: break
             }
         }
-        // The id names files on this phone, so only a plain one will do.
-        let isPlain = (1...64).contains(card.id.utf8.count) && card.id.utf8.allSatisfy {
-            (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0) || $0 == 45
-        }
-        return isPlain ? card : nil
+        return GarageCar.isPlainId(card.id) ? card : nil
     }
 
     /// Seven bits a byte, lowest first; the top bit says that more follow.

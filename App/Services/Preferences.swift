@@ -219,4 +219,24 @@ enum Preferences {
         get { flag("showTestInfo", true) }
         set { set(newValue, "showTestInfo") }
     }
+
+    /// What a backup takes along. The test info and the first start belong to one phone.
+    private static let backedUp = [
+        "speedUnit", "mapLook", "tiltedMap", "shareLook", "driverName", "cardStyle", "garageOrder", "hiddenGarageParts", "trailStyle",
+        "trailColor", "appearance", "voiceMode", "voiceStyle", "calloutTiming", "autoDrive", "avoidTolls", "speedAlert", "timeStagesOverLimit",
+        "glassLook"
+    ]
+
+    static var backup: Data? {
+        let values = backedUp.reduce(into: [String: Any]()) { $0[$1] = store.object(forKey: $1) }
+        return try? PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0)
+    }
+
+    /// Every setting checks its own value when it is read, so an odd one counts as not set.
+    static func restore(_ backup: Data) {
+        guard let values = (try? PropertyListSerialization.propertyList(from: backup, options: [], format: nil)) as? [String: Any] else { return }
+        for key in backedUp { if let value = values[key] { store.set(value, forKey: key) } }
+        driverName = FriendCard.cleanDriver(driverName)
+        GlassStyle.reload()
+    }
 }

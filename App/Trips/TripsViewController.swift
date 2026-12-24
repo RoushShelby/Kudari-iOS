@@ -111,31 +111,37 @@ final class TripsViewController: ListViewController {
     @objc private func showMenu() {
         let menu = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
         menu.addAction(UIAlertAction(title: "Import a Kudari backup", style: .default) { [weak self] _ in self?.pickBackup() })
-        menu.addAction(UIAlertAction(title: "Back up all drives", style: .default) { [weak self] _ in self?.exportBackup() })
+        menu.addAction(UIAlertAction(title: "Back up everything", style: .default) { [weak self] _ in self?.exportBackup() })
         menu.addAction(UIAlertAction(title: "Cancel", style: .cancel))
         menu.popoverPresentationController?.barButtonItem = navigationItem.rightBarButtonItem
         present(menu, animated: true)
     }
+}
 
-    private func pickBackup() {
+/// Used in Trips and in Settings.
+extension UIViewController {
+    func pickBackup() {
         let picker = FilePicker(types: ["public.json", "public.data"]) { [weak self] data, _ in self?.importBackup(data) }
         present(picker, animated: true)
     }
 
     func importBackup(_ data: Data) {
+        // On a phone in use, the settings stay as they are.
+        let wasEmpty = TripStore.shared.isLoaded && TripStore.shared.summaries.isEmpty && GarageStore.shared.cars.isEmpty
         TripStore.shared.importBackup(data) { [weak self] result in
             guard let result = result else {
-                self?.showAlert("That isn't a Kudari backup", "Pick the kudari_backup.json file from the Android app.")
+                self?.showAlert("That isn't a Kudari backup", "Pick the kudari_backup.json file from this app or the Android app.")
                 return
             }
             var lines = ["\(result.added) \(result.added == 1 ? "drive" : "drives") added."]
             if result.alreadyHere > 0 { lines.append("\(result.alreadyHere) already on this phone.") }
             if result.unreadable > 0 { lines.append("\(result.unreadable) couldn't be read.") }
+            lines += result.phone?.restore(withSettings: wasEmpty) ?? []
             self?.showAlert("Backup imported", lines.joined(separator: "\n"))
         }
     }
 
-    private func exportBackup() {
+    func exportBackup() {
         TripStore.shared.exportBackup { [weak self] file in
             if let file = file { self?.share([file]) } else { self?.showAlert("The backup couldn't be made") }
         }

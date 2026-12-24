@@ -36,6 +36,29 @@ final class FriendBinder {
         picture.flatMap { try? Data(contentsOf: file(card.id, $0.checksum)) }.flatMap(FriendBinder.decode)
     }
 
+    /// The files of every picture in the binder, for a backup.
+    var pictureFiles: [String: Data] {
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        return files.filter { $0.lastPathComponent != url.lastPathComponent }.reduce(into: [:]) { out, file in
+            out[file.lastPathComponent] = try? Data(contentsOf: file)
+        }
+    }
+
+    /// Adds the cards that aren't here yet. Returns how many.
+    func restore(_ backup: PhoneBackup) -> Int {
+        let known = Set(cards.compactMap { $0.card?.id })
+        let new = backup.cards.filter { $0.card.map { !known.contains($0.id) } ?? false }
+        guard !new.isEmpty else { return 0 }
+        for id in new.compactMap({ $0.card?.id }) {
+            for (name, data) in backup.pictures where name.hasPrefix("\(id).") {
+                try? data.write(to: folder.appendingPathComponent(name), options: .atomic)
+            }
+        }
+        cards = (cards + new).sorted { $0.updatedAtMs > $1.updatedAtMs }
+        persist()
+        return new.count
+    }
+
     private func file(_ id: String, _ sum: UInt32) -> URL { folder.appendingPathComponent("\(id).\(String(sum, radix: 16))") }
 
     private func removePictures(of id: String) {

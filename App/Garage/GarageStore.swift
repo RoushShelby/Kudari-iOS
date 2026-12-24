@@ -83,6 +83,26 @@ final class GarageStore {
         car.preset.flatMap { UIImage(named: "\($0.key).png") } ?? UIImage(contentsOfFile: photoURL(car.id).path)
     }
 
+    /// The photo file of a car of the driver's own, for a backup.
+    func photo(of car: GarageCar) -> Data? { car.preset == nil ? try? Data(contentsOf: photoURL(car.id)) : nil }
+
+    /// Adds the cars that aren't here yet. Returns how many.
+    func restore(_ backup: PhoneBackup) -> Int {
+        let known = Set(saved.cars.map { $0.id })
+        let new = backup.cars.filter { !known.contains($0.id) }
+        guard !new.isEmpty else { return 0 }
+        for car in new {
+            if let photo = backup.photos[car.id], UIImage(data: photo) != nil { try? photo.write(to: photoURL(car.id), options: .atomic) }
+        }
+        if activeCar == nil {
+            saved.activeCarId = backup.activeCarId.isEmpty ? new[0].id : backup.activeCarId
+            saved.showsCarOnMap = backup.showsCarOnMap
+        }
+        saved.cars += new
+        persist()
+        return new.count
+    }
+
     private func persist() {
         do { try Storage.write(saved, to: url) } catch {
             NSLog("Kudari could not save the garage: %@", error.localizedDescription)

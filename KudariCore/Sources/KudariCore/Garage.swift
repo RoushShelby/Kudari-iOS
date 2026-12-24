@@ -279,6 +279,13 @@ public struct GarageCar: Codable, Equatable {
         self.createdAtMs = createdAtMs
     }
 
+    /// Car ids name files on the phone, so one from outside has to be plain.
+    static func isPlainId(_ id: String) -> Bool {
+        (1...64).contains(id.utf8.count) && id.utf8.allSatisfy {
+            (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0) || $0 == 45
+        }
+    }
+
     public var preset: GaragePreset? { GaragePreset.all.first { $0.key == presetKey } }
     public var scene: GarageScene { GarageScene(rawValue: backgroundKey) ?? .garage }
 

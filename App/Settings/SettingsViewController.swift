@@ -64,6 +64,10 @@ final class SettingsViewController: ListViewController {
             Section(title: "Stages", footer: "When off, a run that spends 10 seconds over the posted limit finishes without a time.", rows: [
                 .toggle("Time runs over the limit", isOn: Preferences.timeStagesOverLimit) { Preferences.timeStagesOverLimit = $0 }
             ]),
+            Section(title: "Backup", footer: "Drives, cars, friends' cards, stages, places and settings in one file. The Android app reads the drives in it.", rows: [
+                .action("Back up everything") { [weak self] in self?.exportBackup() },
+                .action("Import a backup") { [weak self] in self?.pickBackup() }
+            ]),
             Section(title: "About", footer: "Obey posted signs and real road conditions. Limits, routes and maps can be wrong.", rows: [
                 .toggle("Show GPS and frame rate", isOn: Preferences.showTestInfo) { Preferences.showTestInfo = $0 },
                 .action("Licenses and credits") { [weak self] in
