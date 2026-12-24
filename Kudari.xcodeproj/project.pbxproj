@@ -53,6 +53,7 @@
 		83074571D011AF88E6A9E9D3 /* SettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84396FEE9AD0B4FB7412D0F0 /* SettingsViewController.swift */; };
 		886DCDA5D9807B8BFA3D066E /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = 69A9FCDF60F4112310709C8F /* MapLibre */; };
 		8E6B6B58C8D4D94400A10E5A /* ShareCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA5AA120FF7C97B259E65CEA /* ShareCard.swift */; };
+		90836231484A94D77100D3DB /* PhoneBackup+App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4262CA6E4ED02E650E9B44C3 /* PhoneBackup+App.swift */; };
 		94EB43209DF1D97EE3CD8F10 /* TripsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC42898135D9C4A2EEBA0BFA /* TripsViewController.swift */; };
 		95357048D89CCEB5DB0C8976 /* RouteService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A72AC429EBBAFEFFB62F706C /* RouteService.swift */; };
 		983BE33E19F03E12400D21E9 /* AddCarViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31ACD665D52FD1FB4362913 /* AddCarViewController.swift */; };
@@ -105,6 +106,7 @@
 		39A910A4AC5F453BA4A61727 /* hatch-yellow.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "hatch-yellow.png"; sourceTree = "<group>"; };
 		40DE90AE78B538FCBD2B2B5F /* LICENSE */ = {isa = PBXFileReference; path = LICENSE; sourceTree = "<group>"; };
 		40EA7F34FE66972483329F2A /* Preferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Preferences.swift; sourceTree = "<group>"; };
+		4262CA6E4ED02E650E9B44C3 /* PhoneBackup+App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PhoneBackup+App.swift"; sourceTree = "<group>"; };
 		439FC5E93F17DAAC58938945 /* StagesViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StagesViewController.swift; sourceTree = "<group>"; };
 		49BBC354CD0C818B957B9E52 /* libwebp-BSD.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "libwebp-BSD.txt"; sourceTree = "<group>"; };
 		4D2F8C2CB3DBBE8B8142DDB8 /* FriendCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendCardView.swift; sourceTree = "<group>"; };
@@ -204,6 +206,7 @@
 				5320E86F4B5A205DFF4F3DF6 /* MotionService.swift */,
 				53BC01F45F3AF8C47F536117 /* Net.swift */,
 				86428447948E489E5EA3985A /* OfflineMaps.swift */,
+				4262CA6E4ED02E650E9B44C3 /* PhoneBackup+App.swift */,
 				F3028F7D0B4A4737FB862151 /* PlaceSearchService.swift */,
 				40EA7F34FE66972483329F2A /* Preferences.swift */,
 				A2379BEA52F19E47D4F1FC5E /* RoadTileStore.swift */,
@@ -503,6 +506,7 @@
 				816A265F01450DF29CEC11E4 /* Net.swift in Sources */,
 				1A23FB03DEA3F890BEB02A8A /* OfflineMaps.swift in Sources */,
 				ACE9535B81BAA31567BE6AEE /* OfflineMapsViewController.swift in Sources */,
+				90836231484A94D77100D3DB /* PhoneBackup+App.swift in Sources */,
 				4D8645CA22F093A97AE08CBB /* PlaceSearchService.swift in Sources */,
 				D89801A478FCC0D1B7A16A8E /* Preferences.swift in Sources */,
 				E71D8E9701661B56974E134C /* RallyScenery.swift in Sources */,
