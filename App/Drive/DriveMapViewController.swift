@@ -123,9 +123,11 @@ final class DriveMapViewController: UIViewController {
             full.priority = .defaultHigh
             return [full, item.widthAnchor.constraint(lessThanOrEqualToConstant: 400), item.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: 12)]
         }
-        NSLayoutConstraint.activate(widths(card) + widths(guidanceView) + widths(searchButton) + [
+        NSLayoutConstraint.activate(widths(card) + [
             card.bottomAnchor.constraint(equalTo: safe.bottomAnchor, constant: -10),
             guidanceView.topAnchor.constraint(equalTo: safe.topAnchor, constant: 8),
+            guidanceView.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -12),
+            searchButton.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -12),
             searchButton.topAnchor.constraint(equalTo: safe.topAnchor, constant: 8),
             recenterButton.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -12),
             recenterButton.bottomAnchor.constraint(equalTo: voiceButton.topAnchor, constant: -10),
@@ -136,31 +138,41 @@ final class DriveMapViewController: UIViewController {
             toast.bottomAnchor.constraint(equalTo: card.topAnchor, constant: -12),
             toast.widthAnchor.constraint(lessThanOrEqualTo: safe.widthAnchor, constant: -150)
         ])
-        placeVoiceButton()
+        arrange()
     }
 
-    private lazy var voiceBottomPortrait = voiceButton.bottomAnchor.constraint(equalTo: card.topAnchor, constant: -10)
-    private lazy var voiceBottomLandscape = voiceButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -10)
+    private lazy var portrait = [
+        voiceButton.bottomAnchor.constraint(equalTo: card.topAnchor, constant: -10),
+        guidanceView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 12),
+        searchButton.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 12)
+    ]
+    private lazy var landscape = [
+        voiceButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -10),
+        guidanceView.leadingAnchor.constraint(equalTo: card.trailingAnchor, constant: 10),
+        searchButton.leadingAnchor.constraint(equalTo: card.trailingAnchor, constant: 10),
+        card.widthAnchor.constraint(equalTo: view.safeAreaLayoutGuide.widthAnchor, multiplier: 0.46)
+    ]
 
     private var isWide: Bool { view.bounds.width > view.bounds.height }
 
-    /// Above the card in portrait; beside it, in the corner, in landscape.
-    private func placeVoiceButton() {
-        let (wanted, other) = isWide ? (voiceBottomLandscape, voiceBottomPortrait) : (voiceBottomPortrait, voiceBottomLandscape)
-        guard !wanted.isActive else { return }
-        other.isActive = false
-        wanted.isActive = true
+    /// In portrait the card is at the bottom, under everything else. In landscape it is at the left,
+    /// with the rest beside it.
+    private func arrange() {
+        let (wanted, other) = isWide ? (landscape, portrait) : (portrait, landscape)
+        guard !wanted[0].isActive else { return }
+        NSLayoutConstraint.deactivate(other)
+        NSLayoutConstraint.activate(wanted)
     }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        placeVoiceButton()
+        arrange()
         defer { placeCompass() }
         // The car sits low in the part of the map that nothing covers, so most of it is road ahead.
         let safe = view.safeAreaInsets
         let inset: UIEdgeInsets
         if isWide {
-            inset = UIEdgeInsets(top: view.bounds.height * 0.4, left: card.frame.maxX, bottom: safe.bottom, right: 0)
+            inset = UIEdgeInsets(top: view.bounds.height * 0.45, left: card.frame.maxX, bottom: safe.bottom, right: 0)
         } else {
             let bottom = view.bounds.height - card.frame.minY
             inset = UIEdgeInsets(top: safe.top + max(0, view.bounds.height - bottom - safe.top) * 0.4, left: 0, bottom: bottom, right: 0)
@@ -173,7 +185,7 @@ final class DriveMapViewController: UIViewController {
     /// search bar or the next turn.
     private func placeCompass() {
         let covered = guidanceView.isHidden ? searchButton.frame.maxY : guidanceView.frame.maxY
-        let margins = CGPoint(x: 12, y: (isWide ? view.safeAreaInsets.top : covered) + 10 - mapView.contentInset.top)
+        let margins = CGPoint(x: 12, y: covered + 10 - mapView.contentInset.top)
         if mapView.compassViewMargins != margins { mapView.compassViewMargins = margins }
     }
 
@@ -244,7 +256,10 @@ final class DriveMapViewController: UIViewController {
             tilt(false)
             // The content inset already keeps the route clear of the card.
             mapView.show(shownRoutes.flatMap { $0.points.map { $0.coordinate } },
-                         padding: UIEdgeInsets(top: isWide ? 40 : -60, left: 30, bottom: 30, right: 30), animated: true)
+                         padding: UIEdgeInsets(
+                            // Room for the search bar and for the pin that stands on the finish.
+                            top: searchButton.frame.maxY + 45 - mapView.contentInset.top, left: 30, bottom: 30, right: 30
+                         ), animated: true)
         } else if isNew && chosen.isEmpty {
             recenter()
         }
