@@ -1,3 +1,5 @@
+import Foundation
+
 /// The map looks to choose from. The names match the Android app's.
 public enum MapLook: String, CaseIterable {
     case minimal = "MINIMAL"
@@ -17,9 +19,10 @@ public enum MapLook: String, CaseIterable {
     }
 
     /// The map style. Only Modern has 3D buildings, as on Android. `tiles` is the tile address of a
-    /// saved area, nil for the newest map from the internet.
+    /// saved area, nil for the newest map from the internet. Rally in 3D has sources for `RallyWorld`,
+    /// and needs the pictures `rally-dirt` and `rally-grass`.
     public func styleJSON(dark: Bool, buildings3D: Bool = false, tiles: String? = nil) -> String {
-        theme(dark: dark)?.styleJSON(buildings3D: buildings3D && self == .modern, tiles: tiles) ?? MapLook.satelliteJSON
+        theme(dark: dark)?.styleJSON(buildings3D: buildings3D && self == .modern, tiles: tiles, rally3D: buildings3D && self == .rally) ?? MapLook.satelliteJSON
     }
 
     /// The colors, touched up with Kudari's orange as much as the Android app does for each look.
@@ -215,7 +218,7 @@ public struct MapTheme: Equatable {
     }
 
     /// The full MapLibre style document for this theme.
-    public func styleJSON(buildings3D: Bool = false, tiles: String? = nil) -> String {
+    public func styleJSON(buildings3D: Bool = false, tiles: String? = nil, rally3D: Bool = false) -> String {
         // Raised blocks read a touch lighter than flat ones, so walls and roofs separate.
         let raised = MapTheme.mix(buildingFill, buildingRim, 0.55)
         let buildings = buildings3D ? """
@@ -239,9 +242,12 @@ public struct MapTheme: Equatable {
           "version": 8,
           "name": "Kudari",
           "glyphs": "\(OfflineArea.glyphs)",
-          "sources": { "openmaptiles": \(OfflineArea.source(tiles)) },
+          "sources": {
+            "openmaptiles": \(OfflineArea.source(tiles))
+            \(rally3D ? MapTheme.rallySources : "")
+          },
           "layers": [
-            { "id": "background", "type": "background", "paint": { "background-color": "\(ground)" } },
+            { "id": "background", "type": "background", "paint": { "background-color": "\(ground)"\(rally3D ? #", "background-pattern": "rally-grass""# : "") } },
             { "id": "park", "type": "fill", "source": "openmaptiles", "source-layer": "park",
               "paint": { "fill-color": "\(park)", "fill-opacity": 0.9 } },
             { "id": "landcover-green", "type": "fill", "source": "openmaptiles", "source-layer": "landcover",
@@ -263,6 +269,42 @@ public struct MapTheme: Equatable {
               "paint": { "line-color": "\(rail)", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.6, 18, 2],
                          "line-dasharray": [3, 3] } },
 
+            \(rally3D ? rallyRoads : roads)
+
+            \(buildings)
+            \(rally3D ? MapTheme.rallyWorld : "")
+
+            { "id": "road-label", "type": "symbol", "source": "openmaptiles", "source-layer": "transportation_name", "minzoom": 13,
+              "filter": ["has", "name"],
+              "layout": {
+                "symbol-placement": "line",
+                "text-field": ["coalesce", ["get", "name:latin"], ["get", "name"]],
+                "text-font": ["Noto Sans Bold"],
+                "text-transform": "uppercase",
+                "text-letter-spacing": 0.08,
+                "text-size": ["interpolate", ["linear"], ["zoom"], 13, 10, 16, 13, 19, 15.5],
+                "text-max-angle": 30,
+                "symbol-spacing": 320
+              },
+              "paint": { "text-color": "\(labelText)", "text-halo-color": "\(labelHalo)", "text-halo-width": 2.0 } },
+            { "id": "place-label", "type": "symbol", "source": "openmaptiles", "source-layer": "place",
+              "filter": ["in", ["get", "class"], ["literal", ["city","town","village","suburb","neighbourhood","hamlet"]]],
+              "layout": {
+                "text-field": ["coalesce", ["get", "name:latin"], ["get", "name"]],
+                "text-font": ["Noto Sans Bold"],
+                "text-transform": "uppercase",
+                "text-letter-spacing": 0.1,
+                "text-size": ["match", ["get", "class"], "city", 15, "town", 13, 11],
+                "text-max-width": 8
+              },
+              "paint": { "text-color": "\(labelText)", "text-halo-color": "\(labelHalo)", "text-halo-width": 1.6, "text-opacity": 0.85 } }
+          ]
+        }
+        """
+    }
+
+    private var roads: String {
+        """
             { "id": "road-minor-casing", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 13,
               "filter": ["in", ["get", "class"], ["literal", ["minor","service","track","raceway","busway","bus_guideway"]]],
               "layout": { "line-cap": "round", "line-join": "round" },
@@ -296,35 +338,50 @@ public struct MapTheme: Equatable {
               "filter": ["==", ["get", "class"], "motorway"],
               "layout": { "line-cap": "round", "line-join": "round" },
               "paint": { "line-color": "\(motorwayFill)", "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 5, 1.2, 16, 13, 19, 42] } },
+            """
+    }
 
-            \(buildings)
+    // MARK: The Rally world
 
-            { "id": "road-label", "type": "symbol", "source": "openmaptiles", "source-layer": "transportation_name", "minzoom": 13,
-              "filter": ["has", "name"],
-              "layout": {
-                "symbol-placement": "line",
-                "text-field": ["coalesce", ["get", "name:latin"], ["get", "name"]],
-                "text-font": ["Noto Sans Bold"],
-                "text-transform": "uppercase",
-                "text-letter-spacing": 0.08,
-                "text-size": ["interpolate", ["linear"], ["zoom"], 13, 10, 16, 13, 19, 15.5],
-                "text-max-angle": 30,
-                "symbol-spacing": 320
-              },
-              "paint": { "text-color": "\(labelText)", "text-halo-color": "\(labelHalo)", "text-halo-width": 2.0 } },
-            { "id": "place-label", "type": "symbol", "source": "openmaptiles", "source-layer": "place",
-              "filter": ["in", ["get", "class"], ["literal", ["city","town","village","suburb","neighbourhood","hamlet"]]],
-              "layout": {
-                "text-field": ["coalesce", ["get", "name:latin"], ["get", "name"]],
-                "text-font": ["Noto Sans Bold"],
-                "text-transform": "uppercase",
-                "text-letter-spacing": 0.1,
-                "text-size": ["match", ["get", "class"], "city", 15, "town", 13, 11],
-                "text-max-width": 8
-              },
-              "paint": { "text-color": "\(labelText)", "text-halo-color": "\(labelHalo)", "text-halo-width": 1.6, "text-opacity": 0.85 } }
-          ]
-        }
+    private static let rallySources = """
+        , "rally-scenery": { "type": "geojson", "data": { "type": "FeatureCollection", "features": [] } },
+        "rally-finish": { "type": "geojson", "data": { "type": "FeatureCollection", "features": [] } }
         """
+
+    private static let rallyWorld = ["rally-scenery", "rally-finish"].map { """
+        { "id": "\($0)", "type": "fill-extrusion", "source": "\($0)", "minzoom": 15,
+          "paint": {
+            "fill-extrusion-color": ["get", "color"],
+            "fill-extrusion-base": ["get", "base"],
+            "fill-extrusion-height": ["get", "height"],
+            "fill-extrusion-vertical-gradient": true
+          } },
+        """ }.joined(separator: "\n")
+
+    private var rallyRoads: String {
+        let kinds = RallyWorld.roadKinds.sorted().map { "\"\($0)\"" }.joined(separator: ",")
+        func layer(_ id: String, _ extra: Double, _ paint: String) -> String {
+            """
+            { "id": "\(id)", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 8,
+              "filter": ["in", ["get", "class"], ["literal", [\(kinds)]]],
+              "layout": { "line-cap": "round", "line-join": "round" },
+              "paint": { \(paint), "line-width": \(MapTheme.rallyWidth(extra)) } },
+            """
+        }
+        return layer("rally-verge", 2, "\"line-color\": \"\(roadCasing)\", \"line-opacity\": 0.85")
+            + layer("rally-road", 0, "\"line-color\": \"\(roadMinor)\", \"line-pattern\": \"rally-dirt\"")
+    }
+
+    /// Pixels that match `RallyWorld.roadWidth` on the ground, so the fences stand at the edge.
+    private static func rallyWidth(_ extra: Double) -> String {
+        func width(_ kind: String) -> Double { RallyWorld.roadWidth(kind) + extra }
+        let meters = """
+            ["match", ["get", "class"], "motorway", \(width("motorway")), ["trunk", "primary"], \(width("primary")), \
+            ["secondary", "tertiary"], \(width("secondary")), "minor", \(width("minor")), \(width("service"))]
+            """
+        func pixels(_ zoom: Double) -> Double { 512 / (40_075_016 * RallyWorld.styleCosLat) * pow(2, zoom) }
+        return """
+            ["interpolate", ["exponential", 2], ["zoom"], 8, 0.6, 14, ["*", \(meters), \(pixels(14))], 20, ["*", \(meters), \(pixels(20))]]
+            """
     }
 }

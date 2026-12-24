@@ -19,6 +19,8 @@ final class DriveMapViewController: UIViewController {
 
     private var mapView: MLNMapView!
     private let lines = MapLines()
+    private let scenery = RallyScenery()
+    private var sceneryMs = 0.0
     private let marker = CarMarkerView()
     private let card = DriveCardView()
     private let guidanceView = GuidanceView()
@@ -252,6 +254,7 @@ final class DriveMapViewController: UIViewController {
         lines.set("route-edge", chosen, color: .white, width: 10, on: mapView)
         lines.set("route", chosen, color: UIColor(rgb: 0x2563EB), width: 7, on: mapView)
         showPins(end: chosen.last)
+        scenery.showFinish(of: session.route, on: mapView.style)
         if isNew && !session.isDriving && !chosen.isEmpty {
             following = false
             recenterButton.isHidden = !hasCentered
@@ -417,6 +420,20 @@ final class DriveMapViewController: UIViewController {
             recenter()
         }
         if changed { draw() }
+        if now - sceneryMs >= 1000 {
+            sceneryMs = now
+            scenery.update(mapView, around: sceneryCenter, nowMs: now)
+        }
+    }
+
+    /// Ahead of the car, where the tilted camera looks, or the middle of a map that was moved by hand.
+    private var sceneryCenter: CLLocationCoordinate2D {
+        guard following else { return mapView.centerCoordinate }
+        let angle = mapView.direction * .pi / 180, ahead = 110.0
+        return CLLocationCoordinate2D(
+            latitude: smoother.lat + ahead * cos(angle) / 111_320,
+            longitude: smoother.lng + ahead * sin(angle) / (111_320 * max(0.01, cos(smoother.lat * .pi / 180)))
+        )
     }
 
     private func draw() {
@@ -496,7 +513,13 @@ extension DriveMapViewController: MLNMapViewDelegate {
         placeMarker()
     }
 
-    func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) { lines.redraw(on: style) }
+    func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
+        if style.source(withIdentifier: "rally-scenery") != nil {
+            RallyScenery.addPictures(to: style, dark: traitCollection.userInterfaceStyle == .dark)
+        }
+        lines.redraw(on: style)
+        scenery.styleLoaded(style, route: session.route)
+    }
 
     func mapView(_ mapView: MLNMapView, annotationCanShowCallout annotation: MLNAnnotation) -> Bool { true }
 

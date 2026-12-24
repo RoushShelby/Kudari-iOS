@@ -50,8 +50,8 @@ final class MapLines {
         let layer = MLNLineStyleLayer(identifier: line.id, source: source)
         layer.lineJoin = NSExpression(forConstantValue: "round")
         paint(layer, as: line)
-        // Street names stay readable on top of the lines.
-        if let names = style.layer(withIdentifier: "road-label") {
+        // Trees stand in front of the lines, and street names stay readable on top of them.
+        if let names = style.layer(withIdentifier: "rally-scenery") ?? style.layer(withIdentifier: "road-label") {
             style.insertLayer(layer, below: names)
         } else {
             style.addLayer(layer)

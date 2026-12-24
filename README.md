@@ -2,7 +2,7 @@
 
 An iPhone version of [Kudari](https://github.com/RoushShelby/Kudari), the touge-themed drive tracker for Android. It is a personal build for a jailbroken iPhone 6s on iOS 13.6.1, not an App Store app.
 
-It records drives, also with the screen off, and shows them with stats, a speed graph and a replay. It finds places and gives spoken directions, warns over the speed limit, draws pace notes in the Rally look and times rally stages. Drives and stages stay on the phone, and a backup from the Android app can be brought in under Trips.
+It records drives, also with the screen off, and shows them with stats, a speed graph and a replay. It finds places and gives spoken directions, warns over the speed limit, turns the map into a 3D rally world with pace notes in the Rally look and times rally stages. Drives and stages stay on the phone, and a backup from the Android app can be brought in under Trips.
 
 Every drive earns XP for the car in your Garage, and most for roads you haven't driven before. The Road Book collects the roads themselves: how twisty each one is and how much of it you've done. Map areas can be saved on Wi-Fi for driving without internet, under Settings.
 
@@ -12,9 +12,10 @@ It has only run in the simulator so far. Live traffic, and starting a drive whil
 
 You need AppSync Unified on the phone, from its official repo `https://cydia.akemi.ai`.
 
-1. On a Mac, download `Kudari.ipa` from the newest build on the Releases page.
-2. Plug in the iPhone, unlock it and tap Trust if it asks.
-3. In Terminal, run `brew install ideviceinstaller` once, then `ideviceinstaller install ~/Downloads/Kudari.ipa`.
+1. On the phone, download `Kudari.ipa` from the newest build on the Releases page.
+2. Open it in Filza and tap Install.
+
+From a Mac, `ideviceinstaller install ~/Downloads/Kudari.ipa` works too.
 
 After the phone restarts, run checkra1n again before opening Kudari.
 
