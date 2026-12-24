@@ -53,6 +53,8 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         NSLocationWhenInUseUsageDescription: Kudari shows your position and speed, and records your drives, also with the screen off.
         NSCameraUsageDescription: Kudari reads the code on a friend's phone to swap car cards. Nothing the camera sees is saved.
+        NSMicrophoneUsageDescription: Kudari listens when you tap the microphone, so you can say where to go.
+        NSSpeechRecognitionUsageDescription: Apple turns what you say into text, to search for the place.
         NSPhotoLibraryAddUsageDescription: Kudari saves the picture of a drive to your photos when you ask it to.
         # Location records a drive with the screen off, audio reads directions out loud meanwhile.
         UIBackgroundModes: [location, audio]

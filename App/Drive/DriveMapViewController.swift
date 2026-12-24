@@ -337,18 +337,8 @@ final class DriveMapViewController: UIViewController {
     // MARK: Actions
 
     private func openSearch() {
-        guard DriveRules.searchAllowed(passenger: false, speedMph: session.speedMph) else {
-            let ask = UIAlertController(title: "You're driving", message: "Only a passenger should type now.", preferredStyle: .alert)
-            ask.addAction(UIAlertAction(title: "I'm a passenger", style: .default) { [weak self] _ in self?.presentSearch() })
-            ask.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-            present(ask, animated: true)
-            return
-        }
-        presentSearch()
-    }
-
-    private func presentSearch() {
-        let search = SearchViewController(near: session.fix.map { Stage.Spot(lat: $0.lat, lng: $0.lng) }) { [weak self] place in
+        let isMoving = !DriveRules.searchAllowed(passenger: false, speedMph: session.speedMph)
+        let search = SearchViewController(near: session.fix.map { Stage.Spot(lat: $0.lat, lng: $0.lng) }, handsFree: isMoving) { [weak self] place in
             self?.session.go(to: place)
         }
         present(UINavigationController(rootViewController: search), animated: true)

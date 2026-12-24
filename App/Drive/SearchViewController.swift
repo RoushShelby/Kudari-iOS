@@ -17,8 +17,13 @@ final class SearchViewController: ListViewController, UISearchBarDelegate {
     private var isSearching = false
     private var pending: DispatchWorkItem?
 
-    init(near: Stage.Spot?, onPick: @escaping (Place) -> Void) {
+    private let voice = VoiceSearch()
+    /// While driving, a place is said or picked, not typed. Typing is only for a passenger.
+    private var handsFree: Bool
+
+    init(near: Stage.Spot?, handsFree: Bool = false, onPick: @escaping (Place) -> Void) {
         self.near = near
+        self.handsFree = handsFree
         self.onPick = onPick
         super.init()
     }
@@ -31,6 +36,8 @@ final class SearchViewController: ListViewController, UISearchBarDelegate {
         searchBar.placeholder = "Where to?"
         searchBar.delegate = self
         searchBar.autocorrectionType = .no
+        searchBar.showsBookmarkButton = true
+        showMicrophone()
         navigationItem.titleView = searchBar
         navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(close))
         tableView.keyboardDismissMode = .onDrag
@@ -39,13 +46,59 @@ final class SearchViewController: ListViewController, UISearchBarDelegate {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        searchBar.becomeFirstResponder()
+        if handsFree { listen() } else { searchBar.becomeFirstResponder() }
+    }
+
+    // MARK: Voice
+
+    private func showMicrophone() {
+        let icon = UIImage(systemName: voice.isListening ? "waveform" : "mic.fill")?.withTintColor(Theme.accent, renderingMode: .alwaysOriginal)
+        searchBar.setImage(icon, for: .bookmark, state: .normal)
+        searchBar.placeholder = voice.isListening ? "Say a place" : "Where to?"
+    }
+
+    private func listen() {
+        searchBar.resignFirstResponder()
+        voice.start(words: { [weak self] text in
+            guard let self = self else { return }
+            self.searchBar.text = text
+            self.searchBar(self.searchBar, textDidChange: text)
+        }, end: { [weak self] failure in
+            self?.showMicrophone()
+            switch failure {
+            case .notAllowed: self?.showAlert("Kudari can't listen", "Allow Microphone and Speech Recognition for Kudari in the iPhone's settings.")
+            case .notWorking: self?.showAlert("That didn't work", "Speech needs internet. Try again, or pick a saved place.")
+            case nil: break
+            }
+        })
+        showMicrophone()
+    }
+
+    func searchBarBookmarkButtonClicked(_ searchBar: UISearchBar) {
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        if voice.isListening { voice.stop() } else { listen() }
+    }
+
+    func searchBarShouldBeginEditing(_ searchBar: UISearchBar) -> Bool {
+        guard handsFree else {
+            voice.stop()
+            return true
+        }
+        let ask = UIAlertController(title: "You're driving", message: "Only a passenger should type now.", preferredStyle: .alert)
+        ask.addAction(UIAlertAction(title: "I'm a passenger", style: .default) { [weak self] _ in
+            self?.handsFree = false
+            self?.searchBar.becomeFirstResponder()
+        })
+        ask.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        present(ask, animated: true)
+        return false
     }
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         pending?.cancel()
         service.cancel()
+        voice.stop()
     }
 
     #if DEBUG
