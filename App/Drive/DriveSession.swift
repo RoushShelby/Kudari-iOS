@@ -29,6 +29,9 @@ final class DriveSession {
     private(set) var destination: Place?
     private(set) var routes: [Route] = []
     private(set) var selectedRoute = 0
+    /// The lights and stop signs on the route.
+    private(set) var controls: [RouteControl] = []
+    private var controlsRoute: Route?
     private(set) var isFindingRoute = false
     private(set) var routeError: String?
     private(set) var follower: RouteFollower?
@@ -347,6 +350,7 @@ final class DriveSession {
     func selectRoute(_ index: Int) {
         guard routes.indices.contains(index) else { return }
         selectedRoute = index
+        loadControls()
         if isDriving { startFollowing() }
         notify()
     }
@@ -358,6 +362,7 @@ final class DriveSession {
         stageTimer = nil
         routes = []
         selectedRoute = 0
+        loadControls()
         follower = nil
         isFindingRoute = false
         routeError = nil
@@ -388,6 +393,7 @@ final class DriveSession {
             if let answer = answer {
                 self.routes = answer.routes
                 self.selectedRoute = 0
+                self.loadControls()
                 if self.isDriving { self.startFollowing() }
                 if answer.tollsUnavoidable && !isReroute { self.say("No way there without a toll road") }
             } else if !isReroute {
@@ -411,12 +417,38 @@ final class DriveSession {
         return Array(stage.via.dropFirst(nearest + 1))
     }
 
+    /// Looks up the lights and stop signs on the route, for the map and the spoken turns.
+    private func loadControls() {
+        guard route != controlsRoute else { return }
+        controlsRoute = route
+        controls = []
+        if let route = route { askForControls(route, waits: [15, 60]) }
+    }
+
+    private func askForControls(_ route: Route, waits: [Double]) {
+        guard let query = RouteControls.query(route.points) else { return }
+        roads.ask(query, read: { RouteControls.parse($0, along: route.points) }, then: { [weak self] found in
+            guard let self = self, self.controlsRoute == route else { return }
+            guard let found = found else {
+                // The free map servers are often busy for a moment.
+                guard let wait = waits.first else { return }
+                return DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
+                    if self?.controlsRoute == route { self?.askForControls(route, waits: Array(waits.dropFirst())) }
+                }
+            }
+            self.controls = found
+            self.follower?.tracker.controls = found
+            self.notify()
+        })
+    }
+
     private func startFollowing() {
         guard let route = route else {
             follower = nil
             return
         }
         follower = RouteFollower(route: route, stageCorners: stage != nil, reroutedAtMs: fix?.timestampMs ?? 0)
+        follower?.tracker.controls = controls
         if let fix = fix { followRoute(fix, accuracyMeters ?? 10) }
     }
 

@@ -126,18 +126,21 @@ final class RoadTileStore {
     }
 
     /// Asks the servers a question of its own, such as for a whole road.
-    func ask(_ query: String, then done: @escaping ([RoadWay]?) -> Void) { ask(query, RoadTileStore.servers, then: done) }
+    func ask(_ query: String, then done: @escaping ([RoadWay]?) -> Void) { ask(query, read: RoadData.parse, then: done) }
 
-    private func ask(_ query: String, _ servers: [URL], then done: @escaping ([RoadWay]?) -> Void) {
+    /// `read` turns an answer into what is needed, or gives nil when it is no good and another server is asked.
+    func ask<T>(_ query: String, read: @escaping (Data) -> T?, then done: @escaping (T?) -> Void) { ask(query, RoadTileStore.servers, read, then: done) }
+
+    private func ask<T>(_ query: String, _ servers: [URL], _ read: @escaping (Data) -> T?, then done: @escaping (T?) -> Void) {
         guard let server = servers.first else {
             DispatchQueue.main.async { done(nil) }
             return
         }
         Net.fetch(request(query, server)) { data in
-            if let ways = data.flatMap(RoadData.parse) {
-                DispatchQueue.main.async { done(ways) }
+            if let answer = data.flatMap(read) {
+                DispatchQueue.main.async { done(answer) }
             } else {
-                self.ask(query, Array(servers.dropFirst()), then: done)
+                self.ask(query, Array(servers.dropFirst()), read, then: done)
             }
         }
     }

@@ -138,6 +138,44 @@ final class NavigationTests: XCTestCase {
         XCTAssertEqual(at(90), "Turn right onto Main Street, then turn left.")
     }
 
+    // MARK: Lights and stop signs
+
+    /// North for about 550 m, a right turn at a light, then 500 m east with a stop sign on the way.
+    func testTurnsAreMadeAtTheLight() throws {
+        let route = (0...5).map { GeoPoint(lat: 30.5 + Double($0) * 0.001, lng: -97.8) } + (1...5).map { GeoPoint(lat: 30.505, lng: -97.8 + Double($0) * 0.001) }
+        let answer = """
+        {"elements":[
+          {"type":"node","id":1,"lat":30.5049,"lon":-97.8,"tags":{"highway":"traffic_signals"}},
+          {"type":"node","id":2,"lat":30.5025,"lon":-97.8,"tags":{"highway":"traffic_signals","traffic_signals":"ramp_meter"}},
+          {"type":"node","id":3,"lat":30.505,"lon":-97.798,"tags":{"highway":"stop","direction":"forward"}},
+          {"type":"node","id":4,"lat":30.505,"lon":-97.797,"tags":{"highway":"stop","direction":"backward"}},
+          {"type":"node","id":5,"lat":30.503,"lon":-97.7995,"tags":{"highway":"stop"}},
+          {"type":"way","id":9,"nodes":[7,3,4,8],"geometry":[{"lat":30.505,"lon":-97.8},{"lat":30.505,"lon":-97.798},{"lat":30.505,"lon":-97.797},{"lat":30.505,"lon":-97.795}],"tags":{"highway":"residential"}}
+        ]}
+        """
+        let controls = try XCTUnwrap(RouteControls.parse(Data(answer.utf8), along: route))
+        XCTAssertEqual(controls.map { $0.type }, [.trafficLight, .stopSign])
+        XCTAssertNil(RouteControls.parse(Data("<html>".utf8), along: route))
+        XCTAssertEqual(try XCTUnwrap(RouteControls.query(route)).components(separatedBy: "30.50").count, 4)
+
+        let turn = RouteManeuver(lat: 30.505, lng: -97.8, type: "turn", modifier: "right", bearingBefore: 0, bearingAfter: 90, distanceFromStartMeters: 556)
+        let tracker = RouteProgressTracker(points: route, maneuvers: [turn])
+        XCTAssertNil(tracker.guidance(at: 400, offRoute: false)?.control)
+        tracker.controls = controls
+        let guidance = try XCTUnwrap(tracker.guidance(at: 400, offRoute: false))
+        XCTAssertEqual(guidance.control, .trafficLight)
+        XCTAssertTrue(guidance.isControlNext)
+        XCTAssertEqual(VoicePromptPlanner.standardCall(guidance, nil, metric: false), "At the light, turn right.")
+        XCTAssertEqual(VoicePromptPlanner.standardCall(guidance, 402, metric: false), "In a quarter mile, at the light, turn right.")
+        XCTAssertEqual(VoicePromptPlanner.rallyCall(guidance, 30, metric: false), "Square right at the light.")
+
+        // With another light on the way, "at the light" is only said while there is still time.
+        tracker.controls = [RouteControl(type: .trafficLight, lat: 30.5042, lng: -97.8, alongMeters: 440)] + controls
+        let early = try XCTUnwrap(tracker.guidance(at: 400, offRoute: false))
+        XCTAssertFalse(early.isControlNext)
+        XCTAssertEqual(VoicePromptPlanner.standardCall(early, nil, metric: false), "Turn right.")
+    }
+
     func testRallyCalls() {
         let p = VoicePromptPlanner()
         let into = PaceNote(.square, .right, 90)

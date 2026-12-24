@@ -157,7 +157,12 @@ public final class VoicePromptPlanner {
             }
         }
         if let distance = distance {
-            return "In \(spokenDistance(distance, metric: metric)), \(lowerFirst(action))."
+            let control = g.control.map { "\($0.spoken), " } ?? ""
+            return "In \(spokenDistance(distance, metric: metric)), \(control)\(lowerFirst(action))."
+        }
+        // On the turn itself, an earlier light would be taken for the one that is meant.
+        if let control = g.control, g.isControlNext {
+            return upperFirst(control.spoken) + ", " + lowerFirst(action) + (g.into.map { ", then \(lowerFirst($0.spokenInstruction))" } ?? "") + "."
         }
         // "Then ..." only on the turn itself, when the next one follows right away.
         return action + (g.into.map { ", then \(lowerFirst($0.spokenInstruction))" } ?? "") + "."
@@ -167,7 +172,8 @@ public final class VoicePromptPlanner {
         let into = finalCall ? g.into.map { " into \(rallyNote($0))" } ?? "" : ""
         let lead = distance < 40 ? ""
             : (finalCall ? rallyDistance(distance, metric: metric) : spokenDistance(distance, metric: metric)) + ", "
-        return upperFirst(lead + rallyNote(g.note) + into) + "."
+        let control = g.control.flatMap { !finalCall || g.isControlNext ? " \($0.spoken)" : nil } ?? ""
+        return upperFirst(lead + rallyNote(g.note) + control + into) + "."
     }
 
     private static func rallyNote(_ note: PaceNote) -> String {

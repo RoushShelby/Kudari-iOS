@@ -20,6 +20,7 @@ final class DriveMapViewController: UIViewController {
     private var mapView: MLNMapView!
     private let lines = MapLines()
     private let scenery = RallyScenery()
+    private let signs = ControlSigns()
     private var sceneryMs = 0.0
     private let marker = CarMarkerView()
     private let card = DriveCardView()
@@ -243,6 +244,7 @@ final class DriveMapViewController: UIViewController {
         let icons: [VoiceMode: String] = [.directions: "speaker.2.fill", .alertsOnly: "exclamationmark.bubble.fill", .off: "speaker.slash.fill"]
         voiceButton.show(icons[mode] ?? "speaker.2.fill", label: "Voice: \(mode.label)")
         showRoutes()
+        signs.show(RouteControls.perJunction(session.controls), on: mapView.style)
         showTrail()
     }
 
@@ -555,6 +557,7 @@ extension DriveMapViewController: MLNMapViewDelegate {
             RallyScenery.addPictures(to: style, dark: traitCollection.userInterfaceStyle == .dark)
         }
         lines.redraw(on: style)
+        signs.draw(on: style)
         scenery.styleLoaded(style, route: session.route)
     }
 

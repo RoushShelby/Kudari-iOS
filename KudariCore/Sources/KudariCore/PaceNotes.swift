@@ -161,6 +161,10 @@ public struct Guidance: Equatable {
     public var into: PaceNote?
     public var remainingMeters: Double
     public var offRoute: Bool
+    /// The light or stop sign that the turn is made at.
+    public var control: RoadControlType?
+    /// False while there is another one of these before the turn, which "at the light" could be taken for.
+    public var isControlNext = true
 
     public init(
         note: PaceNote, distanceToTurnMeters: Double, roadName: String? = nil, destinations: String? = nil,
@@ -272,6 +276,22 @@ public final class RouteProgressTracker {
     private let notes: [(at: RouteManeuver, note: PaceNote)]
     private var lastIndex = 0
 
+    /// Lights and stop signs on this route. They arrive a moment after the route itself.
+    public var controls: [RouteControl] = [] {
+        didSet {
+            junctions = RouteControls.perJunction(controls)
+            turnControls = notes.map { at, note in
+                RouteProgressTracker.corners.contains(note.grade) ? RouteControls.atTurn(controls, at.distanceFromStartMeters) : nil
+            }
+        }
+    }
+    private var junctions: [RouteControl] = []
+    /// What each note's turn is made at.
+    private var turnControls: [RoadControlType?] = []
+
+    /// Real corners, where "at the light" helps. Lane choices, exits, roundabouts and the finish aren't.
+    private static let corners: Set<PaceNoteGrade> = [.six, .five, .four, .three, .two, .one, .square, .hairpin]
+
     /// With `stageCorners`, every corner in the road's shape is called, not only the junctions.
     public init(points: [GeoPoint], maneuvers: [RouteManeuver], stageCorners: Bool = false) {
         self.points = points
@@ -328,7 +348,7 @@ public final class RouteProgressTracker {
                 into = next.note
             }
         }
-        return Guidance(
+        var guidance = Guidance(
             note: note,
             distanceToTurnMeters: max(0, at.distanceFromStartMeters - along),
             roadName: at.roadName,
@@ -337,6 +357,13 @@ public final class RouteProgressTracker {
             remainingMeters: max(0, totalMeters - along),
             offRoute: offRoute
         )
+        if turnControls.indices.contains(i), let control = turnControls[i] {
+            guidance.control = control
+            guidance.isControlNext = !junctions.contains {
+                $0.type == control && $0.alongMeters > along + 5 && $0.alongMeters < at.distanceFromStartMeters - control.reachBefore
+            }
+        }
+        return guidance
     }
 
     /// The point this far along the route.
