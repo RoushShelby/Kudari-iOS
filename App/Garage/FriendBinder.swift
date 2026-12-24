@@ -17,6 +17,8 @@ final class FriendBinder {
         cards = Storage.read([BinderCard].self, from: folder.appendingPathComponent("binder.json")) ?? []
     }
 
+    func card(_ carId: String) -> BinderCard? { cards.first { $0.card?.id == carId } }
+
     /// Adds a scanned card, or updates the one for the same car.
     func add(_ code: String, pictures: [UInt32: Data]) {
         cards = BinderCard.adding(code, to: cards, nowMs: Clock.nowMs)

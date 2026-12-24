@@ -17,6 +17,7 @@ public struct PhoneBackup: Codable, Equatable {
     public var cards: [BinderCard] = []
     /// Pictures of friends' cars, by the name of their file in the binder.
     public var pictures: [String: Data] = [:]
+    public var groups: [DriverGroup] = []
     /// The app's settings as a property list.
     public var settings: Data?
 
@@ -52,6 +53,7 @@ public struct PhoneBackup: Codable, Equatable {
         pictures = (one(.pictures, [String: Data].self) ?? [:]).filter {
             $0.value.count <= PhoneBackup.maxPictureBytes && PhoneBackup.isPictureName($0.key)
         }
+        groups = list(.groups, DriverGroup.self)
         settings = one(.settings, Data.self)
     }
 

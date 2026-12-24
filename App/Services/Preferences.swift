@@ -216,7 +216,7 @@ enum Preferences {
 
     /// Accuracy and frame rate on the drive screen, for judging how the phone copes.
     static var showTestInfo: Bool {
-        get { flag("showTestInfo", true) }
+        get { flag("showTestInfo", false) }
         set { set(newValue, "showTestInfo") }
     }
 

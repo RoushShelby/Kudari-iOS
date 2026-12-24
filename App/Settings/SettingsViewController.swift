@@ -111,8 +111,23 @@ final class SettingsViewController: ListViewController {
             cell.detailTextLabel?.text = value
             cell.selectionStyle = .none
         }
+        if let title = cell.textLabel?.text, let icon = SettingsViewController.icons[title] {
+            cell.imageView?.image = UIImage.tile(icon.0, icon.1)
+        }
         return cell
     }
+
+    private static let icons: [String: (String, UIColor)] = [
+        "Map look": ("map.fill", .systemGreen), "3D view while driving": ("cube.fill", .systemBlue), "Offline maps": ("arrow.down.circle.fill", .systemTeal),
+        "Speed": ("speedometer", Theme.accent), "Glass": ("circle.lefthalf.fill", .systemIndigo), "Light or dark": ("moon.fill", .systemPurple),
+        "Line behind the car": ("scribble", .systemPink), "Line color": ("paintpalette.fill", .systemOrange),
+        "Start and stop by itself": ("play.fill", .systemGreen), "Warn when over the limit": ("exclamationmark.triangle.fill", .systemRed),
+        "Avoid tolls": ("dollarsign.circle.fill", .systemGray), "Speaks": ("speaker.2.fill", .systemPink),
+        "Directions": ("arrow.turn.up.right", .systemBlue), "Timing": ("timer", .systemOrange), "Try the voice": ("play.circle.fill", .systemGray),
+        "Time runs over the limit": ("flag.fill", Theme.accent), "Back up everything": ("square.and.arrow.up.fill", .systemBlue),
+        "Import a backup": ("square.and.arrow.down.fill", .systemGreen), "Show GPS and frame rate": ("waveform.path.ecg", .systemGray),
+        "Licenses and credits": ("doc.text.fill", .systemGray), "Version": ("info.circle.fill", .systemGray)
+    ]
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)

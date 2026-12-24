@@ -78,6 +78,9 @@ show swap 6 24-swap
 show binder 6 25-binder
 show card 6 26-card
 show my-card 6 27-my-card
+show groups 6 46-groups
+show group 6 47-group
+show group-code 6 48-group-code
 show card-back 7 40-card-back
 show customize 6 28-customize
 show settings 4 10-settings

@@ -1,3 +1,4 @@
+import KudariCore
 import UIKit
 
 /// A grouped list in Apple's current style: roomy rows, sections with large round corners, and
@@ -188,4 +189,137 @@ private final class RoundBarButton: UIButton {
     }
 
     override var isHighlighted: Bool { didSet { Motion.press(self, isHighlighted) } }
+}
+
+extension UIImage {
+    /// A white symbol on a small rounded square of color, as in iPhone Settings.
+    static func tile(_ symbol: String, _ color: UIColor, size: CGFloat = 30) -> UIImage? {
+        let setup = UIImage.SymbolConfiguration(pointSize: size * 0.53, weight: .semibold)
+        guard let icon = UIImage(systemName: symbol, withConfiguration: setup)?.withTintColor(.white, renderingMode: .alwaysOriginal) else { return nil }
+        let box = CGRect(x: 0, y: 0, width: size, height: size)
+        return UIGraphicsImageRenderer(size: box.size).image { _ in
+            color.setFill()
+            UIBezierPath(roundedRect: box, cornerRadius: size * 0.24).fill()
+            let fit = min(1, size * 0.72 / max(icon.size.width, icon.size.height))
+            let small = CGSize(width: icon.size.width * fit, height: icon.size.height * fit)
+            icon.draw(in: CGRect(x: (size - small.width) / 2, y: (size - small.height) / 2, width: small.width, height: small.height))
+        }.withRenderingMode(.alwaysOriginal)
+    }
+}
+
+/// A small drawing of a route, for a list.
+final class RouteTile: UIView {
+    private let line = CAShapeLayer()
+    private let ends = [CAShapeLayer(), CAShapeLayer()]
+    private let icon = UIImageView(image: UIImage(systemName: "car.fill"))
+    private var shape: [Stage.Spot] = []
+
+    init(side: CGFloat = 60) {
+        super.init(frame: .zero)
+        backgroundColor = .tertiarySystemFill
+        layer.cornerRadius = 14
+        layer.cornerCurve = .continuous
+        line.fillColor = nil
+        line.lineWidth = 3.5
+        line.lineCap = .round
+        line.lineJoin = .round
+        line.strokeColor = Theme.accent.cgColor
+        layer.addSublayer(line)
+        for (end, color) in zip(ends, [UIColor.systemGreen, .systemRed]) {
+            end.fillColor = color.cgColor
+            layer.addSublayer(end)
+        }
+        icon.tintColor = .tertiaryLabel
+        icon.contentMode = .center
+        addSubview(icon)
+        icon.pin(to: self)
+        size(side, side)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func show(_ new: [Stage.Spot]) {
+        guard new != shape || new.isEmpty else { return }
+        shape = new
+        icon.isHidden = new.count > 1
+        setNeedsLayout()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        let path = UIBezierPath()
+        ends.forEach { $0.path = nil }
+        line.path = nil
+        guard shape.count > 1, let first = shape.first else { return }
+        // Degrees east are shorter than degrees north away from the equator.
+        let shrink = cos(first.lat * .pi / 180)
+        let points = shape.map { CGPoint(x: $0.lng * shrink, y: -$0.lat) }
+        let xs = points.map { $0.x }, ys = points.map { $0.y }
+        guard let left = xs.min(), let right = xs.max(), let top = ys.min(), let bottom = ys.max() else { return }
+        let room = bounds.insetBy(dx: 11, dy: 11), scale = room.width / max(right - left, bottom - top, 1e-6)
+        let placed = points.map {
+            CGPoint(x: room.midX + ($0.x - (left + right) / 2) * scale, y: room.midY + ($0.y - (top + bottom) / 2) * scale)
+        }
+        path.move(to: placed[0])
+        placed.dropFirst().forEach { path.addLine(to: $0) }
+        line.path = path.cgPath
+        for (end, point) in zip(ends, [placed[0], placed[placed.count - 1]]) {
+            end.path = UIBezierPath(arcCenter: point, radius: 3.5, startAngle: 0, endAngle: 2 * .pi, clockwise: true).cgPath
+        }
+    }
+}
+
+/// A row with a route, a title, a line of detail and a number at the end.
+final class RouteCell: UITableViewCell {
+    let tile = RouteTile()
+    let title = UILabel.make(Theme.bodyFont(size: 17, .semibold), lines: 2)
+    let detail = UILabel.make(Theme.bodyFont(size: 15), .secondaryLabel, lines: 2)
+    let value = UILabel.make(Theme.speedFont(size: 22))
+
+    override init(style: CellStyle, reuseIdentifier: String?) {
+        super.init(style: .default, reuseIdentifier: reuseIdentifier)
+        value.setContentHuggingPriority(.required, for: .horizontal)
+        value.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let words = UIStackView(.vertical, spacing: 3, [title, detail])
+        let row = UIStackView(.horizontal, spacing: 14, alignment: .center, [tile, words, value])
+        contentView.addSubview(row)
+        row.pin(to: contentView, insets: UIEdgeInsets(top: 11, left: 14, bottom: 11, right: 6))
+        accessoryType = .disclosureIndicator
+        separatorInset.left = 88
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+}
+
+/// Large numbers next to each other on one card.
+final class StatsRow: UIView {
+    init(_ stats: [(name: String, value: String)]) {
+        super.init(frame: .zero)
+        let columns = stats.map { stat -> UIView in
+            let value = UILabel.make(Theme.speedFont(size: 28))
+            value.text = stat.value
+            value.adjustsFontSizeToFitWidth = true
+            value.minimumScaleFactor = 0.5
+            let name = UILabel.make(Theme.bodyFont(size: 13), .secondaryLabel)
+            name.text = stat.name
+            name.adjustsFontSizeToFitWidth = true
+            name.minimumScaleFactor = 0.7
+            let column = UIStackView(.vertical, spacing: 0, alignment: .center, [value, name])
+            column.isAccessibilityElement = true
+            column.accessibilityLabel = "\(stat.name): \(stat.value)"
+            return column
+        }
+        let row = UIStackView(.horizontal, spacing: 10, columns)
+        row.distribution = .fillEqually
+        addSubview(row)
+        row.pin(to: self)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 }

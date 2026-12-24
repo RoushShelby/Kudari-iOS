@@ -17,12 +17,16 @@ final class GarageStore {
     private struct KnownTrace: Codable {
         let distanceMeters: Double
         let trace: RoadTrace
+        /// Missing from traces of an earlier version.
+        var shape: [Stage.Spot]?
     }
 
     private let folder = Storage.folder("garage")
     private let queue = DispatchQueue(label: "com.kudari.garage", qos: .utility)
     private var saved: Saved
     private(set) var progress: [String: GarageProgress] = [:]
+    /// Small drawings of the drives' routes, by drive.
+    private(set) var shapes: [String: [Stage.Spot]] = [:]
     /// Only used on `queue`.
     private lazy var traces = Storage.read([String: KnownTrace].self, from: tracesURL) ?? [:]
 
@@ -143,10 +147,11 @@ final class GarageStore {
         // A drive being recorded is saved every few seconds; it counts once it is finished.
         guard TripStore.shared.isLoaded, !DriveSession.shared.isDriving else { return }
         withDrives { drives in
-            let cars = GarageXp.progressByCar(drives)
+            let cars = GarageXp.progressByCar(drives), shapes = self.traces.compactMapValues { $0.shape }
             DispatchQueue.main.async {
-                guard cars != self.progress else { return }
+                guard cars != self.progress || shapes != self.shapes else { return }
                 self.progress = cars
+                self.shapes = shapes
                 self.notify()
             }
         }
@@ -171,11 +176,12 @@ final class GarageStore {
         var isNew = false
         let drives = trips.map { trip -> GarageDrive in
             let trace: RoadTrace
-            if let known = traces[trip.id], known.distanceMeters == trip.distanceMeters {
+            if let known = traces[trip.id], known.distanceMeters == trip.distanceMeters, known.shape != nil {
                 trace = known.trace
             } else {
-                trace = RoadTrace(TripStore.shared.readRoute(trip.id))
-                traces[trip.id] = KnownTrace(distanceMeters: trip.distanceMeters, trace: trace)
+                let route = TripStore.shared.readRoute(trip.id)
+                trace = RoadTrace(route)
+                traces[trip.id] = KnownTrace(distanceMeters: trip.distanceMeters, trace: trace, shape: RoadTrace.shape(of: route))
                 isNew = true
             }
             return GarageDrive(

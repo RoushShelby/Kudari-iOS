@@ -214,6 +214,16 @@ public struct RoadTrace: Codable, Equatable {
         }
     }
 
+    /// A few points of a route, enough for a small drawing of it.
+    public static func shape(of route: [RoutePoint], points: Int = 60) -> [Stage.Spot] {
+        guard route.count > 1 else { return [] }
+        let count = min(points, route.count)
+        return (0..<count).map { i in
+            let p = route[i * (route.count - 1) / (count - 1)]
+            return Stage.Spot(lat: p.lat, lng: p.lng)
+        }
+    }
+
     static func metersBetween(_ a: GeoPoint, _ b: GeoPoint) -> Double {
         let north = b.lat - a.lat, east = (b.lng - a.lng) * cos(b.lat * .pi / 180)
         return (north * north + east * east).squareRoot() * metersPerDegree

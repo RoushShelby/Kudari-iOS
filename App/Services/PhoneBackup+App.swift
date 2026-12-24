@@ -19,6 +19,7 @@ extension PhoneBackup {
         backup.recents = places.recents
         backup.cards = binder.cards
         backup.pictures = binder.pictureFiles
+        backup.groups = GroupStore.shared.groups
         backup.settings = Preferences.backup
         return backup
     }
@@ -28,7 +29,8 @@ extension PhoneBackup {
         if withSettings, let settings = settings { Preferences.restore(settings) }
         let added = [
             (GarageStore.shared.restore(self), "car"), (FriendBinder.shared.restore(self), "friend's card"),
-            (StageStore.shared.restore(self), "stage"), (PlaceStore.shared.restore(self), "saved place")
+            (StageStore.shared.restore(self), "stage"), (PlaceStore.shared.restore(self), "saved place"),
+            (GroupStore.shared.restore(self), "group")
         ]
         return added.filter { $0.0 > 0 }.map { count, what in
             let name = count == 1 ? what : what == "friend's card" ? "friends' cards" : what + "s"
