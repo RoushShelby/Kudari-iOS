@@ -55,31 +55,51 @@ jobs:
           ls "$app" "$app/Frameworks"
           scripts/package-ipa.sh "$app" build/Kudari.ipa
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: install-file
-          path: build/Kudari.ipa
-
-  simulator:
-    name: Simulator test
-    needs: install-file
-    runs-on: macos-15
-    timeout-minutes: 40
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Generate the Xcode project
-        run: scripts/xcodegen.sh
-
-      # The simulator can't run iOS 13, but this catches crashes and shows what the screen looks like.
-      - name: Run it in the simulator on a moving test drive
+      - name: Build for the simulator
         run: |
           scripts/build.sh build/sim.log -configuration Debug \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim \
             ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
-          scripts/screenshots.sh build/sim/Build/Products/Debug-iphonesimulator/Kudari.app build/screens
+          tar -C build/sim/Build/Products/Debug-iphonesimulator -czf build/simulator-app.tgz Kudari.app
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apps
+          path: |
+            build/Kudari.ipa
+            build/simulator-app.tgz
+
+      # Replaced by the simulator test below once it passes.
+      - name: Post the untested install file
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: pr${{ github.event.pull_request.number }}-untested
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          gh release delete "$TAG" --cleanup-tag --yes 2>/dev/null || true
+          gh release create "$TAG" build/Kudari.ipa --prerelease --target "$SHA" --title "Kudari for iPhone, $TAG" \
+            --notes "Build ${{ github.run_number }} of ${SHA:0:7}. It compiles, but hasn't run in the simulator yet."
+
+  simulator:
+    name: Simulator test
+    needs: install-file
+    # Only runs the app, so any Apple silicon Mac will do.
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: apps
+          path: build
+
+      # The simulator can't run iOS 13, but this catches crashes and shows what the screen looks like.
+      - name: Run it in the simulator on a moving test drive
+        run: |
+          tar -C build -xzf build/simulator-app.tgz
+          scripts/screenshots.sh build/Kudari.app build/screens
 
       - name: Keep the pictures of a failed run
         if: failure()
@@ -91,11 +111,6 @@ jobs:
             ~/Library/Logs/DiagnosticReports/Kudari*
           if-no-files-found: ignore
 
-      - uses: actions/download-artifact@v4
-        with:
-          name: install-file
-          path: build
-
       # A pre-release per pull request, replaced by each new build.
       - name: Post the install file
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
@@ -105,6 +120,7 @@ jobs:
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           gh release delete "$TAG" --cleanup-tag --yes 2>/dev/null || true
+          gh release delete "${TAG%-test}-untested" --cleanup-tag --yes 2>/dev/null || true
           gh release create "$TAG" build/Kudari.ipa build/screens/* \
             --prerelease --target "$SHA" --title "Kudari for iPhone, $TAG" \
             --notes "Build ${{ github.run_number }} of ${SHA:0:7}, for a jailbroken iPhone with AppSync Unified."
