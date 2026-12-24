@@ -268,13 +268,26 @@ public final class RouteProgressTracker {
         public let alongMeters: Double
         public let offsetMeters: Double
         let segment: Int
+        /// Which way the route runs here, in degrees.
+        let bearing: Double
     }
+
+    /// Slower than this, the GPS direction is noise.
+    private static let headingMinMph = 8.0
+    /// A piece of the route that runs the other way only counts when nothing that runs the car's way
+    /// is about this much further off.
+    private static let oppositeCost = 30.0
+    /// The car can't have moved this far along the route since the last fix, so such a piece has to
+    /// be clearly closer.
+    private static let farAlong = 300.0
+    private static let farAlongCost = 15.0
 
     public let points: [GeoPoint]
     public let totalMeters: Double
     private let cumulative: [Double]
     private let notes: [(at: RouteManeuver, note: PaceNote)]
     private var lastIndex = 0
+    private var lastAlong: Double?
 
     /// Lights and stop signs on this route. They arrive a moment after the route itself.
     public var controls: [RouteControl] = [] {
@@ -304,7 +317,8 @@ public final class RouteProgressTracker {
         }
         cumulative = sums
         totalMeters = total
-        var graded = maneuvers.compactMap { m in PaceNoteGrader.grade(m).map { (at: m, note: $0) } }
+        // The router's distances are placed on the line itself, so the countdown ends at the turn.
+        var graded = RouteProgressTracker.snapped(maneuvers, to: points, sums).compactMap { m in PaceNoteGrader.grade(m).map { (at: m, note: $0) } }
         if stageCorners {
             graded += StageCorners.asManeuverNotes(points, routerTurnsAt: graded.map { $0.at.distanceFromStartMeters })
             graded.sort { $0.at.distanceFromStartMeters < $1.at.distanceFromStartMeters }
@@ -312,26 +326,69 @@ public final class RouteProgressTracker {
         notes = graded
     }
 
-    public func match(lat: Double, lng: Double) -> Match? {
+    /// Routers measure a little differently, which adds up on a long route to turns that are called
+    /// late. A turn that isn't found on the line keeps the router's distance.
+    private static func snapped(_ maneuvers: [RouteManeuver], to points: [GeoPoint], _ along: [Double]) -> [RouteManeuver] {
+        maneuvers.map { maneuver in
+            let slack = 60 + maneuver.distanceFromStartMeters * 0.02
+            var best = (meters: 15.0, along: maneuver.distanceFromStartMeters)
+            for (i, p) in points.enumerated() where abs(along[i] - maneuver.distanceFromStartMeters) <= slack {
+                let off = Geo.haversineMeters(p.lat, p.lng, maneuver.lat, maneuver.lng)
+                if off < best.meters { best = (off, along[i]) }
+            }
+            var maneuver = maneuver
+            maneuver.distanceFromStartMeters = best.along
+            return maneuver
+        }
+    }
+
+    /// Where on the route the car is. A route can pass the same place twice, such as out and back on
+    /// one road, so the piece that runs the car's way and carries on from the last match wins.
+    public func match(_ fix: GeoPoint) -> Match? {
+        match(lat: fix.lat, lng: fix.lng, heading: fix.speedMph >= RouteProgressTracker.headingMinMph && fix.bearing > 0 ? fix.bearing : nil)
+    }
+
+    /// Whether the car has clearly left the route: far from it, some way from it and driving in
+    /// another direction, or on it but going back the way it came.
+    public func hasLeft(_ match: Match, _ fix: GeoPoint, accuracyMeters: Double) -> Bool {
+        if match.offsetMeters > max(45, accuracyMeters * 1.5 + 15) { return fix.speedMph >= 4 }
+        guard fix.speedMph >= RouteProgressTracker.headingMinMph, fix.bearing > 0 else { return false }
+        let turn = abs(LiveMotionSmoother.shortestDelta(from: fix.bearing, to: match.bearing))
+        return (fix.speedMph >= 15 && turn > 150) || (match.offsetMeters > max(15, accuracyMeters) && turn > 60)
+    }
+
+    public func match(lat: Double, lng: Double, heading: Double? = nil) -> Match? {
         guard points.count >= 2 else { return nil }
-        var best = nearest(lat, lng, from: max(0, lastIndex - 40), to: min(points.count - 1, lastIndex + 400))
+        var best = nearest(lat, lng, heading, from: max(0, lastIndex - 40), to: min(points.count - 1, lastIndex + 400))
         if best == nil || best!.offsetMeters > 60 {
             // Lost (a GPS jump, a tunnel): search the whole route.
-            if let anywhere = nearest(lat, lng, from: 0, to: points.count - 1),
+            if let anywhere = nearest(lat, lng, heading, from: 0, to: points.count - 1),
                best == nil || anywhere.offsetMeters < best!.offsetMeters {
                 best = anywhere
             }
         }
-        if let best = best { lastIndex = best.segment }
+        if let best = best {
+            lastIndex = best.segment
+            lastAlong = best.alongMeters
+        }
         return best
     }
 
-    private func nearest(_ lat: Double, _ lng: Double, from: Int, to: Int) -> Match? {
+    private func nearest(_ lat: Double, _ lng: Double, _ heading: Double?, from: Int, to: Int) -> Match? {
         var best: Match?
+        var bestCost = Double.infinity
         for i in from..<max(from, to) {
-            let (t, d) = Geo.project(lat, lng, onto: points[i], points[i + 1])
-            if d < best?.offsetMeters ?? .infinity {
-                best = Match(alongMeters: cumulative[i] + t * (cumulative[i + 1] - cumulative[i]), offsetMeters: d, segment: i)
+            let (a, b) = (points[i], points[i + 1])
+            let (t, d) = Geo.project(lat, lng, onto: a, b)
+            guard d < bestCost else { continue }
+            let along = cumulative[i] + t * (cumulative[i + 1] - cumulative[i])
+            let bearing = atan2((b.lng - a.lng) * Geo.metersPerLng(at: lat), (b.lat - a.lat) * Geo.metersPerLat) * 180 / .pi
+            var cost = d
+            if let heading = heading, abs(LiveMotionSmoother.shortestDelta(from: heading, to: bearing)) > 120 { cost += RouteProgressTracker.oppositeCost }
+            if let last = lastAlong, abs(along - last) > RouteProgressTracker.farAlong { cost += RouteProgressTracker.farAlongCost }
+            if cost < bestCost {
+                bestCost = cost
+                best = Match(alongMeters: along, offsetMeters: d, segment: i, bearing: bearing)
             }
         }
         return best

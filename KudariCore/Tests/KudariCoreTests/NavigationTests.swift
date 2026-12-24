@@ -138,6 +138,33 @@ final class NavigationTests: XCTestCase {
         XCTAssertEqual(at(90), "Turn right onto Main Street, then turn left.")
     }
 
+    // MARK: Following a route
+
+    /// Out and back on one road: the car's direction and the last match tell which half it is on.
+    func testOutAndBackOnTheSameRoad() throws {
+        let out = (0...20).map { GeoPoint(lat: 30.5 + Double($0) * 0.001, lng: -97.8) }
+        let tracker = RouteProgressTracker(points: out + out.dropLast().reversed(), maneuvers: [])
+        func along(_ lat: Double, _ bearing: Double) throws -> Double {
+            try XCTUnwrap(tracker.match(GeoPoint(lat: lat, lng: -97.8, speedMph: 30, bearing: bearing))).alongMeters
+        }
+        XCTAssertEqual(try along(30.505, 1), 556, accuracy: 5)
+        XCTAssertEqual(try along(30.515, 1), 1668, accuracy: 5)
+        XCTAssertEqual(try along(30.515, 180), 2780, accuracy: 5)
+    }
+
+    func testNoticesTurningAroundAndTurningOff() throws {
+        let tracker = RouteProgressTracker(points: (0...20).map { GeoPoint(lat: 30.5 + Double($0) * 0.001, lng: -97.8) }, maneuvers: [])
+        func left(_ lng: Double, _ mph: Double, _ bearing: Double) throws -> Bool {
+            let fix = GeoPoint(lat: 30.505, lng: lng, speedMph: mph, bearing: bearing)
+            return tracker.hasLeft(try XCTUnwrap(tracker.match(fix)), fix, accuracyMeters: 5)
+        }
+        XCTAssertFalse(try left(-97.8, 30, 1))
+        XCTAssertTrue(try left(-97.8, 30, 180))
+        XCTAssertFalse(try left(-97.8, 3, 180))
+        XCTAssertTrue(try left(-97.7998, 20, 90))
+        XCTAssertFalse(try left(-97.7998, 20, 5))
+    }
+
     // MARK: Lights and stop signs
 
     /// North for about 550 m, a right turn at a light, then 500 m east with a stop sign on the way.

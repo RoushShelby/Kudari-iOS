@@ -202,8 +202,8 @@ public final class RouteFollower {
 
     /// Returns true when it is time to ask for a new route from here.
     public func onFix(_ fix: GeoPoint, accuracyMeters: Double) -> Bool {
-        guard let match = tracker.match(lat: fix.lat, lng: fix.lng) else { return false }
-        if match.offsetMeters > max(45, accuracyMeters * 1.5 + 15) && fix.speedMph >= 4 {
+        guard let match = tracker.match(fix) else { return false }
+        if tracker.hasLeft(match, fix, accuracyMeters: accuracyMeters) {
             offTicks += 1
         } else if match.offsetMeters < 25 {
             offTicks = 0
