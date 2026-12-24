@@ -140,6 +140,7 @@ private final class FloatingTabBar: UIView, UILargeContentViewerInteractionDeleg
         addSubview(row)
         row.pin(to: self, insets: UIEdgeInsets(top: 4, left: 5, bottom: 4, right: 5))
         accessibilityTraits = .tabBar
+        NotificationCenter.default.addObserver(self, selector: #selector(roundAgain), name: GlassStyle.changed, object: nil)
         addInteraction(UILargeContentViewerInteraction(delegate: self))
     }
 
@@ -160,6 +161,8 @@ private final class FloatingTabBar: UIView, UILargeContentViewerInteractionDeleg
         if isNew { Motion.spring { self.placePill() } } else { placePill() }
     }
 
+    @objc private func roundAgain() { setNeedsLayout() }
+
     func setSmall(_ small: Bool) {
         isSmall = small
         tabs.forEach { $0.showsName = !small }
@@ -174,7 +177,7 @@ private final class FloatingTabBar: UIView, UILargeContentViewerInteractionDeleg
         guard tabs.indices.contains(selected), bounds.width > 0 else { return }
         let width = (bounds.width - 10) / CGFloat(tabs.count)
         pill.frame = CGRect(x: 5 + width * CGFloat(selected), y: 4, width: width, height: bounds.height - 8)
-        pill.layer.cornerRadius = pill.frame.height / 2
+        pill.layer.cornerRadius = GlassStyle.capsuleRadius(pill.frame.size)
     }
 
     private final class TabButton: UIControl {

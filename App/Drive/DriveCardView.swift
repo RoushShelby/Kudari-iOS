@@ -97,7 +97,7 @@ final class DriveCardView: UIView {
         let driving = session.isDriving
         unit.show(Preferences.unit.label)
         speed.show(String(Preferences.unit.display(mph: speedMph)))
-        speed.textColor = session.recorder.isSpeeding ? Theme.danger : .label
+        speed.textColor = session.recorder.isSpeeding ? Theme.warning : .label
         sign.show(session.limit, speeding: session.recorder.isSpeeding)
         road.show(session.limit?.roadName)
         hide(road, session.limit?.roadName == nil || (!driving && session.hasPlan))
@@ -171,7 +171,7 @@ final class DriveCardView: UIView {
         }
         let delta = timer.deltaMs.map { ($0 < 0 ? "  -" : "  +") + StageTimer.format(abs($0)) } ?? ""
         stageInfo.show(StageTimer.format(elapsed) + delta)
-        stageInfo.textColor = timer.isOverLimit ? Theme.danger : (timer.deltaMs ?? 0) < 0 ? .systemGreen : .label
+        stageInfo.textColor = timer.isOverLimit ? Theme.warning : (timer.deltaMs ?? 0) < 0 ? .systemGreen : .label
     }
 
     private var testText: String {

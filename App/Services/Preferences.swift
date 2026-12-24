@@ -127,12 +127,6 @@ enum Preferences {
         set { set(newValue, "tiltedMap") }
     }
 
-    /// See-through panels and buttons, or solid ones.
-    static var glass: Bool {
-        get { flag("glass", true) }
-        set { set(newValue, "glass") }
-    }
-
     /// Whether the questions of the first start were answered. The location isn't used before that.
     static var isSetUp: Bool {
         get { flag("isSetUp", false) }

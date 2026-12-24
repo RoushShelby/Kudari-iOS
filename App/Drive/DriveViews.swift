@@ -23,6 +23,13 @@ final class LimitSignView: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
+    /// For the preview of the glass.
+    func showSample() {
+        isHidden = false
+        caption.text = "LIMIT"
+        number.text = "50"
+    }
+
     func show(_ reading: SpeedLimitReading?, speeding: Bool) {
         guard let active = reading?.active else {
             isHidden = true

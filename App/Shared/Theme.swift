@@ -5,6 +5,8 @@ enum Theme {
     static let accent = UIColor(rgb: 0xEA580C)
     /// Over the limit, delete, stop.
     static let danger = UIColor(rgb: 0xDC2626)
+    /// The same for words and numbers on glass, brighter in the dark.
+    static let warning = UIColor { UIColor(rgb: GlassLook.warning(dark: $0.userInterfaceStyle == .dark)) }
     /// How round cards and sections are.
     static let corner: CGFloat = 22
     static let card = UIColor.secondarySystemGroupedBackground
@@ -77,7 +79,7 @@ extension UIStackView {
 final class PanelView: UIView {
     init(_ content: UIView, insets: UIEdgeInsets = UIEdgeInsets(top: 12, left: 16, bottom: 12, right: 16)) {
         super.init(frame: .zero)
-        GlassView.add(behind: self, .rounded(28))
+        GlassView.add(behind: self, .panel)
         addSubview(content)
         content.pin(to: self, insets: insets)
     }
@@ -101,6 +103,7 @@ final class ActionButton: UIButton {
         titleLabel?.adjustsFontSizeToFitWidth = true
         titleLabel?.minimumScaleFactor = 0.7
         layer.cornerCurve = .continuous
+        NotificationCenter.default.addObserver(self, selector: #selector(roundAgain), name: GlassStyle.changed, object: nil)
         set(title: title, icon: icon)
         heightAnchor.constraint(greaterThanOrEqualToConstant: 48).isActive = true
         addTarget(self, action: #selector(tapped), for: .touchUpInside)
@@ -108,6 +111,8 @@ final class ActionButton: UIButton {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    @objc private func roundAgain() { setNeedsLayout() }
 
     /// Glass instead of a color, for a button that floats over the map.
     func makeGlass() {
@@ -117,7 +122,7 @@ final class ActionButton: UIButton {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        layer.cornerRadius = bounds.height / 2
+        layer.cornerRadius = GlassStyle.capsuleRadius(bounds.size)
         if let glass = subviews.first(where: { $0 is GlassView }) { sendSubviewToBack(glass) }
     }
 

@@ -83,6 +83,13 @@ show settings 4 31-large-text
 show plan 14 32-drive-large-text
 xcrun simctl ui "$device" content_size large
 show solid 12 33-glass-off
+sleep 10
+show glass-page 12 34-glass-page
+sleep 6
+show glass-tinted 12 35-glass-tinted
+sleep 6
+show glass-clear 12 36-glass-clear
+sleep 6
 show search 12 11-search
 show satellite 12 12-satellite
 drive 20

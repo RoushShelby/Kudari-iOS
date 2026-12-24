@@ -4,6 +4,7 @@ import UIKit
 final class SettingsViewController: ListViewController {
     private enum Row {
         case choice(String, value: String, options: [String], pick: (Int) -> Void)
+        case page(String, value: String, open: () -> UIViewController)
         case toggle(String, isOn: Bool, change: (Bool) -> Void)
         case action(String, () -> Void)
         case text(String, String)
@@ -21,6 +22,7 @@ final class SettingsViewController: ListViewController {
         super.viewDidLoad()
         title = "Settings"
         NotificationCenter.default.addObserver(self, selector: #selector(reload), name: Preferences.changed, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(reload), name: GlassStyle.changed, object: nil)
         reload()
     }
 
@@ -43,8 +45,8 @@ final class SettingsViewController: ListViewController {
                 },
                 choice("Speed", [SpeedUnit.mph, .kmh], Preferences.unit, { $0.label }, { Preferences.unit = $0 })
             ]),
-            Section(title: "Look", footer: "Glass panels let the map show through. Turn it off for solid ones, which are also lighter on the phone.", rows: [
-                .toggle("Glass panels and buttons", isOn: Preferences.glass) { Preferences.glass = $0 },
+            Section(title: "Look", rows: [
+                .page("Glass", value: GlassStyle.look.preset?.rawValue.capitalized ?? "Your own") { GlassViewController() },
                 choice("Light or dark", Appearance.allCases, Preferences.appearance, { $0.label }, { Preferences.appearance = $0 }),
                 choice("Line behind the car", TrailStyle.allCases, Preferences.trailStyle, { $0.label }, { Preferences.trailStyle = $0 })
             ] + (Preferences.trailStyle == .speed ? [] : [
@@ -91,6 +93,10 @@ final class SettingsViewController: ListViewController {
             cell.textLabel?.text = title
             cell.detailTextLabel?.text = value
             cell.accessoryType = .disclosureIndicator
+        case .page(let title, let value, _):
+            cell.textLabel?.text = title
+            cell.detailTextLabel?.text = value
+            cell.accessoryType = .disclosureIndicator
         case .toggle(let title, let isOn, let change):
             cell.textLabel?.text = title
             cell.selectionStyle = .none
@@ -112,6 +118,8 @@ final class SettingsViewController: ListViewController {
         case .choice(let title, let value, let options, let pick):
             let list = ChoiceViewController(title, options, picked: options.firstIndex(of: value), pick: pick)
             navigationController?.pushViewController(list, animated: true)
+        case .page(_, _, let open):
+            navigationController?.pushViewController(open(), animated: true)
         case .action(_, let run):
             run()
         case .toggle, .text:

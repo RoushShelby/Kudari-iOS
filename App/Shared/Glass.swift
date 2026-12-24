@@ -1,18 +1,35 @@
+import KudariCore
 import UIKit
 
-/// The material of everything that floats over the map: a soft blur with a bright rim. iOS 13 has no
-/// Liquid Glass of its own, so this is made of a system blur and one stretched picture, which is
+/// The driver's choice of glass. It has its own notification, because it changes many times a
+/// second while a slider is dragged and only the glass needs to know.
+enum GlassStyle {
+    static let changed = Notification.Name("KudariGlassChanged")
+
+    static var look = UserDefaults.standard.data(forKey: "glassLook").flatMap { try? JSONDecoder().decode(GlassLook.self, from: $0) } ?? GlassLook() {
+        didSet {
+            UserDefaults.standard.set(try? JSONEncoder().encode(look), forKey: "glassLook")
+            NotificationCenter.default.post(name: changed, object: nil)
+        }
+    }
+
+    static var isOn: Bool { look.isOn && !UIAccessibility.isReduceTransparencyEnabled }
+
+    static func capsuleRadius(_ size: CGSize) -> CGFloat { min(size.width, size.height) / 2 * CGFloat(look.capsuleShare) }
+}
+
+/// The material of everything that floats over the map: a system blur, a thin layer of color and a
+/// bright rim. iOS 13 has no Liquid Glass of its own. The rim is one stretched picture, which is
 /// cheap to draw. It is solid when the driver turns glass off or iOS is set to reduce transparency.
 final class GlassView: UIView {
-    enum Shape {
-        case capsule
-        case rounded(CGFloat)
-    }
+    enum Shape { case capsule, panel }
 
     private let shape: Shape
     private let blur = UIVisualEffectView()
+    private let fill = UIView()
     private let rim = UIImageView()
     private var drawnRadius: CGFloat = -1
+    private var frost: GlassLook.Frost?
 
     init(_ shape: Shape = .capsule) {
         self.shape = shape
@@ -21,15 +38,18 @@ final class GlassView: UIView {
         layer.shadowOpacity = 0.16
         layer.shadowRadius = 14
         layer.shadowOffset = CGSize(width: 0, height: 5)
-        blur.clipsToBounds = true
-        blur.layer.cornerCurve = .continuous
-        for part in [blur, rim] {
+        for part in [blur, fill] as [UIView] {
+            part.clipsToBounds = true
+            part.layer.cornerCurve = .continuous
+        }
+        for part in [blur, fill, rim] as [UIView] {
             addSubview(part)
             part.pin(to: self)
         }
         let center = NotificationCenter.default
-        center.addObserver(self, selector: #selector(refresh), name: Preferences.changed, object: nil)
-        center.addObserver(self, selector: #selector(refresh), name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
+        for name in [
+            GlassStyle.changed, UIAccessibility.reduceTransparencyStatusDidChangeNotification, UIAccessibility.darkerSystemColorsStatusDidChangeNotification
+        ] { center.addObserver(self, selector: #selector(refresh), name: name, object: nil) }
         refresh()
     }
 
@@ -43,41 +63,55 @@ final class GlassView: UIView {
         glass.pin(to: view)
     }
 
-    static var isOn: Bool { Preferences.glass && !UIAccessibility.isReduceTransparencyEnabled }
-
     @objc private func refresh() {
-        let isClear = blur.effect != nil
-        guard isClear != GlassView.isOn || blur.backgroundColor == nil else { return }
-        blur.effect = GlassView.isOn ? UIBlurEffect(style: .systemMaterial) : nil
-        blur.backgroundColor = GlassView.isOn ? .clear : Theme.card
+        let look = GlassStyle.look
+        let new: GlassLook.Frost = GlassStyle.isOn ? look.frost : GlassLook.Frost.none
+        if new != frost {
+            frost = new
+            let styles: [UIBlurEffect.Style?] = [nil, .systemUltraThinMaterial, .systemThinMaterial, .systemMaterial]
+            blur.effect = styles[new.rawValue].map { UIBlurEffect(style: $0) }
+            blur.isHidden = new == GlassLook.Frost.none
+        }
+        if GlassStyle.isOn {
+            let use: GlassLook.Use = shape == .panel ? .panel : .button
+            fill.backgroundColor = UIColor { traits in
+                let color = look.fill(dark: traits.userInterfaceStyle == .dark, for: use, moreContrast: UIAccessibility.isDarkerSystemColorsEnabled)
+                return UIColor(red: CGFloat(color.red), green: CGFloat(color.green), blue: CGFloat(color.blue), alpha: CGFloat(color.alpha))
+            }
+            rim.alpha = CGFloat(look.shine)
+        } else {
+            fill.backgroundColor = Theme.card
+            rim.alpha = 0
+        }
+        setNeedsLayout()
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let radius: CGFloat
-        switch shape {
-        case .capsule: radius = min(bounds.width, bounds.height) / 2
-        case .rounded(let fixed): radius = min(fixed, min(bounds.width, bounds.height) / 2)
-        }
+        let radius = shape == .capsule ? GlassStyle.capsuleRadius(bounds.size)
+            : min(CGFloat(GlassStyle.look.panelRadius), min(bounds.width, bounds.height) / 2)
         // Without a path, the shadow would be worked out again in every frame.
         layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: radius).cgPath
-        guard radius != drawnRadius else { return }
+        guard abs(radius - drawnRadius) > 0.1 else { return }
         drawnRadius = radius
         blur.layer.cornerRadius = radius
-        rim.image = GlassView.rimPicture(radius)
+        fill.layer.cornerRadius = radius
+        rim.image = rimPicture()
     }
 
     override func traitCollectionDidChange(_ previous: UITraitCollection?) {
         super.traitCollectionDidChange(previous)
-        if previous?.userInterfaceStyle != traitCollection.userInterfaceStyle { rim.image = GlassView.rimPicture(max(1, drawnRadius)) }
+        if previous?.userInterfaceStyle != traitCollection.userInterfaceStyle, drawnRadius >= 0 { rim.image = rimPicture() }
     }
 
     /// Light caught by the edge: bright at the top, faint at the sides, a little at the bottom.
-    private static func rimPicture(_ radius: CGFloat) -> UIImage {
-        let isDark = UITraitCollection.current.userInterfaceStyle == .dark
+    private func rimPicture() -> UIImage {
+        let radius = max(1, drawnRadius)
+        let isDark = traitCollection.userInterfaceStyle == .dark
         let side = (radius * 2 + 3).rounded(.up)
         let box = CGRect(x: 0, y: 0, width: side, height: side)
-        let strengths: [CGFloat] = isDark ? [0.42, 0.1, 0.2] : [0.95, 0.35, 0.7]
+        let strengths: [CGFloat] = isDark ? [0.55, 0.12, 0.28] : [1, 0.4, 0.8]
+        let edge = UIEdgeInsets(top: radius + 1, left: radius + 1, bottom: radius + 1, right: radius + 1)
         return UIGraphicsImageRenderer(size: box.size).image { context in
             let line = UIBezierPath(roundedRect: box.insetBy(dx: 0.5, dy: 0.5), cornerRadius: radius)
             context.cgContext.addPath(line.cgPath)
@@ -87,7 +121,7 @@ final class GlassView: UIView {
             let colors = strengths.map { UIColor(white: 1, alpha: $0).cgColor } as CFArray
             guard let light = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.5, 1]) else { return }
             context.cgContext.drawLinearGradient(light, start: .zero, end: CGPoint(x: 0, y: side), options: [])
-        }.resizableImage(withCapInsets: UIEdgeInsets(top: radius + 1, left: radius + 1, bottom: radius + 1, right: radius + 1), resizingMode: .stretch)
+        }.resizableImage(withCapInsets: edge, resizingMode: .stretch)
     }
 }
 

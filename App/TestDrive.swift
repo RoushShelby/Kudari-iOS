@@ -149,9 +149,19 @@ enum TestDrive {
                 (tabs.selectedViewController as? UINavigationController)?.pushViewController(list, animated: false)
             }
         case "solid":
-            Preferences.glass = false
-            later(20) { Preferences.glass = true }
+            GlassStyle.look = GlassLook(.off)
+            later(20) { GlassStyle.look = GlassLook() }
             session.go(to: end)
+        case "glass-page", "glass-tinted", "glass-clear":
+            if screen == "glass-tinted" { GlassStyle.look = GlassLook(.tinted) }
+            if screen == "glass-clear" { GlassStyle.look = GlassLook(.clear) }
+            if screen == "glass-clear" {
+                session.go(to: end)
+            } else {
+                tabs.selectedIndex = 4
+                later(3) { (tabs.selectedViewController as? UINavigationController)?.pushViewController(GlassViewController(), animated: false) }
+            }
+            later(16) { GlassStyle.look = GlassLook() }
         case "satellite": Preferences.mapLook = .satellite
         case "minimal":
             Preferences.mapLook = .minimal
