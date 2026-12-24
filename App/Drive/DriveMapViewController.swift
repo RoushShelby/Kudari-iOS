@@ -58,7 +58,6 @@ final class DriveMapViewController: UIViewController {
         center.addObserver(self, selector: #selector(refresh), name: DriveSession.changed, object: nil)
         center.addObserver(self, selector: #selector(refresh), name: Preferences.changed, object: nil)
         center.addObserver(self, selector: #selector(refresh), name: GarageStore.changed, object: nil)
-        center.addObserver(self, selector: #selector(refresh), name: OfflineMaps.changed, object: nil)
         center.addObserver(self, selector: #selector(showMessage), name: DriveSession.message, object: nil)
         center.addObserver(self, selector: #selector(resume), name: UIApplication.didBecomeActiveNotification, object: nil)
         center.addObserver(self, selector: #selector(pause), name: UIApplication.didEnterBackgroundNotification, object: nil)
