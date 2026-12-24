@@ -48,7 +48,7 @@ sleep 12
 picture 3-drive-dark
 sleep 40
 xcrun simctl ui "$device" appearance light
-show trip 9 4-trip
+show trip 15 4-trip
 show graph 8 5-graph
 show trips 4 6-trips
 for file in share.png trip.gpx; do

@@ -235,7 +235,7 @@ final class RoadViewController: UIViewController {
         let car = GarageStore.shared.cars.first { $0.id == road.firstVehicleId }.map { " in \($0.name)" } ?? ""
         facts.text = "First driven \(RoadText.date(road.firstDrivenMs))\(car)\nLast driven \(RoadText.date(road.lastDrivenMs))\n\(RoadText.count(road.drives, "drive"))"
         lines.set("left", parts: road.notDriven.map(MapLines.coordinates), color: .systemGray, width: 5, on: mapView)
-        lines.set("driven", parts: road.driven.map(MapLines.coordinates), color: road.tier.color, width: 6, on: mapView)
+        lines.set("driven", parts: road.driven.map(MapLines.coordinates), color: Theme.accent, width: 6, on: mapView)
         if before != road.totalMeters { frameRoad(animated: true) }
     }
 
