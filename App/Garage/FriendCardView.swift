@@ -46,15 +46,18 @@ final class FriendCardView: UIView {
             view.translatesAutoresizingMaskIntoConstraints = false
         }
         scene.pin(to: picture)
+        // The same places as in the Garage: every cut-out is 800 by 500 with its tires at 440.
+        let carWidth = CGFloat(GarageScene.carWidth) * 800 / 640
+        let belowTires = carWidth * 60 / 800 * 16 / 9
+        let carBottom = CGFloat(GarageScene.wheelLine) + belowTires
         NSLayoutConstraint.activate([
             picture.heightAnchor.constraint(equalTo: picture.widthAnchor, multiplier: 9 / 16),
-            // The same places as in the Garage: every cut-out is 800 by 500 with its tires at 440.
-            car.widthAnchor.constraint(equalTo: picture.widthAnchor, multiplier: CGFloat(GarageScene.carWidth) * 800 / 640),
+            car.widthAnchor.constraint(equalTo: picture.widthAnchor, multiplier: carWidth),
             car.heightAnchor.constraint(equalTo: car.widthAnchor, multiplier: 500 / 800),
             car.centerXAnchor.constraint(equalTo: picture.centerXAnchor),
             NSLayoutConstraint(
                 item: car, attribute: .bottom, relatedBy: .equal, toItem: picture, attribute: .bottom,
-                multiplier: CGFloat(GarageScene.wheelLine) + CGFloat(GarageScene.carWidth) * (800 / 640) * (16 / 9) * (500 / 800) * (60 / 500), constant: 0
+                multiplier: carBottom, constant: 0
             )
         ])
 
@@ -134,13 +137,15 @@ private final class CardShineView: UIView {
         addSubview(sheet)
         // iOS leaves these still when Reduce Motion is on.
         let tilt = UIMotionEffectGroup()
-        tilt.motionEffects = [("center.x", UIInterpolatingMotionEffect.EffectType.tiltAlongHorizontalAxis), ("center.y", .tiltAlongVerticalAxis)].map {
-            let effect = UIInterpolatingMotionEffect(keyPath: $0.0, type: $0.1)
-            effect.minimumRelativeValue = -90
-            effect.maximumRelativeValue = 90
-            return effect
-        }
+        tilt.motionEffects = [CardShineView.effect("center.x", .tiltAlongHorizontalAxis), CardShineView.effect("center.y", .tiltAlongVerticalAxis)]
         sheet.addMotionEffect(tilt)
+    }
+
+    private static func effect(_ path: String, _ type: UIInterpolatingMotionEffect.EffectType) -> UIMotionEffect {
+        let effect = UIInterpolatingMotionEffect(keyPath: path, type: type)
+        effect.minimumRelativeValue = -90
+        effect.maximumRelativeValue = 90
+        return effect
     }
 
     @available(*, unavailable)
