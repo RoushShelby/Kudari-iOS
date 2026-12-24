@@ -37,9 +37,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Generate the Xcode project
-        run: scripts/xcodegen.sh
-
       - name: Build for iPhone
         run: |
           scripts/build.sh build/device.log -configuration Release \

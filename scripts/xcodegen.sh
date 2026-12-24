@@ -1,5 +1,5 @@
 #!/bin/bash
-# Creates Kudari.xcodeproj on GitHub's Macs. Homebrew has no ready-made XcodeGen for the Intel ones
+# Makes Kudari.xcodeproj and App/Info.plist from project.yml. Needed after adding or removing a file. Homebrew has no ready-made XcodeGen for the Intel ones
 # and takes 7 minutes to build it.
 set -euo pipefail
 folder=$(mktemp -d)

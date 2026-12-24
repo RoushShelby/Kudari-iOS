@@ -1,6 +1,5 @@
 .DS_Store
-*.xcodeproj
-App/Info.plist
+*.xcuserstate
 .build
 .swiftpm
 build
