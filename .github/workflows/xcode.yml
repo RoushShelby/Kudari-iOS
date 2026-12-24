@@ -27,17 +27,14 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - run: scripts/xcodegen.sh
       - run: xcodebuild -resolvePackageDependencies -project Kudari.xcodeproj -scheme Kudari
-      - uses: actions/upload-artifact@v4
-        with:
-          name: xcode-project
-          path: |
-            Kudari.xcodeproj
-            App/Info.plist
-            !**/xcuserdata
+      # When they differ, the log has the right files, for someone without a Mac at hand.
       - name: Compare it with the one in the repository
         run: |
           git add -A Kudari.xcodeproj App/Info.plist
-          git diff --cached --exit-code --stat || { echo "Run scripts/xcodegen.sh, or take the xcode-project file of this run, and commit it."; exit 1; }
+          git diff --cached --exit-code --stat && exit 0
+          echo "The project is out of date. Run scripts/xcodegen.sh and commit it, or unpack this with base64 -d | tar -xz:"
+          git ls-files -z Kudari.xcodeproj App/Info.plist | xargs -0 tar -cz | base64 -b 120 | sed 's/^/PROJECT /'
+          exit 1
 
   download:
     name: Fresh download, ${{ matrix.name }}

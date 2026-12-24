@@ -1,6 +1,6 @@
 #!/bin/bash
-# Makes Kudari.xcodeproj and App/Info.plist from project.yml. Needed after adding or removing a file. Homebrew has no ready-made XcodeGen for the Intel ones
-# and takes 7 minutes to build it.
+# Makes Kudari.xcodeproj and App/Info.plist from project.yml. Run it on a Mac after adding,
+# renaming or removing a file. It needs no Homebrew: it downloads XcodeGen to a temporary folder.
 set -euo pipefail
 folder=$(mktemp -d)
 curl -fsSL --retry 3 -o "$folder/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip

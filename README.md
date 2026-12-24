@@ -23,16 +23,42 @@ From a Mac, `ideviceinstaller install ~/Downloads/Kudari.ipa` works too.
 
 After the phone restarts, run checkra1n again before opening Kudari.
 
-## Build
+## Build it with Xcode
+
+You need a Mac with Xcode and nothing else. The first time, Xcode downloads the map library, so be online.
+
+1. On GitHub, tap Code, then Download ZIP, and open the file to unpack it.
+2. Open `Kudari.xcodeproj` and wait until Xcode has loaded the packages.
+3. Pick an iPhone simulator at the top and press Run.
+
+To run it on your own iPhone:
+
+1. In Xcode's settings, under Accounts, add your Apple Account. A free one is enough, but the app then stops opening after 7 days, until you press Run again.
+2. Click Kudari at the top of the file list, open Signing & Capabilities and pick your name as the team. If Xcode says the bundle identifier is taken, change it to one of your own.
+3. Connect the iPhone, pick it at the top and press Run. On the phone, allow your account under Settings, General, Device Management.
+
+Which Xcode can do what:
+
+| Xcode | Simulator | iPhone on iOS 13 or 14 | Newer iPhones |
+| --- | --- | --- | --- |
+| 15.0 to 15.4 | Yes | Yes, press Run | Yes, up to iOS 17 |
+| 16.x | Yes | Builds the app, but can't start it on the phone | Yes, up to iOS 18 |
+| 26 and 27 | Yes | No | Yes |
+
+Xcode 15 needs macOS 13.5 or 14. Every change is built from a fresh download with Xcode 16.4, 26 and 27; GitHub no longer has Macs with Xcode 15. On a jailbroken iPhone, the install file above works without any of this.
+
+If the install file is already on the phone, Xcode may refuse to replace it. Make a backup under Trips first, then delete the app and press Run again.
+
+## Work on the code
 
 The app is Swift and UIKit, for iOS 13 and newer.
 
 - `App/` is the iPhone app.
 - `KudariCore/` holds the driving rules, ported from Android along with their tests. Run them with `swift test --package-path KudariCore`.
 - `scripts/screenshots.sh` runs the app on a simulated drive and takes the pictures that come with every build.
-- `project.yml` describes the Xcode project. Run `xcodegen` to create `Kudari.xcodeproj`.
+- `project.yml` describes the Xcode project. After adding or removing a file, run `scripts/xcodegen.sh` and commit `Kudari.xcodeproj` too.
 
-Use Xcode 15.4 or 16.4. MapLibre has to stay on version 6, because version 7 needs iOS 15.5.
+MapLibre has to stay on version 6, because version 7 needs iOS 15.5.
 
 ## Credits
 
