@@ -280,6 +280,11 @@ final class TripDetailViewController: UIViewController {
         menu.addAction(UIAlertAction(title: "Share a picture", style: .default) { [weak self] _ in
             self?.present(UINavigationController(rootViewController: ShareCardViewController(trip)), animated: true)
         })
+        if presentingViewController == nil {
+            menu.addAction(UIAlertAction(title: "What it earned", style: .default) { [weak self] _ in
+                self?.present(UINavigationController(rootViewController: DriveCompleteViewController(trip)), animated: true)
+            })
+        }
         menu.addAction(UIAlertAction(title: "Share as GPX", style: .default) { [weak self] _ in
             if let file = try? Storage.shareable(Data(GpxCodec.gpx(for: trip).utf8), name: "\(trip.title).gpx") {
                 self?.share([file])
@@ -298,7 +303,12 @@ final class TripDetailViewController: UIViewController {
         menu.addAction(UIAlertAction(title: "Delete", style: .destructive) { [weak self] _ in
             self?.confirm("Delete this drive?", nil, button: "Delete") {
                 TripStore.shared.delete(trip.id)
-                self?.navigationController?.popViewController(animated: true)
+                // After a drive this page lies on top of the one about the same drive.
+                if self?.presentingViewController != nil {
+                    self?.dismiss(animated: true)
+                } else {
+                    self?.navigationController?.popViewController(animated: true)
+                }
             }
         })
         menu.addAction(UIAlertAction(title: "Cancel", style: .cancel))

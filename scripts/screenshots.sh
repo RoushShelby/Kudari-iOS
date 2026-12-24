@@ -63,6 +63,7 @@ show garage 8 15-garage
 show add-car 6 16-add-car
 show roads 20 17-roads
 show road 25 18-road
+show complete 14 39-complete
 show offline 30 19-offline-maps
 show pick-area 12 20-pick-area
 show share 7 21-share

@@ -265,31 +265,49 @@ final class GarageViewController: ListViewController {
         init(_ progress: GarageProgress) {
             super.init(style: .default, reuseIdentifier: nil)
             selectionStyle = .none
-            let xp = UILabel.make(Theme.speedFont(size: 24))
-            xp.text = "\(progress.xp) XP"
-            let next = UILabel.make(Theme.bodyFont(size: 14), .secondaryLabel)
-            let bar = UIProgressView(progressViewStyle: .default)
-            bar.progressTintColor = Theme.accent
-            bar.trackTintColor = .tertiarySystemFill
-            bar.layer.cornerRadius = 4
-            bar.clipsToBounds = true
-            bar.heightAnchor.constraint(equalToConstant: 8).isActive = true
-            if progress.isAtMaxLevel {
-                bar.progress = 1
-                next.text = "Top level"
-            } else {
-                bar.progress = Float(progress.xpIntoLevel) / Float(progress.xpForNextLevel)
-                next.text = "\(progress.xpForNextLevel - progress.xpIntoLevel) XP to level \(progress.level + 1)"
-            }
-            let stack = UIStackView(.vertical, spacing: 8, [
-                UIStackView(.horizontal, spacing: 8, alignment: .lastBaseline, [xp, UIView(), next]), bar
-            ])
-            contentView.addSubview(stack)
-            stack.pin(to: contentView, insets: UIEdgeInsets(top: 12, left: 16, bottom: 14, right: 16))
+            let level = LevelView()
+            level.show(progress)
+            contentView.addSubview(level)
+            level.pin(to: contentView, insets: UIEdgeInsets(top: 12, left: 16, bottom: 14, right: 16))
         }
 
         @available(*, unavailable)
         required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+    }
+}
+
+/// A car's XP and how far it is to the next level.
+final class LevelView: UIView {
+    private let xp = UILabel.make(Theme.speedFont(size: 24))
+    private let next = UILabel.make(Theme.bodyFont(size: 14), .secondaryLabel)
+    private let bar = UIProgressView(progressViewStyle: .default)
+
+    init() {
+        super.init(frame: .zero)
+        bar.progressTintColor = Theme.accent
+        bar.trackTintColor = .tertiarySystemFill
+        bar.layer.cornerRadius = 4
+        bar.clipsToBounds = true
+        bar.heightAnchor.constraint(equalToConstant: 8).isActive = true
+        let stack = UIStackView(.vertical, spacing: 8, [
+            UIStackView(.horizontal, spacing: 8, alignment: .lastBaseline, [xp, UIView(), next]), bar
+        ])
+        addSubview(stack)
+        stack.pin(to: self)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func show(_ progress: GarageProgress) {
+        xp.text = "\(progress.xp) XP"
+        if progress.isAtMaxLevel {
+            bar.progress = 1
+            next.text = "Top level"
+        } else {
+            bar.progress = Float(progress.xpIntoLevel) / Float(progress.xpForNextLevel)
+            next.text = "\(progress.xpForNextLevel - progress.xpIntoLevel) XP to level \(progress.level + 1)"
+        }
     }
 }
 

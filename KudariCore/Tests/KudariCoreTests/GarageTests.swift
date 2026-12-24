@@ -84,6 +84,9 @@ final class GarageTests: XCTestCase {
         XCTAssertEqual(reward.xp.total, 80)
         XCTAssertEqual(reward.after.xp - reward.before.xp, 80)
         XCTAssertTrue(reward.leveledUp)
+        // The bar that fills up after a drive ends exactly where the car is.
+        XCTAssertEqual(reward.before.adding(xp: 80).xp, reward.after.xp)
+        XCTAssertEqual(reward.before.adding(xp: 80).level, reward.after.level)
         XCTAssertNil(reward.newRank)
         XCTAssertNil(GarageXp.reward(drives, id: "missing"))
     }

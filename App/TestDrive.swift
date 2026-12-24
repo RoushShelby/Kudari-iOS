@@ -75,6 +75,14 @@ enum TestDrive {
         case "roads":
             tabs.selectedIndex = 2
             later(1) { garage.navigationController?.pushViewController(RoadBookViewController(), animated: false) }
+        case "complete":
+            tabs.selectedIndex = 1
+            later(3) {
+                TripStore.shared.load(TripStore.shared.summaries.first?.id ?? "") { trip in
+                    guard let trip = trip else { return }
+                    tabs.present(UINavigationController(rootViewController: DriveCompleteViewController(trip)), animated: false)
+                }
+            }
         case "road":
             tabs.selectedIndex = 2
             later(4) {

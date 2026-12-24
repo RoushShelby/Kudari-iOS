@@ -66,6 +66,7 @@ final class DriveMapViewController: UIViewController {
         center.addObserver(self, selector: #selector(refresh), name: Preferences.changed, object: nil)
         center.addObserver(self, selector: #selector(refresh), name: GarageStore.changed, object: nil)
         center.addObserver(self, selector: #selector(showMessage), name: DriveSession.message, object: nil)
+        center.addObserver(self, selector: #selector(showCompleted), name: DriveSession.completed, object: nil)
         center.addObserver(self, selector: #selector(resume), name: UIApplication.didBecomeActiveNotification, object: nil)
         center.addObserver(self, selector: #selector(pause), name: UIApplication.didEnterBackgroundNotification, object: nil)
         refresh()
@@ -250,6 +251,15 @@ final class DriveMapViewController: UIViewController {
 
     @objc private func showMessage(_ note: Notification) {
         if let text = note.object as? String { toast.show(text) }
+    }
+
+    @objc private func showCompleted(_ note: Notification) {
+        guard let trip = note.object as? Trip else { return }
+        guard view.window != nil, presentedViewController == nil, tabBarController?.presentedViewController == nil else {
+            toast.show("Drive saved")
+            return
+        }
+        present(UINavigationController(rootViewController: DriveCompleteViewController(trip)), animated: true)
     }
 
     private func showRoutes() {

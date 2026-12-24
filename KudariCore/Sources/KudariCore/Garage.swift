@@ -85,6 +85,13 @@ public struct GarageProgress: Equatable {
         xp += drive.total
     }
 
+    /// The same car with more XP, for a level bar that fills up step by step.
+    public func adding(xp more: Int) -> GarageProgress {
+        var next = self
+        next.xp += more
+        return next
+    }
+
     public var level: Int { GarageXp.levelAndRest(xp).level }
     public var rank: GarageRank { .at(level: level) }
     /// XP earned since reaching the level, out of `xpForNextLevel`.

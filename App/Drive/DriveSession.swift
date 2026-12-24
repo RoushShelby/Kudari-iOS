@@ -10,6 +10,8 @@ final class DriveSession {
     static let shared = DriveSession()
     static let changed = Notification.Name("KudariDriveChanged")
     /// Posted with a short text as its object.
+    /// The driver ended a drive and it is saved. The object is the trip.
+    static let completed = Notification.Name("KudariDriveCompleted")
     static let message = Notification.Name("KudariDriveMessage")
 
     private static let checkpointSeconds = 15
@@ -275,17 +277,22 @@ final class DriveSession {
             say("Drive too short to save")
             return
         }
-        save(finished, message: auto ? "Parked: drive ended and saved" : "Drive saved")
+        save(finished, auto: auto)
     }
 
-    private func save(_ finished: Trip, message: String, retry: Bool = true) {
+    private func save(_ finished: Trip, auto: Bool, retry: Bool = true) {
         var trip = finished
         trip.vehicleId = GarageStore.shared.activeCar?.id ?? ""
         TripStore.shared.save(trip) { saved in
             if saved {
-                self.sayEarned(trip, message)
+                // The page after a drive says it all. Without it, a message does.
+                if !auto && UIApplication.shared.applicationState == .active {
+                    NotificationCenter.default.post(name: DriveSession.completed, object: trip)
+                } else {
+                    self.sayEarned(trip, auto ? "Parked: drive ended and saved" : "Drive saved")
+                }
             } else if retry {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.save(trip, message: message, retry: false) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.save(trip, auto: auto, retry: false) }
             } else {
                 self.say("This drive couldn't be saved. Is the phone full?")
             }
