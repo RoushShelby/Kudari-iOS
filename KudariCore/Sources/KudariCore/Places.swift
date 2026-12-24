@@ -62,6 +62,25 @@ public enum PlaceSearch {
         }
     }
 
+    private static let kinds: Set<String> = [
+        "gas", "gas station", "fuel", "petrol", "ev charger", "charging station", "food", "restaurant", "fast food", "coffee", "coffee shop", "cafe",
+        "pizza", "burger", "taco", "mexican food", "chinese food", "sushi", "bbq", "breakfast", "ice cream", "bakery", "donut", "bar",
+        "grocery", "grocery store", "supermarket", "convenience store", "mall", "hardware store", "auto part", "mechanic", "tire shop", "car wash",
+        "pharmacy", "hospital", "urgent care", "hotel", "motel", "parking", "restroom", "bathroom", "rest area", "atm", "bank", "gym", "park"
+    ]
+
+    /// Whether a search is for any place of a kind, like "gas station near me", and not for a name.
+    public static func isForAnyPlace(_ query: String) -> Bool {
+        var text = query.lowercased().trimmingCharacters(in: .whitespaces)
+        for end in [" near me", " nearby", " close by", " around here"] where text.hasSuffix(end) { text = String(text.dropLast(end.count)) }
+        for start in ["nearest ", "closest ", "find ", "a ", "the "] where text.hasPrefix(start) { text = String(text.dropFirst(start.count)) }
+        return kinds.contains(text) || (text.hasSuffix("s") && kinds.contains(String(text.dropLast())))
+    }
+
+    public static func closestFirst(_ places: [Place], to spot: Stage.Spot) -> [Place] {
+        places.map { ($0, spot.meters(to: $0.lat, $0.lng)) }.sorted { $0.1 < $1.1 }.map { $0.0 }
+    }
+
     /// Keeps the first of every repeated place.
     public static func merge(_ lists: [Place]...) -> [Place] {
         lists.joined().reduce(into: []) { out, place in

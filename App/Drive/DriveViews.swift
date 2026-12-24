@@ -17,6 +17,8 @@ final class LimitSignView: UIView {
         stack.pin(to: self, insets: UIEdgeInsets(top: 5, left: 4, bottom: 0, right: 4))
         size(46, 54)
         isAccessibilityElement = true
+        accessibilityTraits = .button
+        accessibilityHint = "Changes a limit that is wrong"
         isHidden = true
     }
 

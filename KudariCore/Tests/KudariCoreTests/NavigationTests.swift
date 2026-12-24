@@ -239,4 +239,11 @@ final class NavigationTests: XCTestCase {
         XCTAssertEqual(places[0].address, "12 Main St, Springfield, Illinois")
         XCTAssertEqual(PlaceSearch.merge(places, places).count, 2)
     }
+
+    func testAnyPlaceOfAKindComesClosestFirst() {
+        for text in ["coffee", "Gas stations near me", "nearest pharmacy"] { XCTAssertTrue(PlaceSearch.isForAnyPlace(text), text) }
+        for text in ["Starbucks", "Park Avenue", "123 Main St"] { XCTAssertFalse(PlaceSearch.isForAnyPlace(text), text) }
+        let far = Place(name: "Far", lat: 30.3, lng: -97.7), near = Place(name: "Near", lat: 30.21, lng: -97.7)
+        XCTAssertEqual(PlaceSearch.closestFirst([far, near], to: Stage.Spot(lat: 30.2, lng: -97.7)), [near, far])
+    }
 }

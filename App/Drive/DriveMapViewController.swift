@@ -58,6 +58,7 @@ final class DriveMapViewController: UIViewController {
         setUpMap()
         setUpControls()
 
+        card.onSign = { [weak self] in self?.changeLimit() }
         session.onFix = { [weak self] in self?.receive($0) }
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(refresh), name: DriveSession.changed, object: nil)
@@ -467,6 +468,26 @@ final class DriveMapViewController: UIViewController {
         marker.center = mapView.convert(coordinate, toPointTo: view)
         marker.turn(to: smoother.bearing - mapView.direction)
     }
+
+    /// Lets the driver put a wrong limit right, but not while moving.
+    private func changeLimit() {
+        guard (session.fix?.speedMph ?? 0) < 4 else { return toast.show("Stop first to change a wrong limit.") }
+        let unit = Preferences.unit
+        let shown = unit == .mph ? Array(stride(from: 5, through: 85, by: 5)) : Array(stride(from: 10, through: 140, by: 10))
+        let now = session.limit?.mph.map { unit.display(mph: Double($0)) }
+        let isFixed = session.isLimitFixed
+        let options = (isFixed ? ["Use the map's limit"] : []) + shown.map { "\($0) \(unit.label)" }
+        let picked = now.flatMap { shown.firstIndex(of: $0) }.map { $0 + (isFixed ? 1 : 0) }
+        let list = ChoiceViewController("Speed limit here", options, picked: picked) { [weak self] row in
+            let index = row - (isFixed ? 1 : 0)
+            self?.session.fixLimit(mph: index < 0 ? nil : unit == .mph ? shown[index] : Int((Double(shown[index]) / 1.609344).rounded()))
+            self?.dismiss(animated: true)
+        }
+        list.navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(closeSheet))
+        present(UINavigationController(rootViewController: list), animated: true)
+    }
+
+    @objc private func closeSheet() { dismiss(animated: true) }
 
     private func recenter() {
         following = true

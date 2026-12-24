@@ -15,7 +15,9 @@ final class PlaceSearchService {
         var osm: [Place]?
         func answer() {
             guard mine == generation else { return }
-            show(PlaceSearch.merge(apple ?? [], osm ?? []), apple != nil && osm != nil)
+            let all = PlaceSearch.merge(apple ?? [], osm ?? [])
+            let sorted = near.flatMap { PlaceSearch.isForAnyPlace(text) ? PlaceSearch.closestFirst(all, to: $0) : nil }
+            show(sorted ?? all, apple != nil && osm != nil)
         }
 
         let request = MKLocalSearch.Request()

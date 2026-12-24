@@ -49,7 +49,37 @@ public final class SpeedLimitTracker {
     private var shown = SpeedLimitReading.none
     private var change: (mph: Int?, hits: Int)?
 
+    /// Limits the driver put right, by road piece. They count as posted.
+    public var fixes: [Int64: Int] = [:]
+
     public init() {}
+
+    /// Puts the limit of the road the car is on right, or with nil goes back to the map's. It counts
+    /// for every piece of the road up to where the map says that the limit changes. Returns false when
+    /// the car isn't on a road.
+    public func fix(mph: Int?, tiles: [RoadTile]) -> Bool {
+        guard let start = current else { return false }
+        func posted(_ way: RoadWay) -> Int? { way.posted(forward: true) ?? way.posted(forward: false) }
+        var seen: Set<Int64> = [start.id]
+        var left = [start]
+        while let piece = left.popLast() {
+            fixes[piece.id] = mph
+            for tile in tiles {
+                for next in tile.neighbours(piece) where !seen.contains(next.id) {
+                    guard RoadData.sameRoad(piece, next), next.highway == start.highway, posted(next) == posted(start) else { continue }
+                    seen.insert(next.id)
+                    left.append(next)
+                }
+            }
+        }
+        shown = .none
+        change = nil
+        return true
+    }
+
+    public var isFixed: Bool { current.map { fixes[$0.id] != nil } ?? false }
+
+    private func posted(_ way: RoadWay, forward: Bool) -> Int? { fixes[way.id] ?? way.posted(forward: forward) }
 
     public func reset() {
         current = nil
@@ -121,7 +151,7 @@ public final class SpeedLimitTracker {
 
     private func limit(_ way: RoadWay, forward: Bool, _ tile: RoadTile) -> SpeedLimitReading {
         let name = way.name ?? way.ref
-        if let mph = way.posted(forward: forward) { return SpeedLimitReading(mph: mph, source: .posted, roadName: name) }
+        if let mph = posted(way, forward: forward) { return SpeedLimitReading(mph: mph, source: .posted, roadName: name) }
         if way.highway != "service", let mph = inherited(way, forward: forward, tile) {
             return SpeedLimitReading(mph: mph, source: .inferred, roadName: name)
         }
@@ -140,7 +170,7 @@ public final class SpeedLimitTracker {
             for piece in frontier {
                 for other in tile.neighbours(piece) where seen.insert(other.id).inserted {
                     guard RoadData.sameRoad(way, other), base(other.highway) == base(way.highway) else { continue }
-                    if let mph = other.posted(forward: forward) ?? other.posted(forward: !forward) {
+                    if let mph = posted(other, forward: forward) ?? posted(other, forward: !forward) {
                         found.insert(mph)
                     } else {
                         next.append(other)

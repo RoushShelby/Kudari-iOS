@@ -63,6 +63,7 @@ final class DriveSession {
     var guidance: Guidance? { isDriving ? follower?.guidance : nil }
 
     private init() {
+        limits.fixes = Storage.read([Int64: Int].self, from: DriveSession.limitFixes) ?? [:]
         location.onFix = { [weak self] in self?.receive($0, accuracy: $1) }
         location.onDenied = { [weak self] denied in
             self?.isLocationDenied = denied
@@ -180,6 +181,19 @@ final class DriveSession {
         }
         notify()
     }
+
+    private static let limitFixes = Storage.folder("Roads").appendingPathComponent("limit-fixes.json")
+
+    /// Changes the limit of the road the car is on for every later drive. With nil, the map's counts again.
+    func fixLimit(mph: Int?) {
+        guard let fix = fix, limits.fix(mph: mph, tiles: roads.tiles(around: fix.lat, fix.lng)) else { return }
+        do { try Storage.write(limits.fixes, to: DriveSession.limitFixes) } catch { say("The limit couldn't be saved. Is the phone full?") }
+        updateLimit(fix, 10)
+        recorder.limit = limit?.active
+        notify()
+    }
+
+    var isLimitFixed: Bool { limits.isFixed }
 
     private func updateLimit(_ fix: GeoPoint, _ accuracy: Double) {
         let here = roads.tiles(around: fix.lat, fix.lng)

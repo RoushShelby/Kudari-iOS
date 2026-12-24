@@ -50,6 +50,8 @@ final class DriveCardView: UIView {
         self?.session.stopDrive()
     }
 
+    /// The speed limit sign was tapped.
+    var onSign: (() -> Void)?
     private var speedMph = 0.0
     var fps: Int?
 
@@ -63,6 +65,7 @@ final class DriveCardView: UIView {
         routeInfo.minimumScaleFactor = 0.7
         driveInfo.setContentCompressionResistancePriority(.required, for: .horizontal)
 
+        sign.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tappedSign)))
         let speedRow = UIStackView(.horizontal, spacing: 6, alignment: .lastBaseline, [speed, unit])
         let gauges = UIStackView(.horizontal, spacing: 12, alignment: .center, [speedRow, UIView(), sign, gMeter])
         let buttons = UIStackView(.horizontal, spacing: 10, [start, pause, stop])
@@ -192,6 +195,8 @@ final class DriveCardView: UIView {
     private func hide(_ view: UIView, _ hidden: Bool) {
         if view.isHidden != hidden { view.isHidden = hidden }
     }
+
+    @objc private func tappedSign() { onSign?() }
 
     @objc private func cancelPlan() { session.clearPlan() }
     @objc private func pickRoute() {

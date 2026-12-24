@@ -125,6 +125,24 @@ final class StageAndLimitTests: XCTestCase {
         XCTAssertEqual(estimate.active, ActiveLimit(mph: 30, known: false))
     }
 
+    func testALimitPutRightCountsForTheWholeRoad() throws {
+        let t = SpeedLimitTracker()
+        XCTAssertFalse(t.fix(mph: 45, tiles: [try tile()]))
+        _ = try drive(t, 30.502, -97.78001)
+        XCTAssertTrue(t.fix(mph: 25, tiles: [try tile()]))
+        XCTAssertEqual(try drive(t, 30.502, -97.78001).active, ActiveLimit(mph: 25, known: true))
+        XCTAssertTrue(t.isFixed)
+        XCTAssertTrue(t.fix(mph: nil, tiles: [try tile()]))
+        XCTAssertEqual(try drive(t, 30.502, -97.78001).source, .estimate)
+
+        // The untagged end of Bell Boulevard takes over what its start was changed to.
+        let bell = SpeedLimitTracker()
+        _ = try drive(bell, 30.502, -97.80001)
+        XCTAssertTrue(bell.fix(mph: 40, tiles: [try tile()]))
+        XCTAssertEqual(bell.fixes, [1: 40])
+        XCTAssertEqual(try drive(bell, 30.512, -97.80001).mph, 40)
+    }
+
     func testOneStrayFixDoesNotJumpToTheParallelRoad() throws {
         let t = SpeedLimitTracker()
         XCTAssertEqual(try drive(t, 30.502, -97.80001).mph, 50)
