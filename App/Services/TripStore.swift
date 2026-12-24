@@ -54,6 +54,29 @@ final class TripStore {
         }
     }
 
+    /// The route of a saved drive. Reads the file right away, so call it in the background.
+    func readRoute(_ id: String) -> [RoutePoint] { Storage.read(Trip.self, from: url(id))?.routePoints ?? [] }
+
+    /// Gives a Garage car all drives that belong to none.
+    func adopt(_ carId: String) {
+        let ids = summaries.filter { $0.vehicleId.isEmpty }.map { $0.id }
+        queue.async {
+            var adopted: Set<String> = []
+            for id in ids {
+                guard var trip = Storage.read(Trip.self, from: self.url(id)) else { continue }
+                trip.vehicleId = carId
+                if (try? Storage.write(trip, to: self.url(id))) != nil { adopted.insert(id) }
+            }
+            DispatchQueue.main.async {
+                self.replace(self.summaries.map { summary in
+                    var summary = summary
+                    if adopted.contains(summary.id) { summary.vehicleId = carId }
+                    return summary
+                })
+            }
+        }
+    }
+
     /// Saves or replaces a drive. `done` gets false when the phone couldn't write it.
     func save(_ trip: Trip, then done: ((Bool) -> Void)? = nil) {
         queue.async {

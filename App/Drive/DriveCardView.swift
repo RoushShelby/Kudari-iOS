@@ -28,6 +28,8 @@ final class DriveCardView: UIView {
     private let gMeter = GMeterView()
     private let road = UILabel.make(Theme.bodyFont(size: 13), .secondaryLabel)
 
+    private let notice = UILabel.make(Theme.bodyFont(size: 13), .secondaryLabel, lines: 2)
+
     // Drive
     private let driveInfo = UILabel.make(Theme.bodyFont(size: 15))
     private let routeInfo = UILabel.make(Theme.bodyFont(size: 15), .secondaryLabel)
@@ -59,7 +61,7 @@ final class DriveCardView: UIView {
         let gauges = UIStackView(.horizontal, spacing: 12, alignment: .center, [speedRow, UIView(), sign, gMeter])
         let buttons = UIStackView(.horizontal, spacing: 10, [start, pause, stop])
         buttons.distribution = .fillEqually
-        let all = UIStackView(.vertical, spacing: 8, [planRow, routePicker, gauges, road, stageInfo, infoRow, buttons, testInfo])
+        let all = UIStackView(.vertical, spacing: 8, [planRow, routePicker, gauges, road, stageInfo, infoRow, notice, buttons, testInfo])
         all.setCustomSpacing(0, after: gauges)
         all.setCustomSpacing(4, after: buttons)
 
@@ -94,6 +96,8 @@ final class DriveCardView: UIView {
         road.show(session.limit?.roadName)
         hide(road, session.limit?.roadName == nil || (!driving && session.hasPlan))
         hide(gMeter, !driving)
+        notice.show(session.notice)
+        hide(notice, session.notice == nil)
 
         hide(start, driving)
         hide(pause, !driving)

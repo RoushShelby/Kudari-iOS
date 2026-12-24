@@ -7,7 +7,7 @@ import UIKit
 enum TestDrive {
     private static let end = Place(name: "Test finish", lat: 30.2900, lng: -97.7350)
 
-    static func run(_ tabs: UITabBarController, trips: TripsViewController, stages: StagesViewController) {
+    static func run(_ tabs: UITabBarController, trips: TripsViewController, garage: GarageViewController, stages: StagesViewController) {
         guard let screen = ProcessInfo.processInfo.environment["KUDARI_SCREEN"] else { return }
         let session = DriveSession.shared
         func later(_ seconds: Double, _ work: @escaping () -> Void) {
@@ -38,6 +38,18 @@ enum TestDrive {
         case "trip":
             tabs.selectedIndex = 1
             later(3) { if let newest = TripStore.shared.summaries.first { trips.open(newest) } }
+        case "garage":
+            tabs.selectedIndex = 2
+            // A first car that gets the test drive, then a second one.
+            if GarageStore.shared.cars.isEmpty {
+                let car = GarageCar(name: "Test hatch", presetKey: "hatch-blue", backgroundKey: "rally", createdAtMs: Clock.nowMs)
+                GarageStore.shared.add(GarageCar(name: "Test coupe", presetKey: "coupe-yellow", createdAtMs: Clock.nowMs))
+                GarageStore.shared.add(car)
+                later(2) { TripStore.shared.adopt(car.id) }
+            }
+        case "add-car":
+            tabs.selectedIndex = 2
+            later(2) { garage.present(UINavigationController(rootViewController: AddCarViewController()), animated: false) }
         case "graph":
             tabs.selectedIndex = 1
             later(2) {
@@ -61,7 +73,7 @@ enum TestDrive {
             stage.runs = 2
             stage.lastTrace = stage.bestTrace.map { TracePoint(lat: $0.lat, lng: $0.lng, tMs: $0.tMs * 11 / 10) }
             stage.lastMs = stage.bestMs.map { $0 * 11 / 10 }
-            tabs.selectedIndex = 2
+            tabs.selectedIndex = 3
             stages.navigationController?.pushViewController(StageDetailViewController(stage), animated: false)
         case "wide":
             Preferences.mapLook = .modern
@@ -73,8 +85,8 @@ enum TestDrive {
             session.go(to: end)
             later(5) { session.startDrive() }
         case "trips": tabs.selectedIndex = 1
-        case "stages": tabs.selectedIndex = 2
-        case "settings": tabs.selectedIndex = 3
+        case "stages": tabs.selectedIndex = 3
+        case "settings": tabs.selectedIndex = 4
         case "satellite": Preferences.mapLook = .satellite
         case "minimal":
             Preferences.mapLook = .minimal

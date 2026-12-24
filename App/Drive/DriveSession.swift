@@ -1,5 +1,6 @@
 import CoreLocation
 import KudariCore
+import Network
 import UIKit
 
 /// Everything about the drive in progress: position, recording, route, stage, speed limit, voice.
@@ -21,6 +22,7 @@ final class DriveSession {
     private(set) var accuracyMeters: Double?
     private(set) var isLocationDenied = false
     private(set) var limit: SpeedLimitReading?
+    private(set) var isOffline = false
 
     private(set) var destination: Place?
     private(set) var routes: [Route] = []
@@ -43,7 +45,9 @@ final class DriveSession {
     private let router = RouteService()
     private let roads = RoadTileStore()
     private let limits = SpeedLimitTracker()
+    private let connection = NWPathMonitor()
     private var clock: Timer?
+    private var openedAt = Date()
     private var lastMovingMs: Int64 = 0
     private var lastCheckpointSecond = 0
     private var wasSpeeding = false
@@ -62,6 +66,8 @@ final class DriveSession {
             self?.isLocationDenied = denied
             self?.notify()
         }
+        connection.pathUpdateHandler = { [weak self] path in self?.connectionChanged(online: path.status == .satisfied) }
+        connection.start(queue: .main)
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(opened), name: UIApplication.didBecomeActiveNotification, object: nil)
         center.addObserver(self, selector: #selector(closed), name: UIApplication.didEnterBackgroundNotification, object: nil)
@@ -72,7 +78,27 @@ final class DriveSession {
 
     // MARK: App state
 
+    /// What keeps the app from working fully right now, in a few words.
+    var notice: String? {
+        if isLocationDenied { return nil }
+        if fix == nil && Date().timeIntervalSince(openedAt) > 5 {
+            return "Finding GPS. This can take a few minutes under open sky."
+        }
+        return isOffline ? "Offline. Recording works, but search and new routes need internet." : nil
+    }
+
+    private func connectionChanged(online: Bool) {
+        let cameBack = online && isOffline
+        isOffline = !online
+        // A route that couldn't load, or is still missing the car, gets another try.
+        if cameBack && !isFindingRoute && destination != nil && (routes.isEmpty || follower?.isOffRoute == true) {
+            findRoute(isReroute: !routes.isEmpty)
+        }
+        notify()
+    }
+
     @objc private func opened() {
+        openedAt = Date()
         location.start()
         guard clock == nil else { return }
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
@@ -228,15 +254,37 @@ final class DriveSession {
         save(finished, message: auto ? "Parked: drive ended and saved" : "Drive saved")
     }
 
-    private func save(_ trip: Trip, message: String, retry: Bool = true) {
+    private func save(_ finished: Trip, message: String, retry: Bool = true) {
+        var trip = finished
+        trip.vehicleId = GarageStore.shared.activeCar?.id ?? ""
         TripStore.shared.save(trip) { saved in
             if saved {
-                self.say(message)
+                self.sayEarned(trip, message)
             } else if retry {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.save(trip, message: message, retry: false) }
             } else {
                 self.say("This drive couldn't be saved. Is the phone full?")
             }
+        }
+    }
+
+    /// Says that the drive was saved, with the XP it earned its car.
+    private func sayEarned(_ trip: Trip, _ message: String) {
+        guard !trip.vehicleId.isEmpty else {
+            say(message)
+            return
+        }
+        GarageStore.shared.reward(for: trip.id) { reward in
+            var text = message
+            if let reward = reward {
+                text += ". +\(reward.xp.total) XP"
+                if let rank = reward.newRank {
+                    text += ". New rank: \(rank.label)!"
+                } else if reward.leveledUp {
+                    text += ". Level \(reward.after.level)!"
+                }
+            }
+            self.say(text)
         }
     }
 
@@ -252,7 +300,8 @@ final class DriveSession {
     /// Saves the drive so far, so a crash loses at most a few seconds.
     private func checkpoint() {
         guard isDriving else { return }
-        let trip = recorder.trip(title: title + " (unfinished)", destination: destination?.name ?? "", nowMs: Clock.nowMs)
+        var trip = recorder.trip(title: title + " (unfinished)", destination: destination?.name ?? "", nowMs: Clock.nowMs)
+        trip.vehicleId = GarageStore.shared.activeCar?.id ?? ""
         guard !DriveRules.tooShortToSave(seconds: trip.durationSeconds, meters: trip.distanceMeters) else { return }
         TripStore.shared.save(trip)
     }
@@ -321,7 +370,9 @@ final class DriveSession {
                 if self.isDriving { self.startFollowing() }
                 if answer.tollsUnavoidable && !isReroute { self.say("No way there without a toll road") }
             } else if !isReroute {
-                self.routeError = "Couldn't find a route. Check the connection and try again."
+                self.routeError = self.isOffline
+                    ? "Offline. The route loads when there's internet."
+                    : "Couldn't find a route. Check the connection and try again."
             }
             self.notify()
         }

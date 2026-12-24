@@ -90,6 +90,8 @@ public struct Trip: Codable, Equatable {
     public var lineStyle = "NEON_SOLID"
     public var lineColorKey = "AMBER"
     public var trafficSummary = ""
+    /// The Garage car it was driven in, or empty.
+    public var vehicleId = ""
     public var speedSamples: [SpeedSample] = []
     public var routePoints: [RoutePoint] = []
     public var createdAtMs: Int64
@@ -132,6 +134,7 @@ public struct Trip: Codable, Equatable {
         lineStyle = c.text(.lineStyle, or: "NEON_SOLID")
         lineColorKey = c.text(.lineColorKey, or: "AMBER")
         trafficSummary = Trip.plainText(c.text(.trafficSummary), max: 200)
+        vehicleId = Trip.plainText(c.text(.vehicleId), max: 64)
         speedSamples = (try? c.decodeIfPresent([SpeedSample].self, forKey: .speedSamples)) ?? []
         routePoints = (try? c.decodeIfPresent([RoutePoint].self, forKey: .routePoints)) ?? []
         createdAtMs = Int64(c.number(.createdAtMs))

@@ -6,6 +6,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
     private let tabs = UITabBarController()
     private let trips = TripsViewController(style: .insetGrouped)
+    private let garage = GarageViewController(style: .insetGrouped)
     private let stages = StagesViewController(style: .insetGrouped)
 
     func application(
@@ -18,6 +19,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         tabs.viewControllers = [
             drive,
             tab(trips, "Trips", "list.bullet"),
+            tab(garage, "Garage", "car.fill"),
             tab(stages, "Stages", "flag.fill"),
             tab(SettingsViewController(style: .insetGrouped), "Settings", "gear")
         ]
@@ -33,7 +35,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         window.makeKeyAndVisible()
         self.window = window
         #if DEBUG
-        TestDrive.run(tabs, trips: trips, stages: stages)
+        TestDrive.run(tabs, trips: trips, garage: garage, stages: stages)
         #endif
         return true
     }
@@ -54,7 +56,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         if url.path.contains("/Inbox/") { try? FileManager.default.removeItem(at: url) }
         tabs.presentedViewController?.dismiss(animated: false)
         if url.pathExtension.lowercased() == "gpx" {
-            tabs.selectedIndex = 2
+            tabs.selectedIndex = 3
             stages.loadViewIfNeeded()
             stages.importGpx(data, name: url.deletingPathExtension().lastPathComponent)
         } else {

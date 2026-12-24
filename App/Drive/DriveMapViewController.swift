@@ -55,6 +55,7 @@ final class DriveMapViewController: UIViewController {
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(refresh), name: DriveSession.changed, object: nil)
         center.addObserver(self, selector: #selector(refresh), name: Preferences.changed, object: nil)
+        center.addObserver(self, selector: #selector(refresh), name: GarageStore.changed, object: nil)
         center.addObserver(self, selector: #selector(showMessage), name: DriveSession.message, object: nil)
         center.addObserver(self, selector: #selector(resume), name: UIApplication.didBecomeActiveNotification, object: nil)
         center.addObserver(self, selector: #selector(pause), name: UIApplication.didEnterBackgroundNotification, object: nil)
@@ -201,6 +202,7 @@ final class DriveMapViewController: UIViewController {
     @objc private func refresh() {
         updateStyle()
         if following { tilt(Preferences.tiltedMap) }
+        marker.show(GarageStore.shared.showsCarOnMap ? GarageStore.shared.activeCar : nil)
         card.refresh()
         settingsButton.isHidden = !session.isLocationDenied
         if let guidance = session.guidance {
@@ -394,8 +396,7 @@ final class DriveMapViewController: UIViewController {
     private func placeMarker() {
         guard hasCentered else { return }
         marker.center = mapView.convert(coordinate, toPointTo: view)
-        let turn = (smoother.bearing - mapView.direction) * .pi / 180
-        marker.transform = CGAffineTransform(rotationAngle: CGFloat(turn))
+        marker.turn(to: smoother.bearing - mapView.direction)
     }
 
     private func recenter() {
