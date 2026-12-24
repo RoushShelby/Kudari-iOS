@@ -59,7 +59,7 @@
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
 	<key>NSCameraUsageDescription</key>
-	<string>Kudari reads the code on a friend's phone to swap car cards. Nothing the camera sees is saved.</string>
+	<string>Kudari reads the code on a friend's phone to swap car cards, and takes a photo of your car for your Garage when you ask it to.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Kudari shows your position and speed, and records your drives, also with the screen off.</string>
 	<key>NSMicrophoneUsageDescription</key>

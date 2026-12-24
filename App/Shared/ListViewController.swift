@@ -212,7 +212,8 @@ final class RouteTile: UIView {
     private let line = CAShapeLayer()
     private let ends = [CAShapeLayer(), CAShapeLayer()]
     private let icon = UIImageView(image: UIImage(systemName: "car.fill"))
-    private var shape: [Stage.Spot] = []
+    private var parts: [[Stage.Spot]] = []
+    private var showsEnds = true
 
     init(side: CGFloat = 60) {
         super.init(frame: .zero)
@@ -239,10 +240,16 @@ final class RouteTile: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    func show(_ new: [Stage.Spot]) {
-        guard new != shape || new.isEmpty else { return }
-        shape = new
-        icon.isHidden = new.count > 1
+    /// A drive, with a dot where it starts and one where it ends.
+    func show(_ shape: [Stage.Spot]) { show([shape], Theme.accent, ends: true) }
+
+    /// The parts of a road.
+    func show(_ new: [[Stage.Spot]], _ color: UIColor, ends: Bool = false) {
+        parts = new.filter { $0.count > 1 }
+        showsEnds = ends
+        // The layer keeps one color, so a color that changes with the look is picked now.
+        line.strokeColor = color.resolvedColor(with: traitCollection).cgColor
+        icon.isHidden = !parts.isEmpty
         setNeedsLayout()
     }
 
@@ -254,20 +261,25 @@ final class RouteTile: UIView {
         let path = UIBezierPath()
         ends.forEach { $0.path = nil }
         line.path = nil
-        guard shape.count > 1, let first = shape.first else { return }
+        guard let first = parts.first?.first, let last = parts.last?.last else { return }
         // Degrees east are shorter than degrees north away from the equator.
         let shrink = cos(first.lat * .pi / 180)
-        let points = shape.map { CGPoint(x: $0.lng * shrink, y: -$0.lat) }
+        func flat(_ spot: Stage.Spot) -> CGPoint { CGPoint(x: spot.lng * shrink, y: -spot.lat) }
+        let points = parts.joined().map(flat)
         let xs = points.map { $0.x }, ys = points.map { $0.y }
         guard let left = xs.min(), let right = xs.max(), let top = ys.min(), let bottom = ys.max() else { return }
         let room = bounds.insetBy(dx: 11, dy: 11), scale = room.width / max(right - left, bottom - top, 1e-6)
-        let placed = points.map {
-            CGPoint(x: room.midX + ($0.x - (left + right) / 2) * scale, y: room.midY + ($0.y - (top + bottom) / 2) * scale)
+        func place(_ spot: Stage.Spot) -> CGPoint {
+            let at = flat(spot)
+            return CGPoint(x: room.midX + (at.x - (left + right) / 2) * scale, y: room.midY + (at.y - (top + bottom) / 2) * scale)
         }
-        path.move(to: placed[0])
-        placed.dropFirst().forEach { path.addLine(to: $0) }
+        for part in parts {
+            path.move(to: place(part[0]))
+            part.dropFirst().forEach { path.addLine(to: place($0)) }
+        }
         line.path = path.cgPath
-        for (end, point) in zip(ends, [placed[0], placed[placed.count - 1]]) {
+        guard showsEnds else { return }
+        for (end, point) in zip(ends, [place(first), place(last)]) {
             end.path = UIBezierPath(arcCenter: point, radius: 3.5, startAngle: 0, endAngle: 2 * .pi, clockwise: true).cgPath
         }
     }
