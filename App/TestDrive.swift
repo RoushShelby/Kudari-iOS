@@ -1,5 +1,6 @@
 #if DEBUG
 import KudariCore
+import MapLibre
 import UIKit
 
 /// Opens a screen for the screenshots that GitHub takes of every build. Not in the install file.
@@ -56,6 +57,18 @@ enum TestDrive {
                 guard let road = RoadBookStore.shared.book.roads.first else { return }
                 garage.navigationController?.pushViewController(RoadViewController(road), animated: false)
             }
+        case "offline":
+            tabs.selectedIndex = 4
+            let area = MLNCoordinateBounds(
+                sw: CLLocationCoordinate2D(latitude: 30.25, longitude: -97.77),
+                ne: CLLocationCoordinate2D(latitude: 30.30, longitude: -97.72)
+            )
+            let open = { (tabs.selectedViewController as? UINavigationController)?.pushViewController($0, animated: false) }
+            later(1) { open(OfflineMapsViewController()) }
+            later(2) { OfflineMaps.shared.save("Downtown Austin", area) { NSLog("Kudari saves a map area: %d", $0 ? 1 : 0) } }
+        case "pick-area":
+            tabs.selectedIndex = 4
+            later(3) { (tabs.selectedViewController as? UINavigationController)?.pushViewController(PickAreaViewController(), animated: false) }
         case "add-car":
             tabs.selectedIndex = 2
             later(2) { garage.present(UINavigationController(rootViewController: AddCarViewController()), animated: false) }

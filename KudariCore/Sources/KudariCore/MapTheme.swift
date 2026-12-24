@@ -16,9 +16,10 @@ public enum MapLook: String, CaseIterable {
         }
     }
 
-    /// The map style. Only Modern has 3D buildings, as on Android.
-    public func styleJSON(dark: Bool, buildings3D: Bool = false) -> String {
-        theme(dark: dark)?.styleJSON(buildings3D: buildings3D && self == .modern) ?? MapLook.satelliteJSON
+    /// The map style. Only Modern has 3D buildings, as on Android. `tiles` is the tile address of a
+    /// saved area, nil for the newest map from the internet.
+    public func styleJSON(dark: Bool, buildings3D: Bool = false, tiles: String? = nil) -> String {
+        theme(dark: dark)?.styleJSON(buildings3D: buildings3D && self == .modern, tiles: tiles) ?? MapLook.satelliteJSON
     }
 
     /// The colors, touched up with Kudari's orange as much as the Android app does for each look.
@@ -181,7 +182,6 @@ public struct MapTheme: Equatable {
         labelHalo: "#120E0A"
     )
 
-    /// The full MapLibre style document for this theme.
     /// Blends the colors with the app's own. At full strength the ground, buildings and all roads
     /// change; below it only the highway accents do.
     func tinted(accent: String, surface: String, strength: Double) -> MapTheme {
@@ -214,7 +214,8 @@ public struct MapTheme: Equatable {
         return "#" + String(repeating: "0", count: 6 - hex.count) + hex
     }
 
-    public func styleJSON(buildings3D: Bool = false) -> String {
+    /// The full MapLibre style document for this theme.
+    public func styleJSON(buildings3D: Bool = false, tiles: String? = nil) -> String {
         // Raised blocks read a touch lighter than flat ones, so walls and roofs separate.
         let raised = MapTheme.mix(buildingFill, buildingRim, 0.55)
         let buildings = buildings3D ? """
@@ -237,10 +238,8 @@ public struct MapTheme: Equatable {
         {
           "version": 8,
           "name": "Kudari",
-          "glyphs": "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
-          "sources": {
-            "openmaptiles": { "type": "vector", "url": "https://tiles.openfreemap.org/planet" }
-          },
+          "glyphs": "\(OfflineArea.glyphs)",
+          "sources": { "openmaptiles": \(OfflineArea.source(tiles)) },
           "layers": [
             { "id": "background", "type": "background", "paint": { "background-color": "\(ground)" } },
             { "id": "park", "type": "fill", "source": "openmaptiles", "source-layer": "park",

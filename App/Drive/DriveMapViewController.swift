@@ -39,6 +39,8 @@ final class DriveMapViewController: UIViewController {
     private var framesSinceMs = 0.0
     private var trailDrawnMs = 0.0
     private var shownStyle = ""
+    /// The saved map being shown, nil for the one from the internet.
+    private var savedTiles: String?
     private var shownRoutes: [Route] = []
     private var shownRoute = -1
     private var pins: [MLNPointAnnotation] = []
@@ -56,6 +58,7 @@ final class DriveMapViewController: UIViewController {
         center.addObserver(self, selector: #selector(refresh), name: DriveSession.changed, object: nil)
         center.addObserver(self, selector: #selector(refresh), name: Preferences.changed, object: nil)
         center.addObserver(self, selector: #selector(refresh), name: GarageStore.changed, object: nil)
+        center.addObserver(self, selector: #selector(refresh), name: OfflineMaps.changed, object: nil)
         center.addObserver(self, selector: #selector(showMessage), name: DriveSession.message, object: nil)
         center.addObserver(self, selector: #selector(resume), name: UIApplication.didBecomeActiveNotification, object: nil)
         center.addObserver(self, selector: #selector(pause), name: UIApplication.didEnterBackgroundNotification, object: nil)
@@ -195,14 +198,17 @@ final class DriveMapViewController: UIViewController {
     }
 
     private var styleJSON: String {
-        Preferences.mapLook.styleJSON(dark: traitCollection.userInterfaceStyle == .dark, buildings3D: Preferences.tiltedMap)
+        Preferences.mapLook.styleJSON(dark: traitCollection.userInterfaceStyle == .dark, buildings3D: Preferences.tiltedMap, tiles: savedTiles)
     }
 
     private var styleKey: String {
-        "\(Preferences.mapLook.rawValue) \(traitCollection.userInterfaceStyle.rawValue) \(Preferences.tiltedMap)"
+        "\(Preferences.mapLook.rawValue) \(traitCollection.userInterfaceStyle.rawValue) \(Preferences.tiltedMap) \(savedTiles ?? "")"
     }
 
     private func updateStyle() {
+        let saved = OfflineMaps.shared.tiles(at: session.fix?.coordinate)
+        // A short moment of internet during a drive doesn't switch maps back and forth.
+        savedTiles = session.isOffline || (session.isDriving && saved == savedTiles) ? saved : nil
         let wanted = styleKey
         guard mapView != nil, wanted != shownStyle else { return }
         shownStyle = wanted
@@ -471,7 +477,7 @@ extension DriveMapViewController: MLNMapViewDelegate {
 
     func mapViewDidFailLoadingMap(_ mapView: MLNMapView, withError error: Error) {
         NSLog("Kudari map: %@", error.localizedDescription)
-        toast.show("The map didn't load. Check the connection.")
+        toast.show(session.isOffline ? "No saved map here. Drives are still recorded." : "The map didn't load. Check the connection.")
     }
 
     private func stopFollowing(ifGesture reason: MLNCameraChangeReason) {

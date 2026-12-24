@@ -4,6 +4,8 @@ An iPhone version of [Kudari](https://github.com/RoushShelby/Kudari), the touge-
 
 It records drives, also with the screen off, and shows them with stats, a speed graph and a replay. It finds places and gives spoken directions, warns over the speed limit, draws pace notes in the Rally look and times rally stages. Drives and stages stay on the phone, and a backup from the Android app can be brought in under Trips.
 
+Every drive earns XP for the car in your Garage, and most for roads you haven't driven before. The Road Book collects the roads themselves: how twisty each one is and how much of it you've done. Map areas can be saved on Wi-Fi for driving without internet, under Settings.
+
 It has only run in the simulator so far. Live traffic, and starting a drive while the app is closed, are only in the Android app.
 
 ## Install
