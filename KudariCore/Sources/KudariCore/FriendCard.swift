@@ -195,6 +195,7 @@ public enum FriendCardCode {
     static let pieceBytes = 300
     private static let maxPieces = 64
     private static let maxPieceBytes = 4_000
+    private static let maxCarBytes = 60_000
     private static let maxPictureBytes = 90_000
 
     private enum Kind { static let card: UInt8 = 1, piece: UInt8 = 2, link: UInt8 = 3 }
@@ -326,7 +327,7 @@ public enum FriendCardCode {
             case Tag.picture, Tag.scene:
                 guard let sum = value.number(), let size = value.number() else { return nil }
                 // The card still works without a picture this version can't take.
-                guard sum <= UInt64(UInt32.max), (1...UInt64(maxPictureBytes)).contains(size) else { continue }
+                guard sum <= UInt64(UInt32.max), (1...UInt64(tag == Tag.picture ? maxCarBytes : maxPictureBytes)).contains(size) else { continue }
                 let picture = CardPicture(checksum: UInt32(sum), bytes: Int(size))
                 if tag == Tag.picture { card.picture = picture } else { card.scene = picture }
             case Tag.accent:
