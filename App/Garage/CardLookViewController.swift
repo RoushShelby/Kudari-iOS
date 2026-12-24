@@ -6,6 +6,8 @@ final class CardLookViewController: ListViewController {
     private enum Section: Int, CaseIterable { case name, stats, color, finish }
 
     private let preview = FriendCardView()
+    private let back = CardBackView()
+    private let flipper = UIView()
     private let header = UIView()
     private var style = Preferences.cardStyle
     private var level: Int { GarageStore.shared.activeCar.map { GarageStore.shared.progress(of: $0).level } ?? 1 }
@@ -14,8 +16,18 @@ final class CardLookViewController: ListViewController {
         super.viewDidLoad()
         title = "My card"
         navigationItem.largeTitleDisplayMode = .never
-        header.addSubview(preview)
-        preview.pin(to: header, insets: UIEdgeInsets(top: 16, left: 20, bottom: 8, right: 20))
+        flipper.addSubview(preview)
+        flipper.addSubview(back)
+        preview.pin(to: flipper)
+        back.pin(to: flipper)
+        back.isHidden = true
+        flipper.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(flip)))
+        let hint = UILabel.make(Theme.bodyFont(size: 13), .secondaryLabel, lines: 0)
+        hint.text = "Tap the card to turn it over."
+        hint.textAlignment = .center
+        let stack = UIStackView(.vertical, spacing: 10, [flipper, hint])
+        header.addSubview(stack)
+        stack.pin(to: header, insets: UIEdgeInsets(top: 16, left: 20, bottom: 8, right: 20))
         tableView.tableHeaderView = header
         // Rows can be dragged into the order the card shows them in.
         tableView.isEditing = true
@@ -38,7 +50,31 @@ final class CardLookViewController: ListViewController {
         guard let car = GarageStore.shared.activeCar else { return }
         let card = FriendCard(car, GarageStore.shared.progress(of: car), driver: Preferences.driverName, style: style, photo: nil)
         preview.show(card, photo: car.preset == nil ? GarageStore.shared.picture(of: car) : nil)
+        back.accent = UIColor(rgb: card.accentRgb ?? card.rarity.rgb)
+        back.lines = backLines(car)
         view.setNeedsLayout()
+    }
+
+    /// Who drives the car, how far it has come and since when.
+    private func backLines(_ car: GarageCar) -> [String] {
+        let miles = GarageStore.shared.progress(of: car).miles
+        let first = TripStore.shared.summaries.filter { $0.vehicleId == car.id }.map { $0.createdAtMs }.min() ?? car.createdAtMs
+        let month = DateFormatter()
+        month.setLocalizedDateFormatFromTemplate("MMMyyyy")
+        let since = month.string(from: Date(timeIntervalSince1970: Double(min(first, car.createdAtMs)) / 1000))
+        let distance = UnitFormatter.distance(miles * 1609.344, metric: Preferences.metric)
+        return [Preferences.driverName, "\(distance) \u{00B7} driving since \(since)"].filter { !$0.isEmpty }
+    }
+
+    @objc func flip() {
+        let showsBack = back.isHidden
+        let turn: UIView.AnimationOptions = UIAccessibility.isReduceMotionEnabled
+            ? .transitionCrossDissolve : showsBack ? .transitionFlipFromRight : .transitionFlipFromLeft
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        UIView.transition(with: flipper, duration: 0.5, options: [turn, .curveEaseInOut], animations: {
+            self.back.isHidden = !showsBack
+            self.preview.isHidden = showsBack
+        })
     }
 
     private func change(_ edit: (inout CardStyle) -> Void) {

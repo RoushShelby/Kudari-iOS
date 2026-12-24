@@ -48,7 +48,7 @@ enum TestDrive {
                 GarageStore.shared.add(car)
                 later(2) { TripStore.shared.adopt(car.id) }
             }
-        case "swap", "binder", "card", "my-card", "customize":
+        case "swap", "binder", "card", "my-card", "card-back", "customize":
             tabs.selectedIndex = 2
             func friend(_ name: String, _ preset: String, _ driver: String, miles: Double) -> String {
                 let drive = GarageDrive(id: name, vehicleId: "x", finishedAtMs: 0, distanceMeters: miles * 1609.344, trace: RoadTrace())
@@ -66,6 +66,10 @@ enum TestDrive {
                 case "swap": garage.navigationController?.pushViewController(SwapViewController(), animated: false)
                 case "binder": garage.navigationController?.pushViewController(BinderViewController(), animated: false)
                 case "my-card": garage.navigationController?.pushViewController(CardLookViewController(), animated: false)
+                case "card-back":
+                    let card = CardLookViewController()
+                    garage.navigationController?.pushViewController(card, animated: false)
+                    later(1) { card.flip() }
                 case "customize": garage.present(UINavigationController(rootViewController: CustomizeGarageViewController()), animated: false)
                 default:
                     guard let entry = FriendBinder.shared.cards.first, let card = entry.card else { return }
