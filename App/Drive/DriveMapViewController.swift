@@ -102,13 +102,11 @@ final class DriveMapViewController: UIViewController {
     }
 
     private func makeSearchButton() -> UIButton {
-        let button = ActionButton("Where to?", icon: "magnifyingglass", color: Theme.card, textColor: .label) { [weak self] in
+        let button = ActionButton("Where to?", icon: "magnifyingglass", color: .clear, textColor: .label) { [weak self] in
             self?.openSearch()
         }
         button.contentHorizontalAlignment = .leading
-        button.layer.shadowOpacity = 0.15
-        button.layer.shadowRadius = 8
-        button.layer.shadowOffset = CGSize(width: 0, height: 2)
+        button.makeGlass()
         return button
     }
 
@@ -227,9 +225,9 @@ final class DriveMapViewController: UIViewController {
         if let guidance = session.guidance {
             guidanceView.show(guidance, rally: session.stage != nil || Preferences.voiceStyle == .paceNotes)
         }
-        guidanceView.isHidden = session.guidance == nil
+        Motion.show(guidanceView, session.guidance != nil)
         if searchButton.isHidden != (session.guidance != nil) {
-            searchButton.isHidden = session.guidance != nil
+            Motion.show(searchButton, session.guidance == nil)
             view.setNeedsLayout()
         }
         let mode = Preferences.voiceMode
@@ -464,7 +462,7 @@ final class DriveMapViewController: UIViewController {
 
     private func recenter() {
         following = true
-        recenterButton.isHidden = true
+        Motion.show(recenterButton, false)
         guard hasCentered else { return }
         if mapView.zoomLevel < 13 { mapView.zoomLevel = Self.drivingZoom }
         tilt(Preferences.tiltedMap)
@@ -531,7 +529,7 @@ extension DriveMapViewController: MLNMapViewDelegate {
     private func stopFollowing(ifGesture reason: MLNCameraChangeReason) {
         guard !reason.isDisjoint(with: Self.gestures) else { return }
         following = false
-        recenterButton.isHidden = !hasCentered
+        Motion.show(recenterButton, hasCentered)
     }
 }
 

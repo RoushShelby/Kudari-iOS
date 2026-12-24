@@ -14,7 +14,7 @@ final class SetupViewController: UIViewController {
     private let onDone: () -> Void
     private var step = 0
     private let heading = UILabel.make(Theme.speedFont(size: 38), .label, lines: 0)
-    private let intro = UILabel.make(Theme.bodyFont(size: 16), .secondaryLabel, lines: 0)
+    private let intro = UILabel.make(Theme.bodyFont(size: 17), .secondaryLabel, lines: 0)
     private let content = UIStackView(.vertical, spacing: 12, [])
     private let scroll = UIScrollView()
     private let progress = UIPageControl()
@@ -119,7 +119,7 @@ final class SetupViewController: UIViewController {
                 "To draw the map, search, find speed limits and plan routes, the places you look at or drive through and your search words go to free map services: OpenFreeMap, OSRM, Photon, public Overpass and Valhalla servers with OpenStreetMap data, and Esri for satellite pictures.",
                 "There are no ads and no tracking."
             ] {
-                let label = UILabel.make(Theme.bodyFont(size: 16), .label, lines: 0)
+                let label = UILabel.make(Theme.bodyFont(size: 17), .label, lines: 0)
                 label.text = text
                 content.addArrangedSubview(boxed(label))
             }
@@ -129,7 +129,7 @@ final class SetupViewController: UIViewController {
     private func boxed(_ inside: UIView) -> UIView {
         let box = UIView()
         box.backgroundColor = Theme.card
-        box.layer.cornerRadius = 14
+        box.layer.cornerRadius = Theme.corner
         box.addSubview(inside)
         inside.pin(to: box, insets: UIEdgeInsets(top: 14, left: 16, bottom: 14, right: 16))
         return box
@@ -151,7 +151,7 @@ final class SetupViewController: UIViewController {
             self.onTap = onTap
             super.init(frame: .zero)
             backgroundColor = Theme.card
-            layer.cornerRadius = 14
+            layer.cornerRadius = Theme.corner
             layer.borderWidth = isPicked ? 2 : 0
             layer.borderColor = Theme.accent.cgColor
             let name = UILabel.make(Theme.bodyFont(size: 18))

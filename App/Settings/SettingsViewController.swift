@@ -1,7 +1,7 @@
 import KudariCore
 import UIKit
 
-final class SettingsViewController: UITableViewController {
+final class SettingsViewController: ListViewController {
     private enum Row {
         case choice(String, value: String, options: [String], pick: (Int) -> Void)
         case toggle(String, isOn: Bool, change: (Bool) -> Void)
@@ -43,7 +43,8 @@ final class SettingsViewController: UITableViewController {
                 },
                 choice("Speed", [SpeedUnit.mph, .kmh], Preferences.unit, { $0.label }, { Preferences.unit = $0 })
             ]),
-            Section(title: "Look", rows: [
+            Section(title: "Look", footer: "Glass panels let the map show through. Turn it off for solid ones, which are also lighter on the phone.", rows: [
+                .toggle("Glass panels and buttons", isOn: Preferences.glass) { Preferences.glass = $0 },
                 choice("Light or dark", Appearance.allCases, Preferences.appearance, { $0.label }, { Preferences.appearance = $0 }),
                 choice("Line behind the car", TrailStyle.allCases, Preferences.trailStyle, { $0.label }, { Preferences.trailStyle = $0 })
             ] + (Preferences.trailStyle == .speed ? [] : [
@@ -84,8 +85,7 @@ final class SettingsViewController: UITableViewController {
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? { sections[section].footer }
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        let cell = UITableViewCell(style: .value1, reuseIdentifier: nil)
-        cell.textLabel?.font = Theme.bodyFont(size: 16)
+        let cell = RowCell(style: .value1, reuseIdentifier: nil)
         switch sections[indexPath.section].rows[indexPath.row] {
         case .choice(let title, let value, _, _):
             cell.textLabel?.text = title
@@ -110,15 +110,8 @@ final class SettingsViewController: UITableViewController {
         tableView.deselectRow(at: indexPath, animated: true)
         switch sections[indexPath.section].rows[indexPath.row] {
         case .choice(let title, let value, let options, let pick):
-            let menu = UIAlertController(title: title, message: nil, preferredStyle: .actionSheet)
-            for (i, option) in options.enumerated() {
-                menu.addAction(UIAlertAction(title: option == value ? "✓ \(option)" : option, style: .default) { _ in pick(i) })
-            }
-            menu.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-            let cell = tableView.cellForRow(at: indexPath)
-            menu.popoverPresentationController?.sourceView = cell
-            menu.popoverPresentationController?.sourceRect = cell?.bounds ?? .zero
-            present(menu, animated: true)
+            let list = ChoiceViewController(title, options, picked: options.firstIndex(of: value), pick: pick)
+            navigationController?.pushViewController(list, animated: true)
         case .action(_, let run):
             run()
         case .toggle, .text:

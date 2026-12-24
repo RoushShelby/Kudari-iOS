@@ -3,7 +3,7 @@ import UIKit
 
 /// The limit sign, drawn like a US speed limit sign. An estimate says so and is paler.
 final class LimitSignView: UIView {
-    private let caption = UILabel.make(Theme.bodyFont(size: 9), .black)
+    private let caption = UILabel.make(Theme.cardFont(size: 9), .black)
     private let number = UILabel.make(Theme.speedFont(size: 28), .black)
 
     init() {
@@ -43,7 +43,7 @@ final class LimitSignView: UIView {
 /// dashboard. The rings are half a g and one g.
 final class GMeterView: UIView {
     private var reading = CGPoint.zero
-    private let label = UILabel.make(Theme.bodyFont(size: 11), .secondaryLabel)
+    private let label = UILabel.make(Theme.cardFont(size: 11), .secondaryLabel)
 
     init() {
         super.init(frame: .zero)
@@ -112,7 +112,7 @@ final class PaceSignView: UIView {
         guard let note = note else { return }
         let ink = UIColor(rgb: note.grade.color)
         UIColor(rgb: 0x18181B).setFill()
-        UIBezierPath(roundedRect: bounds, cornerRadius: 12).fill()
+        UIBezierPath(roundedRect: bounds, cornerRadius: 18).fill()
         ink.setStroke()
         ink.setFill()
 
@@ -159,7 +159,7 @@ final class PaceSignView: UIView {
 final class GuidanceView: UIView {
     private let sign = PaceSignView(side: 66)
     private let distance = UILabel.make(Theme.speedFont(size: 30))
-    private let instruction = UILabel.make(Theme.bodyFont(size: 17), .label, lines: 2)
+    private let instruction = UILabel.make(Theme.bodyFont(size: 17, .semibold), .label, lines: 2)
     private let then = UILabel.make(Theme.bodyFont(size: 13), .secondaryLabel)
 
     init() {
@@ -203,7 +203,8 @@ final class ToastView: UIView {
     init() {
         super.init(frame: .zero)
         backgroundColor = UIColor(rgb: 0x18181B)
-        layer.cornerRadius = 14
+        layer.cornerRadius = 20
+        layer.cornerCurve = .continuous
         label.textAlignment = .center
         addSubview(label)
         label.pin(to: self, insets: UIEdgeInsets(top: 10, left: 16, bottom: 10, right: 16))
@@ -218,7 +219,11 @@ final class ToastView: UIView {
         label.text = text
         UIAccessibility.post(notification: .announcement, argument: text)
         hide?.cancel()
-        UIView.animate(withDuration: 0.2) { self.alpha = 1 }
+        if alpha == 0, !UIAccessibility.isReduceMotionEnabled { transform = CGAffineTransform(scaleX: 0.85, y: 0.85) }
+        Motion.spring {
+            self.alpha = 1
+            self.transform = .identity
+        }
         let work = DispatchWorkItem { [weak self] in UIView.animate(withDuration: 0.3) { self?.alpha = 0 } }
         hide = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 4, execute: work)

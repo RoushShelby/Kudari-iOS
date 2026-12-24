@@ -2,7 +2,7 @@ import KudariCore
 import UIKit
 
 /// Pick a place to drive to: home, favorites and recent places, or a search.
-final class SearchViewController: UITableViewController, UISearchBarDelegate {
+final class SearchViewController: ListViewController, UISearchBarDelegate {
     private struct Section {
         let title: String?
         let places: [Place]
@@ -20,7 +20,7 @@ final class SearchViewController: UITableViewController, UISearchBarDelegate {
     init(near: Stage.Spot?, onPick: @escaping (Place) -> Void) {
         self.near = near
         self.onPick = onPick
-        super.init(style: .insetGrouped)
+        super.init()
     }
 
     @available(*, unavailable)
@@ -112,17 +112,14 @@ final class SearchViewController: UITableViewController, UISearchBarDelegate {
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let place = sections[indexPath.section].places[indexPath.row]
-        let cell = tableView.dequeueReusableCell(withIdentifier: "place") ?? UITableViewCell(style: .subtitle, reuseIdentifier: "place")
+        let cell = tableView.dequeueReusableCell(withIdentifier: "place") ?? RowCell(style: .subtitle, reuseIdentifier: "place")
         cell.textLabel?.text = place.name
-        cell.textLabel?.font = Theme.bodyFont(size: 16)
         var detail = place.address
         if let near = near {
             let away = TripInfo.distanceLeft(near.meters(to: place.lat, place.lng), metric: Preferences.metric)
             detail = detail.isEmpty ? away : "\(away), \(detail)"
         }
         cell.detailTextLabel?.text = detail
-        cell.detailTextLabel?.textColor = .secondaryLabel
-        cell.detailTextLabel?.numberOfLines = 2
         cell.accessoryType = PlaceStore.shared.isFavorite(place) ? .checkmark : .none
         cell.tintColor = Theme.accent
         return cell

@@ -27,7 +27,6 @@ final class SwapViewController: UIViewController, AVCaptureMetadataOutputObjects
     init(scanning: Bool = false) {
         super.init(nibName: nil, bundle: nil)
         ways.selectedSegmentIndex = scanning ? 1 : 0
-        hidesBottomBarWhenPushed = true
     }
 
     @available(*, unavailable)

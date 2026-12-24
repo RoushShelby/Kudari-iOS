@@ -9,7 +9,7 @@ final class GarageSceneView: UIView {
     init() {
         super.init(frame: .zero)
         clipsToBounds = true
-        layer.cornerRadius = 18
+        layer.cornerRadius = Theme.corner
         backgroundColor = UIColor(rgb: 0x18181B)
         scene.contentMode = .scaleAspectFill
         scene.clipsToBounds = true

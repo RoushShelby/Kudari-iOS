@@ -57,6 +57,7 @@ final class RoadBookViewController: UIViewController, UITableViewDataSource, UIT
         picker.addTarget(self, action: #selector(reload), for: .valueChanged)
         table.dataSource = self
         table.delegate = self
+        ListStyle.prepare(table)
         let top = UIStackView(.vertical, spacing: 10, [picker, summary])
         top.isLayoutMarginsRelativeArrangement = true
         top.layoutMargins = UIEdgeInsets(top: 10, left: 16, bottom: 10, right: 16)
@@ -87,10 +88,8 @@ final class RoadBookViewController: UIViewController, UITableViewDataSource, UIT
         summary.text = text
         table.isHidden = order == .map
         mapBox.isHidden = order != .map
-        let note = UILabel.make(Theme.bodyFont(size: 15), .secondaryLabel, lines: 0)
-        note.textAlignment = .center
-        note.text = "No roads yet. Drive one and it shows up here, with how twisty it is and how much of it you've done."
-        table.backgroundView = roads.isEmpty ? note : nil
+        table.backgroundView = roads.isEmpty
+            ? EmptyView("book.fill", "No Roads Yet", "Drive one and it shows up here, with how twisty it is and how much of it you've done.") : nil
         table.reloadData()
         if order == .map { showMap() }
     }
@@ -120,15 +119,17 @@ final class RoadBookViewController: UIViewController, UITableViewDataSource, UIT
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let road = roads[indexPath.row]
-        let cell = tableView.dequeueReusableCell(withIdentifier: "road") ?? UITableViewCell(style: .subtitle, reuseIdentifier: "road")
+        let cell = tableView.dequeueReusableCell(withIdentifier: "road") ?? RowCell(style: .subtitle, reuseIdentifier: "road")
         cell.textLabel?.text = road.title
-        cell.textLabel?.font = Theme.bodyFont(size: 16)
         cell.detailTextLabel?.text = "\(road.tier.label), \(RoadText.driven(road))" + (road.share.map { ", \(RoadText.share($0).lowercased())" } ?? "")
-        cell.detailTextLabel?.textColor = .secondaryLabel
         cell.imageView?.image = UIImage(systemName: "circle.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 12))
         cell.imageView?.tintColor = road.tier.color
         cell.accessoryType = .disclosureIndicator
         return cell
+    }
+
+    func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        ListStyle.round(cell, in: tableView, at: indexPath)
     }
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
@@ -150,7 +151,7 @@ final class RoadViewController: UIViewController {
     private let note = UILabel.make(Theme.bodyFont(size: 14), .secondaryLabel, lines: 0)
     private let done = UIProgressView(progressViewStyle: .default)
     private let twist = UIProgressView(progressViewStyle: .default)
-    private let tier = UILabel.make(Theme.bodyFont(size: 16))
+    private let tier = UILabel.make(Theme.bodyFont(size: 17))
     private let facts = UILabel.make(Theme.bodyFont(size: 15), .label, lines: 0)
     private var isLooking = false
     private var hasFramed = false
@@ -159,7 +160,6 @@ final class RoadViewController: UIViewController {
         self.road = road
         super.init(nibName: nil, bundle: nil)
         title = road.title
-        hidesBottomBarWhenPushed = true
     }
 
     @available(*, unavailable)

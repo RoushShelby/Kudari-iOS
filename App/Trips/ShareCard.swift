@@ -76,7 +76,7 @@ struct ShareCard {
     private func draw() {
         drawBackground()
         write("KUDARI", Theme.speedFont(size: 60), accent, at: CGPoint(x: 72, y: 60))
-        if look.showsDate { write(TripText.date(trip), Theme.bodyFont(size: 34), quiet, at: CGPoint(x: 72, y: 136)) }
+        if look.showsDate { write(TripText.date(trip), Theme.cardFont(size: 34), quiet, at: CGPoint(x: 72, y: 136)) }
         if let car = car { drawCar(car, in: CGRect(x: 640, y: 40, width: 380, height: 200)) }
         let stats = TripText.stats(trip)
         switch look.layout {
@@ -90,14 +90,14 @@ struct ShareCard {
             }
         case .rally:
             // Like a stage time board: the time first, the rest as rows.
-            write("TIME", Theme.bodyFont(size: 36), quiet, at: CGPoint(x: 72, y: 250))
+            write("TIME", Theme.cardFont(size: 36), quiet, at: CGPoint(x: 72, y: 250))
             write(stats[1].value, Theme.speedFont(size: 230), ink, at: CGPoint(x: 66, y: 270))
             drawRoute(in: CGRect(x: 110, y: 590, width: 860, height: 270))
             for (i, stat) in [stats[0], stats[3], stats[2], stats[4]].enumerated() {
                 let y = 930 + CGFloat(i) * 92
                 ink.withAlphaComponent(0.25).setFill()
                 UIRectFill(CGRect(x: 72, y: y, width: 936, height: 2))
-                write(stat.name.uppercased(), Theme.bodyFont(size: 34), quiet, at: CGPoint(x: 72, y: y + 24))
+                write(stat.name.uppercased(), Theme.cardFont(size: 34), quiet, at: CGPoint(x: 72, y: y + 24))
                 let font = Theme.speedFont(size: 62)
                 write(stat.value, font, ink, at: CGPoint(x: 1008 - width(stat.value, font), y: y + 8))
             }
@@ -112,7 +112,7 @@ struct ShareCard {
     }
 
     private func block(_ stat: (name: String, value: String), at: CGPoint, valueSize: CGFloat) {
-        write(stat.name, Theme.bodyFont(size: 32), quiet, at: at)
+        write(stat.name, Theme.cardFont(size: 32), quiet, at: at)
         write(stat.value, Theme.speedFont(size: valueSize), ink, at: CGPoint(x: at.x, y: at.y + 34))
     }
 
@@ -220,7 +220,7 @@ final class ShareCardViewController: UIViewController {
         navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(cancel))
 
         preview.contentMode = .scaleAspectFit
-        preview.layer.cornerRadius = 12
+        preview.layer.cornerRadius = Theme.corner
         preview.clipsToBounds = true
         preview.isAccessibilityElement = true
         preview.accessibilityLabel = "The picture to share"
@@ -277,7 +277,7 @@ final class ShareCardViewController: UIViewController {
     }
 
     private func row(_ title: String, _ control: UISwitch) -> UIView {
-        let label = UILabel.make(Theme.bodyFont(size: 16))
+        let label = UILabel.make(Theme.bodyFont(size: 17))
         label.text = title
         control.accessibilityLabel = title
         return UIStackView(.horizontal, spacing: 8, alignment: .center, [label, control])

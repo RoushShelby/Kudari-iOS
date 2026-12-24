@@ -12,7 +12,7 @@ final class StageDetailViewController: UIViewController {
     private let lines = MapLines()
     private let best = MLNPointAnnotation()
     private let latest = MLNPointAnnotation()
-    private let times = UILabel.make(Theme.bodyFont(size: 16), .label, lines: 0)
+    private let times = UILabel.make(Theme.bodyFont(size: 17), .label, lines: 0)
     private let gap = UILabel.make(Theme.bodyFont(size: 14), .secondaryLabel, lines: 0)
     private let slider = UISlider()
     private lazy var play = ActionButton(nil, icon: "play.fill", color: .tertiarySystemFill, textColor: .label) { [weak self] in self?.togglePlay() }
@@ -24,7 +24,6 @@ final class StageDetailViewController: UIViewController {
         self.stage = stage
         super.init(nibName: nil, bundle: nil)
         title = stage.name
-        hidesBottomBarWhenPushed = true
     }
 
     @available(*, unavailable)
@@ -36,7 +35,7 @@ final class StageDetailViewController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = .systemGroupedBackground
         navigationItem.largeTitleDisplayMode = .never
-        navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .action, target: self, action: #selector(showMenu))
+        navigationItem.rightBarButtonItem = .round("ellipsis", "More", self, #selector(showMenu))
 
         let dark = traitCollection.userInterfaceStyle == .dark
         mapView = MLNMapView(frame: view.bounds, styleJSON: Preferences.mapLook.styleJSON(dark: dark))

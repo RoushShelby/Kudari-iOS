@@ -7,7 +7,7 @@ final class DriveCardView: UIView {
     private let session = DriveSession.shared
 
     // Route, before the drive starts
-    private let planTitle = UILabel.make(Theme.bodyFont(size: 17))
+    private let planTitle = UILabel.make(Theme.bodyFont(size: 20, .semibold))
     private let planDetail = UILabel.make(Theme.bodyFont(size: 14), .secondaryLabel, lines: 2)
     private let routePicker = UISegmentedControl()
     private lazy var planRow: UIStackView = {
@@ -31,18 +31,24 @@ final class DriveCardView: UIView {
     private let notice = UILabel.make(Theme.bodyFont(size: 13), .secondaryLabel, lines: 2)
 
     // Drive
-    private let driveInfo = UILabel.make(Theme.bodyFont(size: 15))
+    private let driveInfo = UILabel.make(Theme.bodyFont(size: 15, .semibold))
     private let routeInfo = UILabel.make(Theme.bodyFont(size: 15), .secondaryLabel)
     private let stageInfo = UILabel.make(Theme.speedFont(size: 30))
     private let testInfo = UILabel.make(Theme.bodyFont(size: 11), .tertiaryLabel)
     private lazy var infoRow = UIStackView(.horizontal, spacing: 8, [driveInfo, routeInfo])
 
-    private lazy var start = ActionButton("Start drive", icon: "play.fill") { [weak self] in self?.session.startDrive() }
+    private lazy var start = ActionButton("Start drive", icon: "play.fill") { [weak self] in
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        self?.session.startDrive()
+    }
     private lazy var pause = ActionButton("Pause", icon: "pause.fill", color: .tertiarySystemFill, textColor: .label) { [weak self] in
         guard let session = self?.session else { return }
         if session.recorder.state == .paused { session.resumeDrive() } else { session.pauseDrive() }
     }
-    private lazy var stop = ActionButton("End", icon: "stop.fill", color: Theme.danger) { [weak self] in self?.session.stopDrive() }
+    private lazy var stop = ActionButton("End", icon: "stop.fill", color: Theme.danger) { [weak self] in
+        UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+        self?.session.stopDrive()
+    }
 
     private var speedMph = 0.0
     var fps: Int?
@@ -65,7 +71,7 @@ final class DriveCardView: UIView {
         all.setCustomSpacing(0, after: gauges)
         all.setCustomSpacing(4, after: buttons)
 
-        let panel = PanelView(all, insets: UIEdgeInsets(top: 8, left: 16, bottom: 10, right: 16))
+        let panel = PanelView(all, insets: UIEdgeInsets(top: 10, left: 18, bottom: 14, right: 18))
         addSubview(panel)
         panel.pin(to: self)
 
@@ -188,7 +194,10 @@ final class DriveCardView: UIView {
     }
 
     @objc private func cancelPlan() { session.clearPlan() }
-    @objc private func pickRoute() { session.selectRoute(routePicker.selectedSegmentIndex) }
+    @objc private func pickRoute() {
+        UISelectionFeedbackGenerator().selectionChanged()
+        session.selectRoute(routePicker.selectedSegmentIndex)
+    }
 
     @objc private func switchUnit() {
         Preferences.unit = Preferences.unit.other

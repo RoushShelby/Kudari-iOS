@@ -5,7 +5,7 @@ import UIKit
 final class BinderViewController: UICollectionViewController, UICollectionViewDelegateFlowLayout {
     private var cards: [(entry: BinderCard, card: FriendCard)] = []
     private let order = UISegmentedControl(items: ["Newest", "Rarest"])
-    private let empty = UILabel.make(Theme.bodyFont(size: 16), .secondaryLabel, lines: 0)
+    private let empty = EmptyView("rectangle.stack.fill", "No Cards Yet", "Meet another Kudari driver? Swap cards from the Garage and theirs stays here, on your phone.")
 
     init() {
         let layout = UICollectionViewFlowLayout()
@@ -27,8 +27,6 @@ final class BinderViewController: UICollectionViewController, UICollectionViewDe
         navigationItem.rightBarButtonItem = UIBarButtonItem(customView: order)
         collectionView.backgroundColor = .systemGroupedBackground
         collectionView.register(Cell.self, forCellWithReuseIdentifier: "card")
-        empty.textAlignment = .center
-        empty.text = "Meet another Kudari driver?\nSwap cards from the Garage and theirs stays here, on your phone."
         NotificationCenter.default.addObserver(self, selector: #selector(reload), name: FriendBinder.changed, object: nil)
         reload()
     }
@@ -91,7 +89,7 @@ final class CardViewController: UIViewController {
         super.viewDidLoad()
         title = card.driver.isEmpty ? "Friend's card" : card.driver
         navigationItem.largeTitleDisplayMode = .never
-        navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .trash, target: self, action: #selector(remove))
+        navigationItem.rightBarButtonItem = .round("trash", "Remove this card", self, #selector(remove))
         view.backgroundColor = .systemGroupedBackground
         let picture = FriendCardView()
         picture.show(card)

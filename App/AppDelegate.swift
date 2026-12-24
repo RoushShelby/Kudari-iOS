@@ -4,10 +4,10 @@ import UIKit
 @UIApplicationMain
 final class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
-    private let tabs = UITabBarController()
-    private let trips = TripsViewController(style: .insetGrouped)
-    private let garage = GarageViewController(style: .insetGrouped)
-    private let stages = StagesViewController(style: .insetGrouped)
+    private let tabs = FloatingTabController()
+    private let trips = TripsViewController()
+    private let garage = GarageViewController()
+    private let stages = StagesViewController()
 
     func application(
         _ application: UIApplication,
@@ -25,14 +25,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             tab(trips, "Trips", "list.bullet"),
             tab(garage, "Garage", "car.fill"),
             tab(stages, "Stages", "flag.fill"),
-            tab(SettingsViewController(style: .insetGrouped), "Settings", "gear")
+            tab(SettingsViewController(), "Settings", "gear")
         ]
-        if #available(iOS 15, *) {
-            // Newer versions make the bar clear over the map, where its names can't be read.
-            let bar = UITabBarAppearance()
-            bar.configureWithDefaultBackground()
-            tabs.tabBar.scrollEdgeAppearance = bar
-        }
         let window = UIWindow(frame: UIScreen.main.bounds)
         window.tintColor = Theme.accent
         window.rootViewController = tabs
@@ -54,6 +48,11 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     private func tab(_ root: UIViewController, _ title: String, _ icon: String) -> UIViewController {
         let navigation = UINavigationController(rootViewController: root)
         navigation.navigationBar.prefersLargeTitles = true
+        // Blurred without a line under it, as bars look now.
+        let bar = UINavigationBarAppearance()
+        bar.configureWithDefaultBackground()
+        bar.shadowColor = .clear
+        navigation.navigationBar.standardAppearance = bar
         navigation.tabBarItem = UITabBarItem(title: title, image: UIImage(systemName: icon), selectedImage: nil)
         return navigation
     }

@@ -98,7 +98,7 @@ final class SpeedGraphView: UIView {
     }
 
     private func drawGrid() {
-        let style: [NSAttributedString.Key: Any] = [.font: Theme.bodyFont(size: 11), .foregroundColor: UIColor.secondaryLabel]
+        let style: [NSAttributedString.Key: Any] = [.font: Theme.cardFont(size: 11), .foregroundColor: UIColor.secondaryLabel]
         UIColor.separator.setStroke()
         for mph in stride(from: 0, through: topSpeed + 0.01, by: stepSpeed) {
             let line = UIBezierPath()

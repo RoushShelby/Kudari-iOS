@@ -2,13 +2,13 @@ import KudariCore
 import UIKit
 
 /// The cars, their levels and what they have earned.
-final class GarageViewController: UITableViewController {
+final class GarageViewController: ListViewController {
     private var sections: [GaragePart] = []
     private let store = GarageStore.shared
     private let header = UIView()
     private let scene = GarageSceneView()
     private let name = UILabel.make(Theme.speedFont(size: 34))
-    private let rank = UILabel.make(Theme.bodyFont(size: 16), Theme.accent)
+    private let rank = UILabel.make(Theme.bodyFont(size: 17, .semibold), Theme.accent)
 
     private var car: GarageCar? { store.activeCar }
     private var progress: GarageProgress { car.map(store.progress) ?? GarageProgress() }
@@ -16,13 +16,13 @@ final class GarageViewController: UITableViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "Garage"
-        navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .add, target: self, action: #selector(addCar))
-        navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Edit", style: .plain, target: self, action: #selector(customize))
+        navigationItem.rightBarButtonItem = .round("plus", "Add a car", self, #selector(addCar))
+        navigationItem.leftBarButtonItem = .round("slider.horizontal.3", "Choose what the Garage shows", self, #selector(customize))
         scene.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tappedScene)))
         let stack = UIStackView(.vertical, spacing: 4, [scene, name, rank])
         stack.setCustomSpacing(10, after: scene)
         header.addSubview(stack)
-        stack.pin(to: header, insets: UIEdgeInsets(top: 4, left: 16, bottom: 4, right: 16))
+        stack.pin(to: header, insets: UIEdgeInsets(top: 4, left: 16, bottom: 8, right: 16))
         tableView.tableHeaderView = header
 
         let center = NotificationCenter.default
@@ -150,9 +150,8 @@ final class GarageViewController: UITableViewController {
     }
 
     private func plain(_ title: String, _ value: String?) -> UITableViewCell {
-        let cell = UITableViewCell(style: .value1, reuseIdentifier: nil)
+        let cell = RowCell(style: .value1, reuseIdentifier: nil)
         cell.textLabel?.text = title
-        cell.textLabel?.font = Theme.bodyFont(size: 16)
         cell.detailTextLabel?.text = value
         cell.selectionStyle = .none
         return cell
@@ -190,21 +189,40 @@ final class GarageViewController: UITableViewController {
         let car = store.cars[indexPath.row]
         let remove = UIContextualAction(style: .destructive, title: "Remove") { [weak self] _, _, done in
             done(false)
-            self?.confirm("Remove \(car.name)?", "Its level and XP go with it. Its drives stay in Trips.", button: "Remove") {
-                GarageStore.shared.remove(car)
-            }
+            self?.askToRemove(car)
         }
         let rename = UIContextualAction(style: .normal, title: "Rename") { [weak self] _, _, done in
             done(true)
-            self?.askForText("Rename this car", value: car.name, button: "Rename") { text in
-                var car = car
-                car.name = Trip.plainText(text, max: 40)
-                GarageStore.shared.update(car)
-            }
+            self?.rename(car)
         }
         let swipe = UISwipeActionsConfiguration(actions: [remove, rename])
         swipe.performsFirstActionWithFullSwipe = false
         return swipe
+    }
+
+    override func tableView(
+        _ tableView: UITableView, contextMenuConfigurationForRowAt indexPath: IndexPath, point: CGPoint
+    ) -> UIContextMenuConfiguration? {
+        guard sections[indexPath.section] == .cars, indexPath.row < store.cars.count else { return nil }
+        let car = store.cars[indexPath.row]
+        return .menu([
+            UIAction("Rename", "pencil") { [weak self] in self?.rename(car) },
+            UIAction("Remove", "trash", destructive: true) { [weak self] in self?.askToRemove(car) }
+        ])
+    }
+
+    private func askToRemove(_ car: GarageCar) {
+        confirm("Remove \(car.name)?", "Its level and XP go with it. Its drives stay in Trips.", button: "Remove") {
+            GarageStore.shared.remove(car)
+        }
+    }
+
+    private func rename(_ car: GarageCar) {
+        askForText("Rename this car", value: car.name, button: "Rename") { text in
+            var car = car
+            car.name = Trip.plainText(text, max: 40)
+            GarageStore.shared.update(car)
+        }
     }
 
     // MARK: Actions

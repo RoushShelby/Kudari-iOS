@@ -74,6 +74,15 @@ show card 6 26-card
 show my-card 6 27-my-card
 show customize 6 28-customize
 show settings 4 10-settings
+show choice 4 29-choice
+xcrun simctl ui "$device" appearance dark
+show garage 5 30-garage-dark
+xcrun simctl ui "$device" appearance light
+xcrun simctl ui "$device" content_size accessibility-large
+show settings 4 31-large-text
+show plan 14 32-drive-large-text
+xcrun simctl ui "$device" content_size large
+show solid 12 33-glass-off
 show search 12 11-search
 show satellite 12 12-satellite
 drive 20

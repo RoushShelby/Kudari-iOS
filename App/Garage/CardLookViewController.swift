@@ -2,18 +2,13 @@ import KudariCore
 import UIKit
 
 /// How the driver's own card looks, and what it tells friends.
-final class CardLookViewController: UITableViewController {
+final class CardLookViewController: ListViewController {
     private enum Section: Int, CaseIterable { case name, stats, color, finish }
 
     private let preview = FriendCardView()
     private let header = UIView()
     private var style = Preferences.cardStyle
     private var level: Int { GarageStore.shared.activeCar.map { GarageStore.shared.progress(of: $0).level } ?? 1 }
-
-    init() { super.init(style: .insetGrouped) }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -81,8 +76,7 @@ final class CardLookViewController: UITableViewController {
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let row = indexPath.row
-        let cell = UITableViewCell(style: .value1, reuseIdentifier: nil)
-        cell.textLabel?.font = Theme.bodyFont(size: 16)
+        let cell = RowCell(style: .value1, reuseIdentifier: nil)
         cell.tintColor = Theme.accent
         func check(_ text: String, _ on: Bool) {
             cell.textLabel?.text = text
@@ -171,13 +165,8 @@ final class CardLookViewController: UITableViewController {
 }
 
 /// Which parts the Garage shows, and in which order.
-final class CustomizeGarageViewController: UITableViewController {
+final class CustomizeGarageViewController: ListViewController {
     private var parts = Preferences.garageOrder
-
-    init() { super.init(style: .insetGrouped) }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -198,9 +187,8 @@ final class CustomizeGarageViewController: UITableViewController {
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let part = parts[indexPath.row]
         let isShown = !Preferences.hiddenGarageParts.contains(part)
-        let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
+        let cell = RowCell(style: .default, reuseIdentifier: nil)
         cell.textLabel?.text = part.label
-        cell.textLabel?.font = Theme.bodyFont(size: 16)
         cell.textLabel?.textColor = isShown ? .label : .secondaryLabel
         cell.imageView?.image = UIImage(systemName: !part.canHide ? "lock.fill" : isShown ? "eye.fill" : "eye.slash")
         cell.imageView?.tintColor = isShown && part.canHide ? Theme.accent : .tertiaryLabel

@@ -5,13 +5,21 @@ enum Theme {
     static let accent = UIColor(rgb: 0xEA580C)
     /// Over the limit, delete, stop.
     static let danger = UIColor(rgb: 0xDC2626)
+    /// How round cards and sections are.
+    static let corner: CGFloat = 22
     static let card = UIColor.secondarySystemGroupedBackground
 
     static func speedFont(size: CGFloat) -> UIFont {
         UIFont(name: "SairaCondensed-Bold", size: size) ?? .systemFont(ofSize: size, weight: .bold)
     }
 
-    static func bodyFont(size: CGFloat) -> UIFont {
+    /// The iPhone's own font. It follows the text size set in iOS, up to half as large again.
+    static func bodyFont(size: CGFloat, _ weight: UIFont.Weight = .regular) -> UIFont {
+        UIFontMetrics(forTextStyle: .body).scaledFont(for: .systemFont(ofSize: size, weight: weight), maximumPointSize: size * 1.5)
+    }
+
+    /// For cards, signs and pictures, where everything has its own fixed place.
+    static func cardFont(size: CGFloat) -> UIFont {
         UIFont(name: "Geist-Medium", size: size) ?? .systemFont(ofSize: size, weight: .medium)
     }
 }
@@ -30,6 +38,8 @@ extension UILabel {
         label.font = font
         label.textColor = color
         label.numberOfLines = lines
+        // Only has an effect on fonts that grow with the text size.
+        label.adjustsFontForContentSizeCategory = true
         return label
     }
 
@@ -63,19 +73,11 @@ extension UIStackView {
     }
 }
 
-/// A rounded, slightly see-through panel over the map.
+/// A rounded panel of glass over the map.
 final class PanelView: UIView {
     init(_ content: UIView, insets: UIEdgeInsets = UIEdgeInsets(top: 12, left: 16, bottom: 12, right: 16)) {
         super.init(frame: .zero)
-        layer.shadowOpacity = 0.15
-        layer.shadowRadius = 12
-        layer.shadowOffset = CGSize(width: 0, height: 4)
-        let blur = UIVisualEffectView(effect: UIBlurEffect(style: .systemMaterial))
-        blur.layer.cornerRadius = 20
-        blur.clipsToBounds = true
-        blur.isUserInteractionEnabled = false
-        addSubview(blur)
-        blur.pin(to: self)
+        GlassView.add(behind: self, .rounded(28))
         addSubview(content)
         content.pin(to: self, insets: insets)
     }
@@ -94,10 +96,11 @@ final class ActionButton: UIButton {
         backgroundColor = color
         tintColor = textColor
         setTitleColor(textColor, for: .normal)
-        titleLabel?.font = Theme.bodyFont(size: 16)
+        titleLabel?.font = Theme.bodyFont(size: 17, .semibold)
+        titleLabel?.adjustsFontForContentSizeCategory = true
         titleLabel?.adjustsFontSizeToFitWidth = true
         titleLabel?.minimumScaleFactor = 0.7
-        layer.cornerRadius = 14
+        layer.cornerCurve = .continuous
         set(title: title, icon: icon)
         heightAnchor.constraint(greaterThanOrEqualToConstant: 48).isActive = true
         addTarget(self, action: #selector(tapped), for: .touchUpInside)
@@ -106,7 +109,19 @@ final class ActionButton: UIButton {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    override var isHighlighted: Bool { didSet { alpha = isHighlighted ? 0.6 : 1 } }
+    /// Glass instead of a color, for a button that floats over the map.
+    func makeGlass() {
+        backgroundColor = .clear
+        GlassView.add(behind: self)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        layer.cornerRadius = bounds.height / 2
+        if let glass = subviews.first(where: { $0 is GlassView }) { sendSubviewToBack(glass) }
+    }
+
+    override var isHighlighted: Bool { didSet { if isHighlighted != oldValue { Motion.press(self, isHighlighted) } } }
 
     func set(title: String?, icon: String?) {
         if self.title(for: .normal) != title { setTitle(title, for: .normal) }
@@ -128,12 +143,8 @@ final class MapButton: UIButton {
         self.onTap = onTap
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        backgroundColor = Theme.card
-        tintColor = Theme.accent
-        layer.cornerRadius = 25
-        layer.shadowOpacity = 0.2
-        layer.shadowRadius = 6
-        layer.shadowOffset = CGSize(width: 0, height: 2)
+        tintColor = .label
+        GlassView.add(behind: self)
         size(50, 50)
         show(icon, label: label)
         addTarget(self, action: #selector(tapped), for: .touchUpInside)
@@ -144,9 +155,16 @@ final class MapButton: UIButton {
 
     func show(_ icon: String, label: String) {
         guard accessibilityLabel != label else { return }
-        setImage(UIImage(systemName: icon, withConfiguration: UIImage.SymbolConfiguration(pointSize: 20)), for: .normal)
+        setImage(UIImage(systemName: icon, withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .medium)), for: .normal)
         accessibilityLabel = label
     }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        if let glass = subviews.first(where: { $0 is GlassView }) { sendSubviewToBack(glass) }
+    }
+
+    override var isHighlighted: Bool { didSet { if isHighlighted != oldValue { Motion.press(self, isHighlighted) } } }
 
     @objc private func tapped() { onTap() }
 }

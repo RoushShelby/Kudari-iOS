@@ -2,16 +2,13 @@ import KudariCore
 import UIKit
 
 /// All saved drives, newest first, under their totals.
-final class TripsViewController: UITableViewController {
+final class TripsViewController: ListViewController {
     private var trips: [Trip] { TripStore.shared.summaries }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "Trips"
-        navigationItem.rightBarButtonItem = UIBarButtonItem(
-            image: UIImage(systemName: "ellipsis.circle"), style: .plain, target: self, action: #selector(showMenu)
-        )
-        navigationItem.rightBarButtonItem?.accessibilityLabel = "Import and back up"
+        navigationItem.rightBarButtonItem = .round("ellipsis", "Import and back up", self, #selector(showMenu))
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(reload), name: TripStore.changed, object: nil)
         center.addObserver(self, selector: #selector(reload), name: Preferences.changed, object: nil)
@@ -19,10 +16,10 @@ final class TripsViewController: UITableViewController {
     }
 
     @objc private func reload() {
-        let note = UILabel.make(Theme.bodyFont(size: 15), .secondaryLabel, lines: 0)
-        note.textAlignment = .center
-        note.text = "No drives yet. Press Start drive, or just drive: Kudari starts by itself."
-        tableView.backgroundView = trips.isEmpty && TripStore.shared.isLoaded ? note : nil
+        showEmpty(
+            "car.fill", "No Drives Yet", "Press Start drive, or just drive: Kudari starts by itself.",
+            when: trips.isEmpty && TripStore.shared.isLoaded
+        )
         tableView.reloadData()
     }
 
@@ -40,17 +37,14 @@ final class TripsViewController: UITableViewController {
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let trip = trips[indexPath.row]
-        let cell = tableView.dequeueReusableCell(withIdentifier: "trip") ?? UITableViewCell(style: .subtitle, reuseIdentifier: "trip")
+        let cell = tableView.dequeueReusableCell(withIdentifier: "trip") ?? RowCell(style: .subtitle, reuseIdentifier: "trip")
         cell.textLabel?.text = trip.title
-        cell.textLabel?.font = Theme.bodyFont(size: 16)
         cell.detailTextLabel?.text = [
             TripText.date(trip),
             UnitFormatter.distance(trip.distanceMeters, metric: Preferences.metric),
             UnitFormatter.duration(trip.durationSeconds),
             "top \(UnitFormatter.speed(mph: trip.maxSpeedMph, metric: Preferences.metric))"
         ].joined(separator: ", ")
-        cell.detailTextLabel?.textColor = .secondaryLabel
-        cell.detailTextLabel?.numberOfLines = 2
         cell.accessoryType = .disclosureIndicator
         return cell
     }
@@ -67,10 +61,49 @@ final class TripsViewController: UITableViewController {
         }
     }
 
-    override func tableView(_ tableView: UITableView, commit style: UITableViewCell.EditingStyle, forRowAt indexPath: IndexPath) {
-        guard style == .delete else { return }
+    // The swipe and the menu of a held row offer the same.
+    override func tableView(
+        _ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath
+    ) -> UISwipeActionsConfiguration? {
         let trip = trips[indexPath.row]
+        let delete = UIContextualAction(style: .destructive, title: "Delete") { [weak self] _, _, done in
+            done(false)
+            self?.askToDelete(trip)
+        }
+        delete.image = UIImage(systemName: "trash.fill")
+        let share = UIContextualAction(style: .normal, title: "Share") { [weak self] _, _, done in
+            done(true)
+            self?.sharePicture(trip)
+        }
+        share.image = UIImage(systemName: "square.and.arrow.up")
+        share.backgroundColor = .systemBlue
+        let swipe = UISwipeActionsConfiguration(actions: [delete, share])
+        swipe.performsFirstActionWithFullSwipe = false
+        return swipe
+    }
+
+    override func tableView(
+        _ tableView: UITableView, contextMenuConfigurationForRowAt indexPath: IndexPath, point: CGPoint
+    ) -> UIContextMenuConfiguration? {
+        let trip = trips[indexPath.row]
+        return .menu([
+            UIAction("Share a Picture", "square.and.arrow.up") { [weak self] in self?.sharePicture(trip) },
+            UIAction("Rename", "pencil") { [weak self] in
+                self?.askForText("Rename this drive", value: trip.title, button: "Rename") { TripStore.shared.rename(trip.id, to: $0) { _ in } }
+            },
+            UIAction("Delete", "trash", destructive: true) { [weak self] in self?.askToDelete(trip) }
+        ])
+    }
+
+    private func askToDelete(_ trip: Trip) {
         confirm("Delete this drive?", trip.title, button: "Delete") { TripStore.shared.delete(trip.id) }
+    }
+
+    private func sharePicture(_ trip: Trip) {
+        TripStore.shared.load(trip.id) { [weak self] full in
+            guard let full = full else { return }
+            self?.present(UINavigationController(rootViewController: ShareCardViewController(full)), animated: true)
+        }
     }
 
     // MARK: Import and back up

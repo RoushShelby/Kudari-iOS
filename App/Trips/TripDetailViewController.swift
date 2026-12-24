@@ -25,7 +25,6 @@ final class TripDetailViewController: UIViewController {
         graph = SpeedGraphView(trip.speedSamples)
         super.init(nibName: nil, bundle: nil)
         title = trip.title
-        hidesBottomBarWhenPushed = true
     }
 
     @available(*, unavailable)
@@ -37,7 +36,7 @@ final class TripDetailViewController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = .systemGroupedBackground
         navigationItem.largeTitleDisplayMode = .never
-        navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .action, target: self, action: #selector(showMenu))
+        navigationItem.rightBarButtonItem = .round("ellipsis", "More", self, #selector(showMenu))
 
         let scroll = UIScrollView()
         view.addSubview(scroll)
@@ -151,14 +150,14 @@ final class TripDetailViewController: UIViewController {
     private func card(_ content: UIView) -> UIView {
         let box = UIView()
         box.backgroundColor = Theme.card
-        box.layer.cornerRadius = 14
+        box.layer.cornerRadius = Theme.corner
         box.addSubview(content)
         content.pin(to: box, insets: UIEdgeInsets(top: 12, left: 14, bottom: 12, right: 14))
         return box
     }
 
     private func makeGraph() -> UIView {
-        let heading = UILabel.make(Theme.bodyFont(size: 16))
+        let heading = UILabel.make(Theme.bodyFont(size: 17))
         heading.text = "Speed (\(Preferences.unit.label))"
         guard trip.speedSamples.count >= 2 else {
             let note = UILabel.make(Theme.bodyFont(size: 14), .secondaryLabel, lines: 0)

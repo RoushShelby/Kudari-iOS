@@ -1,0 +1,132 @@
+import UIKit
+
+/// The material of everything that floats over the map: a soft blur with a bright rim. iOS 13 has no
+/// Liquid Glass of its own, so this is made of a system blur and one stretched picture, which is
+/// cheap to draw. It is solid when the driver turns glass off or iOS is set to reduce transparency.
+final class GlassView: UIView {
+    enum Shape {
+        case capsule
+        case rounded(CGFloat)
+    }
+
+    private let shape: Shape
+    private let blur = UIVisualEffectView()
+    private let rim = UIImageView()
+    private var drawnRadius: CGFloat = -1
+
+    init(_ shape: Shape = .capsule) {
+        self.shape = shape
+        super.init(frame: .zero)
+        isUserInteractionEnabled = false
+        layer.shadowOpacity = 0.16
+        layer.shadowRadius = 14
+        layer.shadowOffset = CGSize(width: 0, height: 5)
+        blur.clipsToBounds = true
+        blur.layer.cornerCurve = .continuous
+        for part in [blur, rim] {
+            addSubview(part)
+            part.pin(to: self)
+        }
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(refresh), name: Preferences.changed, object: nil)
+        center.addObserver(self, selector: #selector(refresh), name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
+        refresh()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    /// Puts glass behind everything in a view.
+    static func add(behind view: UIView, _ shape: Shape = .capsule) {
+        let glass = GlassView(shape)
+        view.insertSubview(glass, at: 0)
+        glass.pin(to: view)
+    }
+
+    static var isOn: Bool { Preferences.glass && !UIAccessibility.isReduceTransparencyEnabled }
+
+    @objc private func refresh() {
+        let isClear = blur.effect != nil
+        guard isClear != GlassView.isOn || blur.backgroundColor == nil else { return }
+        blur.effect = GlassView.isOn ? UIBlurEffect(style: .systemMaterial) : nil
+        blur.backgroundColor = GlassView.isOn ? .clear : Theme.card
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let radius: CGFloat
+        switch shape {
+        case .capsule: radius = min(bounds.width, bounds.height) / 2
+        case .rounded(let fixed): radius = min(fixed, min(bounds.width, bounds.height) / 2)
+        }
+        // Without a path, the shadow would be worked out again in every frame.
+        layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: radius).cgPath
+        guard radius != drawnRadius else { return }
+        drawnRadius = radius
+        blur.layer.cornerRadius = radius
+        rim.image = GlassView.rimPicture(radius)
+    }
+
+    override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+        super.traitCollectionDidChange(previous)
+        if previous?.userInterfaceStyle != traitCollection.userInterfaceStyle { rim.image = GlassView.rimPicture(max(1, drawnRadius)) }
+    }
+
+    /// Light caught by the edge: bright at the top, faint at the sides, a little at the bottom.
+    private static func rimPicture(_ radius: CGFloat) -> UIImage {
+        let isDark = UITraitCollection.current.userInterfaceStyle == .dark
+        let side = (radius * 2 + 3).rounded(.up)
+        let box = CGRect(x: 0, y: 0, width: side, height: side)
+        let strengths: [CGFloat] = isDark ? [0.42, 0.1, 0.2] : [0.95, 0.35, 0.7]
+        return UIGraphicsImageRenderer(size: box.size).image { context in
+            let line = UIBezierPath(roundedRect: box.insetBy(dx: 0.5, dy: 0.5), cornerRadius: radius)
+            context.cgContext.addPath(line.cgPath)
+            context.cgContext.setLineWidth(1)
+            context.cgContext.replacePathWithStrokedPath()
+            context.cgContext.clip()
+            let colors = strengths.map { UIColor(white: 1, alpha: $0).cgColor } as CFArray
+            guard let light = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.5, 1]) else { return }
+            context.cgContext.drawLinearGradient(light, start: .zero, end: CGPoint(x: 0, y: side), options: [])
+        }.resizableImage(withCapInsets: UIEdgeInsets(top: radius + 1, left: radius + 1, bottom: radius + 1, right: radius + 1), resizingMode: .stretch)
+    }
+}
+
+/// Springy motion, or a plain fade when iOS is set to reduce motion.
+enum Motion {
+    static func spring(_ seconds: Double = 0.45, bounce: CGFloat = 0.78, _ changes: @escaping () -> Void, then done: (() -> Void)? = nil) {
+        if UIAccessibility.isReduceMotionEnabled {
+            UIView.animate(withDuration: 0.2, delay: 0, options: [.allowUserInteraction, .beginFromCurrentState], animations: changes) { _ in done?() }
+        } else {
+            UIView.animate(
+                withDuration: seconds, delay: 0, usingSpringWithDamping: bounce, initialSpringVelocity: 0,
+                options: [.allowUserInteraction, .beginFromCurrentState], animations: changes
+            ) { _ in done?() }
+        }
+    }
+
+    /// How a button answers a finger.
+    static func press(_ view: UIView, _ isDown: Bool) {
+        spring(isDown ? 0.2 : 0.4, bounce: 0.6) {
+            view.alpha = isDown ? 0.75 : 1
+            view.transform = isDown && !UIAccessibility.isReduceMotionEnabled ? CGAffineTransform(scaleX: 0.95, y: 0.95) : .identity
+        }
+    }
+
+    /// Shows or hides something that floats, growing out of its place or shrinking back into it.
+    static func show(_ view: UIView, _ isShown: Bool) {
+        guard view.isHidden == isShown else { return }
+        guard view.window != nil else {
+            view.isHidden = !isShown
+            return
+        }
+        // Hidden right away for the layout and for touches, so only appearing is animated.
+        view.isHidden = !isShown
+        guard isShown else { return }
+        view.alpha = 0
+        view.transform = UIAccessibility.isReduceMotionEnabled ? .identity : CGAffineTransform(scaleX: 0.85, y: 0.85)
+        spring {
+            view.alpha = 1
+            view.transform = .identity
+        }
+    }
+}

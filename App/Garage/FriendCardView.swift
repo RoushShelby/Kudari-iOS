@@ -8,9 +8,9 @@ final class FriendCardView: UIView {
     private let shine = CardShineView()
     private let name = UILabel.make(Theme.speedFont(size: 26), .white)
     private let stars = UILabel.make(.systemFont(ofSize: 13))
-    private let owner = UILabel.make(Theme.bodyFont(size: 13), UIColor(rgb: 0xA1A1AA))
+    private let owner = UILabel.make(Theme.cardFont(size: 13), UIColor(rgb: 0xA1A1AA))
     private let level = UILabel.make(Theme.speedFont(size: 26), .white)
-    private let rank = UILabel.make(Theme.bodyFont(size: 14))
+    private let rank = UILabel.make(Theme.cardFont(size: 14))
     private let stats = UIStackView(.horizontal, spacing: 8, [])
     private let isSmall: Bool
 
@@ -26,7 +26,7 @@ final class FriendCardView: UIView {
             name.font = Theme.speedFont(size: 18)
             level.font = Theme.speedFont(size: 16)
             stars.font = .systemFont(ofSize: 9)
-            owner.font = Theme.bodyFont(size: 11)
+            owner.font = Theme.cardFont(size: 11)
         }
         for label in [name, rank] {
             label.adjustsFontSizeToFitWidth = true
@@ -96,7 +96,7 @@ final class FriendCardView: UIView {
             value.adjustsFontSizeToFitWidth = true
             value.minimumScaleFactor = 0.6
             value.text = item.stat == .drives ? "\(item.value)" : UnitFormatter.distance(Double(item.value), metric: Preferences.metric)
-            let label = UILabel.make(Theme.bodyFont(size: 12), UIColor(rgb: 0xA1A1AA))
+            let label = UILabel.make(Theme.cardFont(size: 12), UIColor(rgb: 0xA1A1AA))
             label.text = item.stat.label
             stats.addArrangedSubview(UIStackView(.vertical, spacing: 0, [value, label]))
         }

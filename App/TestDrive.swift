@@ -142,6 +142,16 @@ enum TestDrive {
         case "trips": tabs.selectedIndex = 1
         case "stages": tabs.selectedIndex = 3
         case "settings": tabs.selectedIndex = 4
+        case "choice":
+            tabs.selectedIndex = 4
+            later(1) {
+                let list = ChoiceViewController("Map look", MapLook.allCases.map { $0.label }, picked: 1) { _ in }
+                (tabs.selectedViewController as? UINavigationController)?.pushViewController(list, animated: false)
+            }
+        case "solid":
+            Preferences.glass = false
+            later(20) { Preferences.glass = true }
+            session.go(to: end)
         case "satellite": Preferences.mapLook = .satellite
         case "minimal":
             Preferences.mapLook = .minimal

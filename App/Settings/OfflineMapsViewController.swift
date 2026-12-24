@@ -3,14 +3,9 @@ import MapLibre
 import UIKit
 
 /// The saved map areas, and a way to save another.
-final class OfflineMapsViewController: UITableViewController {
+final class OfflineMapsViewController: ListViewController {
     private let maps = OfflineMaps.shared
     private var shownCount = 0
-
-    init() { super.init(style: .insetGrouped) }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -54,15 +49,12 @@ final class OfflineMapsViewController: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        let cell = UITableViewCell(style: .subtitle, reuseIdentifier: nil)
-        cell.textLabel?.font = Theme.bodyFont(size: 16)
+        let cell = RowCell(style: .subtitle, reuseIdentifier: nil)
         guard indexPath.section == 0 else {
             cell.textLabel?.text = "Save an area"
             cell.textLabel?.textColor = Theme.accent
             return cell
         }
-        cell.detailTextLabel?.textColor = .secondaryLabel
-        cell.detailTextLabel?.numberOfLines = 0
         fill(cell, maps.areas[indexPath.row])
         return cell
     }
@@ -71,7 +63,6 @@ final class OfflineMapsViewController: UITableViewController {
         tableView.deselectRow(at: indexPath, animated: true)
         guard indexPath.section == 0 else {
             let picker = PickAreaViewController()
-            picker.hidesBottomBarWhenPushed = true
             navigationController?.pushViewController(picker, animated: true)
             return
         }
@@ -96,6 +87,7 @@ final class PickAreaViewController: UIViewController, MLNMapViewDelegate {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "Save an area"
+        navigationItem.largeTitleDisplayMode = .never
         view.backgroundColor = .systemBackground
         let look: MapLook = Preferences.mapLook == .satellite ? .modern : Preferences.mapLook
         mapView = MLNMapView(frame: view.bounds, styleJSON: look.styleJSON(dark: traitCollection.userInterfaceStyle == .dark))
