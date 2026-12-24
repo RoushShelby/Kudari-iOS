@@ -48,6 +48,30 @@ enum TestDrive {
                 GarageStore.shared.add(car)
                 later(2) { TripStore.shared.adopt(car.id) }
             }
+        case "swap", "binder", "card", "my-card", "customize":
+            tabs.selectedIndex = 2
+            func friend(_ name: String, _ preset: String, _ driver: String, miles: Double) -> String {
+                let drive = GarageDrive(id: name, vehicleId: "x", finishedAtMs: 0, distanceMeters: miles * 1609.344, trace: RoadTrace())
+                let car = GarageCar(id: preset, name: name, presetKey: preset, backgroundKey: "rally", createdAtMs: 0)
+                let progress = GarageXp.progressByCar([drive])["x"] ?? GarageProgress()
+                return FriendCardCode.encode(FriendCard(car, progress, driver: driver, style: CardStyle(), photo: nil))
+            }
+            if FriendBinder.shared.cards.isEmpty {
+                FriendBinder.shared.add(friend("Test sedan", "sedan-red", "", miles: 300), pictures: [:])
+                FriendBinder.shared.add(friend("Test coupe", "coupe-blue", "Second tester", miles: 3_000), pictures: [:])
+                FriendBinder.shared.add(friend("Test rally car", "hatch-yellow", "Tester", miles: 8_000), pictures: [:])
+            }
+            later(2) {
+                switch screen {
+                case "swap": garage.navigationController?.pushViewController(SwapViewController(), animated: false)
+                case "binder": garage.navigationController?.pushViewController(BinderViewController(), animated: false)
+                case "my-card": garage.navigationController?.pushViewController(CardLookViewController(), animated: false)
+                case "customize": garage.present(UINavigationController(rootViewController: CustomizeGarageViewController()), animated: false)
+                default:
+                    guard let entry = FriendBinder.shared.cards.first, let card = entry.card else { return }
+                    garage.navigationController?.pushViewController(CardViewController(entry, card), animated: false)
+                }
+            }
         case "roads":
             tabs.selectedIndex = 2
             later(1) { garage.navigationController?.pushViewController(RoadBookViewController(), animated: false) }

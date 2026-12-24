@@ -25,7 +25,9 @@ struct ShareLook: Codable, Equatable {
     enum Tint: String, Codable, CaseIterable {
         case orange, red, gold, green, blue, purple, silver
 
-        func color(dark: Bool) -> UIColor {
+        func color(dark: Bool) -> UIColor { UIColor(rgb: rgb(dark: dark)) }
+
+        func rgb(dark: Bool) -> UInt32 {
             let pair: (UInt32, UInt32)
             switch self {
             case .orange: pair = (0xFF7A3D, 0xE85D1F)
@@ -36,7 +38,7 @@ struct ShareLook: Codable, Equatable {
             case .purple: pair = (0xC084FC, 0x7E22CE)
             case .silver: pair = (0xD4D4D8, 0x3F3F46)
             }
-            return UIColor(rgb: dark ? pair.0 : pair.1)
+            return dark ? pair.0 : pair.1
         }
     }
 

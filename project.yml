@@ -11,6 +11,10 @@ packages:
     # The newest MapLibre built with Xcode 15.4. MapLibre 7 needs iOS 15.5, so stay on 6.
     url: https://github.com/maplibre/maplibre-gl-native-distribution
     exactVersion: 6.27.0
+  libwebp:
+    # iOS 13 can't open WebP, which is what pictures on cards from Android phones are.
+    url: https://github.com/SDWebImage/libwebp-Xcode
+    exactVersion: 1.5.0
 targets:
   Kudari:
     type: application
@@ -25,6 +29,7 @@ targets:
     dependencies:
       - package: KudariCore
       - package: MapLibre
+      - package: libwebp
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.kudari.ios
@@ -47,6 +52,7 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         NSLocationWhenInUseUsageDescription: Kudari shows your position and speed, and records your drives, also with the screen off.
+        NSCameraUsageDescription: Kudari reads the code on a friend's phone to swap car cards. Nothing the camera sees is saved.
         NSPhotoLibraryAddUsageDescription: Kudari saves the picture of a drive to your photos when you ask it to.
         # Location records a drive with the screen off, audio reads directions out loud meanwhile.
         UIBackgroundModes: [location, audio]

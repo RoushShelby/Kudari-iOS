@@ -70,6 +70,26 @@ enum Appearance: String, CaseIterable {
     }
 }
 
+/// What the Garage shows under the car.
+enum GaragePart: String, CaseIterable {
+    case progress, earned, roads, friends, cars, map, ranks
+
+    var label: String {
+        switch self {
+        case .progress: return "XP and level"
+        case .earned: return "Distance, drives and new roads"
+        case .roads: return "Road Book"
+        case .friends: return "Friends"
+        case .cars: return "Cars"
+        case .map: return "Car on the map"
+        case .ranks: return "Ranks"
+        }
+    }
+
+    /// The cars always show, or there would be no way to switch.
+    var canHide: Bool { self != .cars }
+}
+
 /// The driver's choices, kept on the phone.
 enum Preferences {
     static let changed = Notification.Name("KudariPreferencesChanged")
@@ -116,6 +136,31 @@ enum Preferences {
     static var shareLook: ShareLook {
         get { store.data(forKey: "shareLook").flatMap { try? JSONDecoder().decode(ShareLook.self, from: $0) } ?? ShareLook() }
         set { set(try? JSONEncoder().encode(newValue), "shareLook") }
+    }
+
+    /// The name on the driver's cards, or empty.
+    static var driverName: String {
+        get { store.string(forKey: "driverName") ?? "" }
+        set { set(newValue, "driverName") }
+    }
+
+    static var cardStyle: CardStyle {
+        get { store.data(forKey: "cardStyle").flatMap { try? JSONDecoder().decode(CardStyle.self, from: $0) } ?? CardStyle() }
+        set { set(try? JSONEncoder().encode(newValue), "cardStyle") }
+    }
+
+    /// The parts of the Garage in the driver's order. Parts added to Kudari later go last.
+    static var garageOrder: [GaragePart] {
+        get {
+            let saved = (store.stringArray(forKey: "garageOrder") ?? []).compactMap(GaragePart.init(rawValue:))
+            return saved + GaragePart.allCases.filter { !saved.contains($0) }
+        }
+        set { set(newValue.map { $0.rawValue }, "garageOrder") }
+    }
+
+    static var hiddenGarageParts: Set<GaragePart> {
+        get { Set((store.stringArray(forKey: "hiddenGarageParts") ?? []).compactMap(GaragePart.init(rawValue:))) }
+        set { set(newValue.map { $0.rawValue }, "hiddenGarageParts") }
     }
 
     static var trailStyle: TrailStyle {

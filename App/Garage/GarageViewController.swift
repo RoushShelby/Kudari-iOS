@@ -3,8 +3,7 @@ import UIKit
 
 /// The cars, their levels and what they have earned.
 final class GarageViewController: UITableViewController {
-    private enum Section: Int, CaseIterable { case progress, earned, roads, cars, map, ranks }
-
+    private var sections: [GaragePart] = []
     private let store = GarageStore.shared
     private let header = UIView()
     private let scene = GarageSceneView()
@@ -18,6 +17,7 @@ final class GarageViewController: UITableViewController {
         super.viewDidLoad()
         title = "Garage"
         navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .add, target: self, action: #selector(addCar))
+        navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Edit", style: .plain, target: self, action: #selector(customize))
         scene.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tappedScene)))
         let stack = UIStackView(.vertical, spacing: 4, [scene, name, rank])
         stack.setCustomSpacing(10, after: scene)
@@ -28,6 +28,7 @@ final class GarageViewController: UITableViewController {
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(reload), name: GarageStore.changed, object: nil)
         center.addObserver(self, selector: #selector(reload), name: RoadBookStore.changed, object: nil)
+        center.addObserver(self, selector: #selector(reload), name: FriendBinder.changed, object: nil)
         center.addObserver(self, selector: #selector(reload), name: Preferences.changed, object: nil)
         reload()
     }
@@ -45,6 +46,7 @@ final class GarageViewController: UITableViewController {
     }
 
     @objc private func reload() {
+        sections = car == nil ? [] : Preferences.garageOrder.filter { !$0.canHide || !Preferences.hiddenGarageParts.contains($0) }
         scene.show(car)
         name.text = car?.name ?? "Your garage is empty"
         rank.text = car == nil ? "Add a car to earn XP with every drive." : "Level \(progress.level)  \(progress.rank.label)"
@@ -54,28 +56,29 @@ final class GarageViewController: UITableViewController {
 
     // MARK: Table
 
-    override func numberOfSections(in tableView: UITableView) -> Int { car == nil ? 0 : Section.allCases.count }
+    override func numberOfSections(in tableView: UITableView) -> Int { sections.count }
 
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        switch Section(rawValue: section) {
+        switch sections[section] {
         case .progress, .roads, .map: return 1
         case .earned: return 3
         case .cars: return store.cars.count + 1
+        case .friends: return 3
         case .ranks: return GarageRank.allCases.count
-        case nil: return 0
         }
     }
 
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
-        switch Section(rawValue: section) {
+        switch sections[section] {
         case .cars: return "Cars"
+        case .friends: return "Friends"
         case .ranks: return "Ranks"
         default: return nil
         }
     }
 
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
-        switch Section(rawValue: section) {
+        switch sections[section] {
         case .earned: return "XP comes from miles, finished drives and roads you haven't driven before. Speed never earns XP."
         case .cars: return "Tap a car to drive it. Swipe it to rename or remove it."
         default: return nil
@@ -84,7 +87,7 @@ final class GarageViewController: UITableViewController {
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let row = indexPath.row
-        switch Section(rawValue: indexPath.section) {
+        switch sections[indexPath.section] {
         case .progress: return ProgressCell(progress)
         case .earned:
             let metric = Preferences.metric
@@ -98,6 +101,19 @@ final class GarageViewController: UITableViewController {
             let book = RoadBookStore.shared.book
             let cell = plain("Road Book", book.roads.isEmpty ? "Every road you drive" : RoadText.count(book.roads.count, "road"))
             cell.imageView?.image = UIImage(systemName: "book.fill")
+            cell.imageView?.tintColor = Theme.accent
+            cell.accessoryType = .disclosureIndicator
+            cell.selectionStyle = .default
+            return cell
+        case .friends:
+            let count = FriendBinder.shared.cards.count
+            let rows = [
+                ("Swap cards", nil, "qrcode"),
+                ("Binder", count == 0 ? "No cards yet" : RoadText.count(count, "card"), "rectangle.stack.person.crop.fill"),
+                ("My card", nil, "paintbrush.fill")
+            ]
+            let cell = plain(rows[row].0, rows[row].1)
+            cell.imageView?.image = UIImage(systemName: rows[row].2)
             cell.imageView?.tintColor = Theme.accent
             cell.accessoryType = .disclosureIndicator
             cell.selectionStyle = .default
@@ -122,7 +138,7 @@ final class GarageViewController: UITableViewController {
             toggle.addTarget(self, action: #selector(toggledMap), for: .valueChanged)
             cell.accessoryView = toggle
             return cell
-        case .ranks, nil:
+        case .ranks:
             let step = GarageRank.allCases[row]
             let isReached = progress.level >= step.fromLevel
             let cell = plain(step.label, "Level \(step.fromLevel)")
@@ -144,10 +160,14 @@ final class GarageViewController: UITableViewController {
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
-        if Section(rawValue: indexPath.section) == .roads {
+        if sections[indexPath.section] == .roads {
             navigationController?.pushViewController(RoadBookViewController(), animated: true)
         }
-        guard Section(rawValue: indexPath.section) == .cars else { return }
+        if sections[indexPath.section] == .friends {
+            let screens: [() -> UIViewController] = [{ SwapViewController() }, { BinderViewController() }, { CardLookViewController() }]
+            navigationController?.pushViewController(screens[indexPath.row](), animated: true)
+        }
+        guard sections[indexPath.section] == .cars else { return }
         guard indexPath.row < store.cars.count else {
             addCar()
             return
@@ -161,7 +181,7 @@ final class GarageViewController: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView, canEditRowAt indexPath: IndexPath) -> Bool {
-        Section(rawValue: indexPath.section) == .cars && indexPath.row < store.cars.count
+        sections[indexPath.section] == .cars && indexPath.row < store.cars.count
     }
 
     override func tableView(
@@ -190,6 +210,10 @@ final class GarageViewController: UITableViewController {
     // MARK: Actions
 
     @objc private func toggledMap(_ toggle: UISwitch) { store.showsCarOnMap = toggle.isOn }
+
+    @objc private func customize() {
+        present(UINavigationController(rootViewController: CustomizeGarageViewController()), animated: true)
+    }
 
     @objc private func addCar() {
         guard !DriveSession.shared.isDriving else {
