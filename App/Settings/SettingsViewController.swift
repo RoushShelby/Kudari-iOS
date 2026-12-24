@@ -40,9 +40,7 @@ final class SettingsViewController: ListViewController {
             Section(title: "Map", footer: "Turn 3D off if the map stutters.", rows: [
                 choice("Map look", MapLook.allCases, Preferences.mapLook, { $0.label }, { Preferences.mapLook = $0 }),
                 .toggle("3D view while driving", isOn: Preferences.tiltedMap) { Preferences.tiltedMap = $0 },
-                .action("Offline maps") { [weak self] in
-                    self?.navigationController?.pushViewController(OfflineMapsViewController(), animated: true)
-                },
+                .page("Offline maps", value: "") { OfflineMapsViewController() },
                 choice("Speed", [SpeedUnit.mph, .kmh], Preferences.unit, { $0.label }, { Preferences.unit = $0 })
             ]),
             Section(title: "Look", rows: [

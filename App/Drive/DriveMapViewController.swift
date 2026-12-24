@@ -25,6 +25,7 @@ final class DriveMapViewController: UIViewController {
     private let card = DriveCardView()
     private let guidanceView = GuidanceView()
     private let toast = ToastView()
+    private let topShade = TopShade()
     private lazy var searchButton = makeSearchButton()
     private lazy var recenterButton = MapButton("location.fill", label: "Center on my position") { [weak self] in self?.recenter() }
     private lazy var voiceButton = MapButton("speaker.2.fill", label: "Voice") { [weak self] in self?.nextVoiceMode() }
@@ -114,6 +115,7 @@ final class DriveMapViewController: UIViewController {
         recenterButton.isHidden = true
         settingsButton.isHidden = true
         guidanceView.isHidden = true
+        view.addSubview(topShade)
         for control in [card, guidanceView, searchButton, recenterButton, voiceButton, settingsButton, toast] as [UIView] {
             control.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(control)
@@ -169,6 +171,7 @@ final class DriveMapViewController: UIViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         arrange()
+        topShade.frame = CGRect(x: 0, y: 0, width: view.bounds.width, height: view.safeAreaInsets.top > 0 ? view.safeAreaInsets.top + 14 : 0)
         defer { placeCompass() }
         // The car sits low in the part of the map that nothing covers, so most of it is road ahead.
         let safe = view.safeAreaInsets

@@ -48,7 +48,7 @@ sleep 12
 picture 3-drive-dark
 sleep 40
 xcrun simctl ui "$device" appearance light
-show trip 15 4-trip
+show trip 30 4-trip
 show graph 8 5-graph
 show trips 4 6-trips
 for file in share.png trip.gpx; do
@@ -95,3 +95,8 @@ show satellite 12 12-satellite
 drive 20
 show wide 30 13-wide
 show minimal 30 14-minimal-flat
+
+# The app can crash and be started again by iOS, which the check in `picture` would miss.
+sleep 5
+crashes=$(find ~/Library/Logs/DiagnosticReports -name 'Kudari*' 2>/dev/null || true)
+[ -z "$crashes" ] || { echo "The app crashed: $crashes"; exit 1; }

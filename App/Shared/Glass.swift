@@ -42,10 +42,12 @@ final class GlassView: UIView {
             part.clipsToBounds = true
             part.layer.cornerCurve = .continuous
         }
-        for part in [blur, fill, rim] as [UIView] {
+        for part in [blur, fill] as [UIView] {
             addSubview(part)
             part.pin(to: self)
         }
+        // Placed by frame: with constraints, the picture's own size would push the glass bigger.
+        addSubview(rim)
         let center = NotificationCenter.default
         for name in [
             GlassStyle.changed, UIAccessibility.reduceTransparencyStatusDidChangeNotification, UIAccessibility.darkerSystemColorsStatusDidChangeNotification
@@ -88,6 +90,7 @@ final class GlassView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        rim.frame = bounds
         let radius = shape == .capsule ? GlassStyle.capsuleRadius(bounds.size)
             : min(CGFloat(GlassStyle.look.panelRadius), min(bounds.width, bounds.height) / 2)
         // Without a path, the shadow would be worked out again in every frame.
@@ -122,6 +125,32 @@ final class GlassView: UIView {
             guard let light = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.5, 1]) else { return }
             context.cgContext.drawLinearGradient(light, start: .zero, end: CGPoint(x: 0, y: side), options: [])
         }.resizableImage(withCapInsets: edge, resizingMode: .stretch)
+    }
+}
+
+/// A soft fade behind the clock and battery, so they stay readable over any map.
+final class TopShade: UIView {
+    override class var layerClass: AnyClass { CAGradientLayer.self }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        applyColors()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+        super.traitCollectionDidChange(previous)
+        applyColors()
+    }
+
+    private func applyColors() {
+        let color = UIColor.systemBackground.resolvedColor(with: traitCollection)
+        let fade = layer as? CAGradientLayer
+        fade?.colors = [0.85, 0.7, 0].map { color.withAlphaComponent(CGFloat($0)).cgColor }
+        fade?.locations = [0, 0.55, 1]
     }
 }
 
