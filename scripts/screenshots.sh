@@ -96,6 +96,7 @@ show glass-frosted 12 37-glass-frosted
 sleep 6
 show lens 8 38-lens
 show search 12 11-search
+show link 16 41-link
 show satellite 12 12-satellite
 drive 20
 show wide 30 13-wide

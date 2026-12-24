@@ -46,6 +46,7 @@ final class SearchViewController: ListViewController, UISearchBarDelegate {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        guard typed.isEmpty else { return }
         if handsFree { listen() } else { searchBar.becomeFirstResponder() }
     }
 
@@ -101,12 +102,12 @@ final class SearchViewController: ListViewController, UISearchBarDelegate {
         voice.stop()
     }
 
-    #if DEBUG
+    /// Searches for something that was not typed here.
     func type(_ text: String) {
+        loadViewIfNeeded()
         searchBar.text = text
         searchBar(searchBar, textDidChange: text)
     }
-    #endif
 
     @objc private func close() { dismiss(animated: true) }
 
@@ -126,7 +127,7 @@ final class SearchViewController: ListViewController, UISearchBarDelegate {
         let empty = sections.allSatisfy { $0.places.isEmpty }
         let note = UILabel.make(Theme.bodyFont(size: 15), .secondaryLabel, lines: 0)
         note.textAlignment = .center
-        note.text = typed.count < 2 ? "Search for a place or an address."
+        note.text = typed.count < 2 ? "Search for a place or an address, or paste a link from a map app."
             : isSearching ? "Searching…" : "Nothing found. Check the spelling or the connection."
         tableView.backgroundView = empty ? note : nil
         tableView.reloadData()
@@ -150,7 +151,20 @@ final class SearchViewController: ListViewController, UISearchBarDelegate {
     func searchBarSearchButtonClicked(_ searchBar: UISearchBar) { searchBar.resignFirstResponder() }
 
     private func search() {
-        service.search(typed, near: near) { [weak self] places, finished in
+        var words = typed, near = self.near
+        // A link pasted from a map app.
+        switch MapLink.parse(words) {
+        case .spot(let lat, let lng, let name):
+            results = [Place(link: name, lat: lat, lng: lng)]
+            isSearching = false
+            reload()
+            return
+        case .search(let text, let spot):
+            words = text
+            near = spot.map { Stage.Spot(lat: $0.lat, lng: $0.lng) } ?? near
+        case nil: break
+        }
+        service.search(words, near: near) { [weak self] places, finished in
             self?.results = places
             self?.isSearching = !finished
             self?.reload()

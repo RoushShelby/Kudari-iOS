@@ -130,6 +130,8 @@ enum TestDrive {
                     }
                 }
             }
+        case "link":
+            _ = tabs.view.window.flatMap { _ in UIApplication.shared.delegate?.application?(.shared, open: URL(string: "geo:0,0?q=30.2850,-97.7365(Test%20cafe)")!, options: [:]) }
         case "search":
             let search = SearchViewController(near: .init(lat: 30.2672, lng: -97.7431)) { _ in }
             later(2) { tabs.present(UINavigationController(rootViewController: search), animated: false) }

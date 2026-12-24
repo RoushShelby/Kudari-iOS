@@ -5,6 +5,7 @@ import UIKit
 final class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
     private let tabs = FloatingTabController()
+    private let drive = DriveMapViewController()
     private let trips = TripsViewController()
     private let garage = GarageViewController()
     private let stages = StagesViewController()
@@ -18,7 +19,6 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         #endif
         _ = TripStore.shared
         _ = RoadBookStore.shared
-        let drive = DriveMapViewController()
         drive.tabBarItem = UITabBarItem(title: "Drive", image: UIImage(systemName: "location.north.fill"), tag: 0)
         tabs.viewControllers = [
             drive,
@@ -57,8 +57,24 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         return navigation
     }
 
+    /// A `geo:` link tapped in another app.
+    private func open(_ link: MapLink, _ text: String) {
+        tabs.presentedViewController?.dismiss(animated: false)
+        tabs.selectedIndex = 0
+        if case .spot(let lat, let lng, let name) = link {
+            DriveSession.shared.go(to: Place(link: name, lat: lat, lng: lng))
+        } else {
+            drive.openSearch(for: text)
+        }
+    }
+
     /// A backup or a GPX file sent to Kudari from Files, Mail or AirDrop.
     func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any]) -> Bool {
+        if !url.isFileURL {
+            guard Preferences.isSetUp, let link = MapLink.parse(url.absoluteString) else { return false }
+            open(link, url.absoluteString)
+            return true
+        }
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         guard let data = try? Data(contentsOf: url) else { return false }

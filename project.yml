@@ -60,6 +60,10 @@ targets:
         UIBackgroundModes: [location, audio]
         # Kudari can open backups and GPX files sent to it from Files, Mail or AirDrop.
         LSSupportsOpeningDocumentsInPlace: false
+        # An address or a spot tapped in another app.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.kudari.ios.geo
+            CFBundleURLSchemes: [geo]
         CFBundleDocumentTypes:
           - CFBundleTypeName: Kudari backup
             LSHandlerRank: Alternate

@@ -346,11 +346,13 @@ final class DriveMapViewController: UIViewController {
 
     // MARK: Actions
 
-    private func openSearch() {
+    /// With words from a link, it searches for them right away.
+    func openSearch(for words: String? = nil) {
         let isMoving = !DriveRules.searchAllowed(passenger: false, speedMph: session.speedMph)
         let search = SearchViewController(near: session.fix.map { Stage.Spot(lat: $0.lat, lng: $0.lng) }, handsFree: isMoving) { [weak self] place in
             self?.session.go(to: place)
         }
+        if let words = words { search.type(words) }
         present(UINavigationController(rootViewController: search), animated: true)
     }
 
