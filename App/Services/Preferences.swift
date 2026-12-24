@@ -28,8 +28,14 @@ enum Preferences {
     static var metric: Bool { unit == .kmh }
 
     static var mapLook: MapLook {
-        get { choice("mapLook", .minimal) }
+        get { choice("mapLook", .modern) }
         set { set(newValue.rawValue, "mapLook") }
+    }
+
+    /// The drive screen looks ahead at a tilt, with 3D buildings in the Modern look.
+    static var tiltedMap: Bool {
+        get { flag("tiltedMap", true) }
+        set { set(newValue, "tiltedMap") }
     }
 
     static var voiceMode: VoiceMode {

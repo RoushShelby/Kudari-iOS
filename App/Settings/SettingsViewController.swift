@@ -35,8 +35,9 @@ final class SettingsViewController: UITableViewController {
 
     private func makeSections() -> [Section] {
         [
-            Section(title: "Map", rows: [
+            Section(title: "Map", footer: "Turn 3D off if the map stutters.", rows: [
                 choice("Map look", MapLook.allCases, Preferences.mapLook, { $0.label }, { Preferences.mapLook = $0 }),
+                .toggle("3D view while driving", isOn: Preferences.tiltedMap) { Preferences.tiltedMap = $0 },
                 choice("Speed", [SpeedUnit.mph, .kmh], Preferences.unit, { $0.label }, { Preferences.unit = $0 })
             ]),
             Section(title: "Driving", footer: "A drive starts by itself while Kudari is open, and ends after five minutes parked.", rows: [

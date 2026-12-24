@@ -9,6 +9,8 @@ final class DriveMapViewController: UIViewController {
         .gesturePan, .gesturePinch, .gestureRotate, .gestureZoomIn, .gestureZoomOut,
         .gestureOneFingerZoom, .gestureTilt
     ]
+    /// How far the 3D view tilts, in degrees.
+    private static let tilt: CGFloat = 58
     private static let trailMs = 2_000.0
 
     private let session = DriveSession.shared
@@ -71,8 +73,8 @@ final class DriveMapViewController: UIViewController {
     }
 
     private func setUpMap() {
-        shownStyle = styleJSON
-        mapView = MLNMapView(frame: view.bounds, styleJSON: shownStyle)
+        shownStyle = styleKey
+        mapView = MLNMapView(frame: view.bounds, styleJSON: styleJSON)
         mapView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         mapView.delegate = self
         mapView.automaticallyAdjustsContentInset = false
@@ -179,19 +181,26 @@ final class DriveMapViewController: UIViewController {
         updateStyle()
     }
 
-    private var styleJSON: String { Preferences.mapLook.styleJSON(dark: traitCollection.userInterfaceStyle == .dark) }
+    private var styleJSON: String {
+        Preferences.mapLook.styleJSON(dark: traitCollection.userInterfaceStyle == .dark, buildings3D: Preferences.tiltedMap)
+    }
+
+    private var styleKey: String {
+        "\(Preferences.mapLook.rawValue) \(traitCollection.userInterfaceStyle.rawValue) \(Preferences.tiltedMap)"
+    }
 
     private func updateStyle() {
-        let wanted = styleJSON
+        let wanted = styleKey
         guard mapView != nil, wanted != shownStyle else { return }
         shownStyle = wanted
-        mapView.styleJSON = wanted
+        mapView.styleJSON = styleJSON
     }
 
     // MARK: What the session says
 
     @objc private func refresh() {
         updateStyle()
+        if following { tilt(Preferences.tiltedMap) }
         card.refresh()
         settingsButton.isHidden = !session.isLocationDenied
         if let guidance = session.guidance {
@@ -230,6 +239,7 @@ final class DriveMapViewController: UIViewController {
             // The card has just grown to fit the route, and its new inset would stop the camera's move.
             view.setNeedsLayout()
             view.layoutIfNeeded()
+            tilt(false)
             // The content inset already keeps the route clear of the card.
             mapView.show(shownRoutes.flatMap { $0.points.map { $0.coordinate } },
                          padding: UIEdgeInsets(top: isWide ? 40 : -60, left: 30, bottom: 30, right: 30), animated: true)
@@ -336,6 +346,7 @@ final class DriveMapViewController: UIViewController {
             hasCentered = true
             marker.isHidden = false
             mapView.setCenter(coordinate, zoomLevel: Self.drivingZoom, animated: false)
+            if following { tilt(Preferences.tiltedMap) }
             draw()
         }
     }
@@ -369,6 +380,17 @@ final class DriveMapViewController: UIViewController {
         placeMarker()
     }
 
+    /// Tilts the camera to look ahead, or back to straight down, without changing the zoom.
+    private func tilt(_ on: Bool) {
+        let camera = mapView.camera
+        let pitch = on ? Self.tilt : 0
+        guard hasCentered, abs(camera.pitch - pitch) > 1 else { return }
+        let (center, zoom, direction) = (mapView.centerCoordinate, mapView.zoomLevel, mapView.direction)
+        camera.pitch = pitch
+        mapView.setCamera(camera, animated: false)
+        mapView.setCenter(center, zoomLevel: zoom, direction: direction, animated: false)
+    }
+
     private func placeMarker() {
         guard hasCentered else { return }
         marker.center = mapView.convert(coordinate, toPointTo: view)
@@ -381,6 +403,7 @@ final class DriveMapViewController: UIViewController {
         recenterButton.isHidden = true
         guard hasCentered else { return }
         if mapView.zoomLevel < 13 { mapView.zoomLevel = Self.drivingZoom }
+        tilt(Preferences.tiltedMap)
         draw()
     }
 

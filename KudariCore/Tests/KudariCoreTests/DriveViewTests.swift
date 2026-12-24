@@ -36,7 +36,7 @@ final class DriveViewTests: XCTestCase {
 
     func testMapStylesAreValidJSON() throws {
         for theme in [MapTheme.light, .dark] {
-            let object = try JSONSerialization.jsonObject(with: Data(theme.styleJSON.utf8))
+            let object = try JSONSerialization.jsonObject(with: Data(theme.styleJSON().utf8))
             let style = try XCTUnwrap(object as? [String: Any])
             XCTAssertEqual((style["layers"] as? [Any])?.isEmpty, false)
         }
@@ -47,10 +47,24 @@ final class MapLookTests: XCTestCase {
     func testEveryLookIsAValidStyle() throws {
         for look in MapLook.allCases {
             for dark in [true, false] {
-                let json = try JSONSerialization.jsonObject(with: Data(look.styleJSON(dark: dark).utf8)) as? [String: Any]
-                XCTAssertEqual(json?["version"] as? Int, 8, look.label)
-                XCTAssertFalse((json?["layers"] as? [Any] ?? []).isEmpty)
+                for raised in [true, false] {
+                    let style = look.styleJSON(dark: dark, buildings3D: raised)
+                    let json = try JSONSerialization.jsonObject(with: Data(style.utf8)) as? [String: Any]
+                    XCTAssertEqual(json?["version"] as? Int, 8, look.label)
+                    let layers = (json?["layers"] as? [[String: Any]] ?? []).compactMap { $0["id"] as? String }
+                    XCTAssertFalse(layers.isEmpty)
+                    XCTAssertEqual(layers.contains("building-3d"), raised && look == .modern)
+                }
             }
         }
+    }
+
+    func testLooksTakeOnTheAppsOrange() {
+        XCTAssertEqual(MapTheme.mix("#000000", "#FFFFFF", 0.5), "#808080")
+        XCTAssertEqual(MapTheme.mix("#0A0B0C", "#FFFFFF", 0), "#0A0B0C")
+        // Minimal keeps its greys and only warms up the highways.
+        XCTAssertEqual(MapLook.minimal.theme(dark: false)?.ground, MapTheme.light.ground)
+        XCTAssertNotEqual(MapLook.minimal.theme(dark: false)?.motorwayFill, MapTheme.light.motorwayFill)
+        XCTAssertNotEqual(MapLook.modern.theme(dark: true)?.ground, MapTheme.modernDark.ground)
     }
 }

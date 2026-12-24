@@ -64,6 +64,7 @@ enum TestDrive {
             tabs.selectedIndex = 2
             stages.navigationController?.pushViewController(StageDetailViewController(stage), animated: false)
         case "wide":
+            Preferences.mapLook = .modern
             if #available(iOS 16, *) {
                 later(2) {
                     tabs.view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { NSLog("Kudari: %@", "\($0)") }
@@ -75,7 +76,9 @@ enum TestDrive {
         case "stages": tabs.selectedIndex = 2
         case "settings": tabs.selectedIndex = 3
         case "satellite": Preferences.mapLook = .satellite
-        case "modern": Preferences.mapLook = .modern
+        case "minimal":
+            Preferences.mapLook = .minimal
+            Preferences.tiltedMap = false
         default: break
         }
         if screen == "trip" {

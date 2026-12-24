@@ -64,3 +64,4 @@ show search 12 11-search
 show satellite 12 12-satellite
 drive 20
 show wide 30 13-wide
+show minimal 30 14-minimal-flat

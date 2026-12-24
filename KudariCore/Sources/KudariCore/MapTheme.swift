@@ -10,18 +10,26 @@ public enum MapLook: String, CaseIterable {
     public var detail: String {
         switch self {
         case .minimal: return "Quiet neutral greys"
-        case .modern: return "Colored roads and parks"
+        case .modern: return "Warm colors, 3D buildings"
         case .rally: return "Dirt roads and grass"
         case .satellite: return "Aerial pictures"
         }
     }
 
-    public func styleJSON(dark: Bool) -> String {
+    /// The map style. Only Modern has 3D buildings, as on Android.
+    public func styleJSON(dark: Bool, buildings3D: Bool = false) -> String {
+        theme(dark: dark)?.styleJSON(buildings3D: buildings3D && self == .modern) ?? MapLook.satelliteJSON
+    }
+
+    /// The colors, touched up with Kudari's orange as much as the Android app does for each look.
+    func theme(dark: Bool) -> MapTheme? {
+        let accent = dark ? "#F97316" : "#EA580C"
+        let surface = dark ? "#09090B" : "#FAFAFA"
         switch self {
-        case .minimal: return (dark ? MapTheme.dark : .light).styleJSON
-        case .modern: return (dark ? MapTheme.modernDark : .modernLight).styleJSON
-        case .rally: return (dark ? MapTheme.rallyDark : .rallyLight).styleJSON
-        case .satellite: return MapLook.satelliteJSON
+        case .minimal: return (dark ? MapTheme.dark : .light).tinted(accent: accent, surface: surface, strength: 0.35)
+        case .modern: return (dark ? MapTheme.modernDark : .modernLight).tinted(accent: accent, surface: surface, strength: 1)
+        case .rally: return (dark ? MapTheme.rallyDark : .rallyLight).tinted(accent: accent, surface: surface, strength: 0.35)
+        case .satellite: return nil
         }
     }
 
@@ -47,23 +55,23 @@ public enum MapLook: String, CaseIterable {
 }
 
 /// The colors of a map look, drawn from OpenFreeMap's OpenStreetMap vector tiles. Colors and layers
-/// match the Android app's, with flat buildings only.
+/// match the Android app's.
 public struct MapTheme: Equatable {
-    public let ground: String
-    public let water: String
-    public let park: String
-    public let buildingFill: String
-    public let buildingRim: String
-    public let roadCasing: String
-    public let roadMinor: String
-    public let roadSecondary: String
-    public let roadPrimary: String
-    public let roadPrimaryCasing: String
-    public let motorwayFill: String
-    public let motorwayCasing: String
-    public let rail: String
-    public let labelText: String
-    public let labelHalo: String
+    public private(set) var ground: String
+    public private(set) var water: String
+    public private(set) var park: String
+    public private(set) var buildingFill: String
+    public private(set) var buildingRim: String
+    public private(set) var roadCasing: String
+    public private(set) var roadMinor: String
+    public private(set) var roadSecondary: String
+    public private(set) var roadPrimary: String
+    public private(set) var roadPrimaryCasing: String
+    public private(set) var motorwayFill: String
+    public private(set) var motorwayCasing: String
+    public private(set) var rail: String
+    public private(set) var labelText: String
+    public private(set) var labelHalo: String
 
     public static let light = MapTheme(
         ground: "#FAFAFA",
@@ -174,8 +182,58 @@ public struct MapTheme: Equatable {
     )
 
     /// The full MapLibre style document for this theme.
-    public var styleJSON: String {
-        """
+    /// Blends the colors with the app's own. At full strength the ground, buildings and all roads
+    /// change; below it only the highway accents do.
+    func tinted(accent: String, surface: String, strength: Double) -> MapTheme {
+        func mix(_ a: String, _ b: String, _ share: Double) -> String { MapTheme.mix(a, b, share * strength) }
+        var t = self
+        if strength >= 0.99 {
+            let tintedSurface = mix(surface, accent, 0.10)
+            t.ground = mix(ground, surface, 0.65)
+            t.park = mix(park, tintedSurface, 0.25)
+            t.buildingFill = mix(buildingFill, tintedSurface, 0.45)
+            t.buildingRim = mix(buildingRim, accent, 0.18)
+            t.roadMinor = mix(roadMinor, tintedSurface, 0.25)
+            t.roadSecondary = mix(roadSecondary, tintedSurface, 0.2)
+            t.labelHalo = mix(labelHalo, surface, 0.65)
+        }
+        t.roadPrimaryCasing = mix(roadPrimaryCasing, accent, 0.35)
+        t.motorwayFill = mix(motorwayFill, accent, 0.45)
+        t.motorwayCasing = mix(motorwayCasing, accent, 0.7)
+        return t
+    }
+
+    /// A color between two `#RRGGBB` ones: `share` 0 is the first, 1 the second.
+    static func mix(_ a: String, _ b: String, _ share: Double) -> String {
+        guard let from = Int(a.dropFirst(), radix: 16), let to = Int(b.dropFirst(), radix: 16) else { return a }
+        let mixed = [16, 8, 0].reduce(0) { sum, shift in
+            let x = Double((from >> shift) & 0xFF), y = Double((to >> shift) & 0xFF)
+            return sum | (Int((x + (y - x) * min(1, max(0, share))).rounded()) << shift)
+        }
+        let hex = String(mixed, radix: 16, uppercase: true)
+        return "#" + String(repeating: "0", count: 6 - hex.count) + hex
+    }
+
+    public func styleJSON(buildings3D: Bool = false) -> String {
+        // Raised blocks read a touch lighter than flat ones, so walls and roofs separate.
+        let raised = MapTheme.mix(buildingFill, buildingRim, 0.55)
+        let buildings = buildings3D ? """
+            { "id": "building-3d", "type": "fill-extrusion", "source": "openmaptiles", "source-layer": "building", "minzoom": 14,
+              "filter": ["!=", ["get", "hide_3d"], true],
+              "paint": {
+                "fill-extrusion-color": "\(raised)",
+                "fill-extrusion-height": ["interpolate", ["linear"], ["zoom"], 14, 0, 15, ["coalesce", ["get", "render_height"], 6]],
+                "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+                "fill-extrusion-opacity": 0.92,
+                "fill-extrusion-vertical-gradient": true
+              } },
+            """ : """
+            { "id": "building-flat", "type": "fill", "source": "openmaptiles", "source-layer": "building", "minzoom": 13,
+              "paint": { "fill-color": "\(buildingFill)", "fill-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0, 14, 1] } },
+            { "id": "building-outline", "type": "line", "source": "openmaptiles", "source-layer": "building", "minzoom": 14,
+              "paint": { "line-color": "\(buildingRim)", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.4, 18, 1.4] } },
+            """
+        return """
         {
           "version": 8,
           "name": "Kudari",
@@ -240,11 +298,7 @@ public struct MapTheme: Equatable {
               "layout": { "line-cap": "round", "line-join": "round" },
               "paint": { "line-color": "\(motorwayFill)", "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 5, 1.2, 16, 13, 19, 42] } },
 
-            { "id": "building-flat", "type": "fill", "source": "openmaptiles", "source-layer": "building", "minzoom": 13,
-              "paint": { "fill-color": "\(buildingFill)", "fill-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0, 14, 1] } },
-            { "id": "building-outline", "type": "line", "source": "openmaptiles", "source-layer": "building", "minzoom": 14,
-              "paint": { "line-color": "\(buildingRim)", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.4, 18, 1.4] } },
-
+            \(buildings)
 
             { "id": "road-label", "type": "symbol", "source": "openmaptiles", "source-layer": "transportation_name", "minzoom": 13,
               "filter": ["has", "name"],
