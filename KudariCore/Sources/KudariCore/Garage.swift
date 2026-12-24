@@ -316,6 +316,11 @@ public struct GaragePreset: Equatable {
     public let body: Body
     public let paint: Paint
 
+    public init(body: Body, paint: Paint) {
+        self.body = body
+        self.paint = paint
+    }
+
     public var key: String { "\(body.rawValue)-\(paint.rawValue)" }
     public var name: String { "\(paint.label) \(body.label.lowercased())" }
 
