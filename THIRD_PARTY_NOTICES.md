@@ -7,6 +7,7 @@ Kudari for iPhone is built on open source software, open map data and public web
 | Component | License |
 |---|---|
 | [MapLibre Native for iOS](https://github.com/maplibre/maplibre-native) | BSD 2-Clause License, see [`licenses/MapLibre-BSD.txt`](licenses/MapLibre-BSD.txt) |
+| [libwebp](https://chromium.googlesource.com/webm/libwebp), packaged by [SDWebImage](https://github.com/SDWebImage/libwebp-Xcode) | BSD 3-Clause License, see [`licenses/libwebp-BSD.txt`](licenses/libwebp-BSD.txt) |
 
 ## Fonts
 

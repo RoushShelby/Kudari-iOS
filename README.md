@@ -6,7 +6,9 @@ It records drives, also with the screen off, and shows them with stats, a speed 
 
 Every drive earns XP for the car in your Garage, and most for roads you haven't driven before. The Road Book collects the roads themselves: how twisty each one is and how much of it you've done. Map areas can be saved on Wi-Fi for driving without internet, under Settings.
 
-It has only run in the simulator so far. Live traffic, and starting a drive while the app is closed, are only in the Android app.
+Cars also have cards. Two phones swap them by scanning each other's codes, without internet, and the codes are the same as in the Android app.
+
+It runs at 60 frames a second on the iPhone 6s. Recording a real drive hasn't been tried there yet. Live traffic, and starting a drive while the app is closed, are only in the Android app.
 
 ## Install
 
@@ -32,7 +34,7 @@ Use Xcode 15.4 or 16.4. MapLibre has to stay on version 6, because version 7 nee
 
 ## Credits
 
-Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Tiles by [OpenFreeMap](https://openfreemap.org/) © [OpenMapTiles](https://openmaptiles.org/), drawn with [MapLibre](https://maplibre.org/) (BSD 2-Clause). Fonts: Geist and Saira Condensed, under the SIL Open Font License (see `licenses/`).
+Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Tiles by [OpenFreeMap](https://openfreemap.org/) © [OpenMapTiles](https://openmaptiles.org/), drawn with [MapLibre](https://maplibre.org/) (BSD 2-Clause). Pictures from Android phones are read with [libwebp](https://chromium.googlesource.com/webm/libwebp) (BSD 3-Clause). Fonts: Geist and Saira Condensed, under the SIL Open Font License (see `licenses/`).
 
 ## License
 
