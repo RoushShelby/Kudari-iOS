@@ -2,11 +2,13 @@
 
 An iPhone version of [Kudari](https://github.com/RoushShelby/Kudari), the touge-themed drive tracker for Android. It is a personal build for a jailbroken iPhone 6s on iOS 13.6.1, not an App Store app.
 
-It records drives, also with the screen off, and shows them with stats, a speed graph and a replay. It finds places and gives spoken directions, warns over the speed limit, turns the map into a 3D rally world with pace notes in the Rally look and times rally stages. Drives and stages stay on the phone, and a backup from the Android app can be brought in under Trips.
+It records drives, also with the screen off, and shows them with stats, a speed graph and a replay. It finds places and gives spoken directions, warns over the speed limit, turns the map into a 3D rally world with pace notes in the Rally look and times rally stages. Drives and stages stay on the phone, and a backup from the Android app can be brought in under Trips. A backup made on the iPhone also holds the Garage, friends' cards, groups, stages, places and settings.
 
 Every drive earns XP for the car in your Garage, and most for roads you haven't driven before. The Road Book collects the roads themselves: how twisty each one is and how much of it you've done. Map areas can be saved on Wi-Fi for driving without internet, under Settings.
 
-Cars also have cards. Two phones swap them by scanning each other's codes, without internet, and the codes are the same as in the Android app.
+A car in the Garage is a small toy-like one. Pick a ready-made car, or turn a photo of your own into one: the phone finds the car, cuts it out and squishes it, without sending the photo anywhere.
+
+Cars also have cards. Two phones swap them by scanning each other's codes, without internet, and the codes are the same as in the Android app. Drivers can also form groups by scanning a code. There is no server: a group spreads from phone to phone as its drivers scan each other, and it never holds where anyone is or drives. The Android app doesn't have groups yet.
 
 The controls are glass in the style of newer iPhones: they blur and bend the map behind them, catch the light when the phone is tilted, and can be changed under Settings, Glass. This uses parts of iOS that Apple doesn't document, which is another reason that it isn't an App Store app.
 
@@ -47,7 +49,7 @@ Which Xcode can do what:
 
 Xcode 15 needs macOS 13.5 or 14. Every change is built from a fresh download with Xcode 16.4, 26 and 27; GitHub no longer has Macs with Xcode 15. On a jailbroken iPhone, the install file above works without any of this.
 
-If the install file is already on the phone, Xcode may refuse to replace it. Make a backup under Trips first, then delete the app and press Run again.
+If the install file is already on the phone, Xcode may refuse to replace it. Make a backup in Kudari's settings first, then delete the app and press Run again.
 
 ## Work on the code
 

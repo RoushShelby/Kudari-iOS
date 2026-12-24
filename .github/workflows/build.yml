@@ -120,4 +120,4 @@ jobs:
           gh release delete "${TAG%-test}-untested" --cleanup-tag --yes 2>/dev/null || true
           gh release create "$TAG" build/Kudari.ipa build/screens/* \
             --prerelease --target "$SHA" --title "Kudari for iPhone, $TAG" \
-            --notes "Build ${{ github.run_number }} of ${SHA:0:7}, for a jailbroken iPhone with AppSync Unified."
+            --notes "Build ${{ github.run_number }} of ${SHA:0:7}, for a jailbroken iPhone with AppSync Unified. The test car in the pictures was photographed by stebbi66, CC BY 2.0, https://www.flickr.com/photos/28361207@N08/3679100484."

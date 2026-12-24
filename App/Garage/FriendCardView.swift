@@ -76,8 +76,8 @@ final class FriendCardView: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    /// `photo` stands in for a picture that isn't in the binder, on the driver's own card.
-    func show(_ card: FriendCard, photo: UIImage? = nil) {
+    /// `photo` and `art` stand in for pictures that aren't in the binder, on the driver's own card.
+    func show(_ card: FriendCard, photo: UIImage? = nil, art: UIImage? = nil) {
         let color = UIColor(rgb: card.accentRgb ?? card.rarity.rgb)
         layer.borderColor = color.cgColor
         name.text = card.carName
@@ -90,7 +90,7 @@ final class FriendCardView: UIView {
 
         let binder = FriendBinder.shared
         scene.image = photo ?? binder.picture(card.scene, of: card) ?? UIImage(named: "scene-\(card.room.rawValue).jpg")
-        car.image = card.preset.flatMap { UIImage(named: "\($0.key).png") } ?? binder.picture(card.picture, of: card)
+        car.image = photo != nil ? nil : art ?? card.preset.flatMap { UIImage(named: "\($0.key).png") } ?? binder.cutOut(of: card)
         shine.finish = card.finish
 
         stats.arrangedSubviews.forEach { $0.removeFromSuperview() }

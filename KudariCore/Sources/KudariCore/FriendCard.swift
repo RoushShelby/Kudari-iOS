@@ -142,12 +142,13 @@ public struct FriendCard: Equatable {
 
     init(id: String) { self.id = id }
 
-    /// The card for one of the driver's own cars. A photo of the real car travels as `photo`.
-    public init(_ car: GarageCar, _ progress: GarageProgress, driver: String, style: CardStyle, photo: Data?) {
+    /// The card for one of the driver's own cars. Its own chibi picture travels as `art`, and a photo
+    /// of the real car, which takes its place, as `photo`. Without either, friends see a ready-made car.
+    public init(_ car: GarageCar, _ progress: GarageProgress, driver: String, style: CardStyle, art: Data? = nil, photo: Data?) {
         id = car.id
         self.driver = FriendCard.cleanDriver(driver)
         carName = FriendCard.cleanCarName(car.name)
-        presetKey = car.preset == nil ? "" : car.presetKey
+        presetKey = photo != nil || (car.preset == nil && art != nil) ? "" : (car.preset ?? .standIn).key
         backgroundKey = car.scene.rawValue
         xp = progress.xp
         stats = style.stats.map { stat in
@@ -157,7 +158,8 @@ public struct FriendCard: Equatable {
             case .newRoad: return Stat(stat: stat, value: Int64(progress.newRoadMiles * 1609.344))
             }
         }
-        scene = car.preset == nil ? photo.map(CardPicture.init) : nil
+        scene = photo.map(CardPicture.init)
+        picture = presetKey.isEmpty && photo == nil ? art.map(CardPicture.init) : nil
         finishKey = style.finish?.rawValue ?? ""
         accentRgb = style.accentRgb
     }
@@ -195,6 +197,7 @@ public enum FriendCardCode {
     static let pieceBytes = 300
     private static let maxPieces = 64
     private static let maxPieceBytes = 4_000
+    private static let maxCarBytes = 60_000
     private static let maxPictureBytes = 90_000
 
     private enum Kind { static let card: UInt8 = 1, piece: UInt8 = 2, link: UInt8 = 3 }
@@ -215,6 +218,7 @@ public enum FriendCardCode {
     public enum Scan {
         case card(FriendCard)
         case piece(Piece)
+        case group(GroupCode.Head)
         /// An Android phone waiting to swap over Google's phone-to-phone link, which iPhones can't join.
         case link
         /// Made by a newer Kudari that this one can't read.
@@ -285,6 +289,7 @@ public enum FriendCardCode {
         case Kind.card: return card(Reader(bytes[2...])).map(Scan.card) ?? .notACard
         case Kind.piece: return piece(bytes).map(Scan.piece) ?? .notACard
         case Kind.link: return .link
+        case GroupCode.kind: return GroupCode.head(Reader(bytes[2...])).map(Scan.group) ?? .notACard
         default: return .needsUpdate
         }
     }
@@ -326,7 +331,7 @@ public enum FriendCardCode {
             case Tag.picture, Tag.scene:
                 guard let sum = value.number(), let size = value.number() else { return nil }
                 // The card still works without a picture this version can't take.
-                guard sum <= UInt64(UInt32.max), (1...UInt64(maxPictureBytes)).contains(size) else { continue }
+                guard sum <= UInt64(UInt32.max), (1...UInt64(tag == Tag.picture ? maxCarBytes : maxPictureBytes)).contains(size) else { continue }
                 let picture = CardPicture(checksum: UInt32(sum), bytes: Int(size))
                 if tag == Tag.picture { card.picture = picture } else { card.scene = picture }
             case Tag.accent:
@@ -338,15 +343,11 @@ public enum FriendCardCode {
             default: break
             }
         }
-        // The id names files on this phone, so only a plain one will do.
-        let isPlain = (1...64).contains(card.id.utf8.count) && card.id.utf8.allSatisfy {
-            (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0) || $0 == 45
-        }
-        return isPlain ? card : nil
+        return GarageCar.isPlainId(card.id) ? card : nil
     }
 
     /// Seven bits a byte, lowest first; the top bit says that more follow.
-    private static func number(_ value: UInt64) -> [UInt8] {
+    static func number(_ value: UInt64) -> [UInt8] {
         var rest = value, out: [UInt8] = []
         while rest > 0x7F {
             out.append(UInt8(rest & 0x7F) | 0x80)
@@ -355,7 +356,7 @@ public enum FriendCardCode {
         return out + [UInt8(rest)]
     }
 
-    private struct Reader {
+    struct Reader {
         private var rest: ArraySlice<UInt8>
         init(_ bytes: ArraySlice<UInt8>) { rest = bytes }
 
@@ -378,7 +379,9 @@ public enum FriendCardCode {
             return Reader(rest.prefix(Int(length)))
         }
 
+        var bytes: [UInt8] { Array(rest) }
         func text() -> String { String(decoding: rest, as: UTF8.self) }
+        func hex() -> String { rest.map { String(format: "%02x", $0) }.joined() }
     }
 
     /// CRC-32, as in zip files.
@@ -443,8 +446,7 @@ public final class FriendCardReceiver {
     }
 
     private var card: FriendCard?
-    private var pieces: [UInt32: [Data?]] = [:]
-    private var complete: [UInt32: Data] = [:]
+    private let pieces = PieceCollector()
 
     public init() {}
 
@@ -452,26 +454,45 @@ public final class FriendCardReceiver {
     public func accept(_ scan: FriendCardCode.Scan) -> State? {
         switch scan {
         case .card(let new): card = new
-        case .piece(let piece) where complete[piece.checksum] == nil:
-            // Pieces of other cards the camera passed over are dropped at some point.
-            if pieces[piece.checksum] == nil, pieces.count >= 4 { pieces.removeAll() }
-            if pieces[piece.checksum]?.count != piece.count { pieces[piece.checksum] = Array(repeating: nil, count: piece.count) }
-            pieces[piece.checksum]?[piece.index] = piece.data
+        case .piece(let piece): pieces.add(piece)
         default: break
         }
         guard let card = card else { return nil }
         let wanted = [card.picture, card.scene].compactMap { $0 }
         var have = 0, total = 0
+        var pictures: [UInt32: Data] = [:]
         for picture in wanted {
-            putTogether(picture)
-            let count = FriendCardCode.pieces(picture.bytes)
-            total += count
-            have += complete[picture.checksum] != nil ? count : min(count, pieces[picture.checksum]?.filter { $0 != nil }.count ?? 0)
+            let state = pieces.state(of: picture)
+            total += state.total
+            have += state.have
+            pictures[picture.checksum] = pieces.whole(picture)
         }
-        return State(
-            card: card, have: have, total: total, isDone: wanted.allSatisfy { complete[$0.checksum] != nil },
-            pictures: complete.filter { sum, _ in wanted.contains { $0.checksum == sum } }
-        )
+        return State(card: card, have: have, total: total, isDone: wanted.allSatisfy { pictures[$0.checksum] != nil }, pictures: pictures)
+    }
+}
+
+/// Puts together what is too big for one code.
+final class PieceCollector {
+    private var pieces: [UInt32: [Data?]] = [:]
+    private var complete: [UInt32: Data] = [:]
+
+    func add(_ piece: FriendCardCode.Piece) {
+        guard complete[piece.checksum] == nil else { return }
+        // Pieces of other codes the camera passed over are dropped at some point.
+        if pieces[piece.checksum] == nil, pieces.count >= 4 { pieces.removeAll() }
+        if pieces[piece.checksum]?.count != piece.count { pieces[piece.checksum] = Array(repeating: nil, count: piece.count) }
+        pieces[piece.checksum]?[piece.index] = piece.data
+    }
+
+    func state(of picture: CardPicture) -> (have: Int, total: Int) {
+        putTogether(picture)
+        let count = FriendCardCode.pieces(picture.bytes)
+        return (complete[picture.checksum] != nil ? count : min(count, pieces[picture.checksum]?.filter { $0 != nil }.count ?? 0), count)
+    }
+
+    func whole(_ picture: CardPicture) -> Data? {
+        putTogether(picture)
+        return complete[picture.checksum]
     }
 
     private func putTogether(_ picture: CardPicture) {

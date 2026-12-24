@@ -6,7 +6,7 @@ final class CarMarkerView: UIView {
     private let arrow = CAShapeLayer()
     private let disc = CAShapeLayer()
     private let car = UIImageView()
-    private var carId: String?
+    private var shown: GarageCar?
     private var isPhoto = false
     private var facesRight = false
 
@@ -34,13 +34,14 @@ final class CarMarkerView: UIView {
 
     /// Draws a car, or the arrow for nil.
     func show(_ new: GarageCar?) {
-        guard new == nil || new?.id != carId else { return }
-        carId = new?.id
+        guard new == nil || new != shown else { return }
+        shown = new
         let picture = new.flatMap(GarageStore.shared.picture)
-        isPhoto = new?.preset == nil
+        isPhoto = new?.photoFirst ?? true
         car.isHidden = picture == nil
         car.transform = .identity
         facesRight = false
+        defer { mirror() }
         let shape = UIBezierPath()
         if let picture = picture {
             // The arrow becomes a small tip on a circle around the car, pointing the way it goes.
@@ -79,6 +80,12 @@ final class CarMarkerView: UIView {
         let right = GarageCar.facesRight(screenHeading: heading, before: facesRight)
         guard right != facesRight else { return }
         facesRight = right
-        car.transform = right ? CGAffineTransform(scaleX: -1, y: 1) : .identity
+        mirror()
+    }
+
+    /// Turns the picture around when it doesn't face the way the car goes.
+    private func mirror() {
+        let artFacesRight = shown.map { $0.preset == nil && $0.artFacesRight } ?? false
+        car.transform = !isPhoto && facesRight != artFacesRight ? CGAffineTransform(scaleX: -1, y: 1) : .identity
     }
 }

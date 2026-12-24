@@ -16,9 +16,12 @@
 		0D44E21059BD7F012AF9F37D /* LocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EF9D4BBD1773B9EA9367BE5 /* LocationService.swift */; };
 		1047AAB9669487F658E6E4F4 /* CardLookViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1ECD0B9107EFA2D904E39752 /* CardLookViewController.swift */; };
 		16D94E6143358D5778AD7046 /* CardBackView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70AC520C36E28A4AC290DCF5 /* CardBackView.swift */; };
+		1A048AEED758AAC22D584467 /* CarFinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 150F95414C971E250B09C120 /* CarFinder.swift */; };
 		1A23FB03DEA3F890BEB02A8A /* OfflineMaps.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86428447948E489E5EA3985A /* OfflineMaps.swift */; };
 		1E268431D7C6352DDF883754 /* SwapViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DA8B58063F5A8730C4B1D79 /* SwapViewController.swift */; };
 		1F0AFC93703ECDDD8229C2B7 /* scene-minimal.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 1F1848CC4CCD257E4ED6E4AC /* scene-minimal.jpg */; };
+		2253A3198A52DBE1BC476F58 /* GroupStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACEDFA37E58C49E60ACBA06C /* GroupStore.swift */; };
+		25441219C2E612CCA2E2FA75 /* SquishStageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EC317EBE2382127AB9DFC21 /* SquishStageView.swift */; };
 		2A82BCA51B5E3CE8D83D1AC4 /* DriveViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81ED1D7C9514ADE130E147F1 /* DriveViews.swift */; };
 		2B7679AED1F29813C8F35382 /* libwebp-BSD.txt in Resources */ = {isa = PBXBuildFile; fileRef = 49BBC354CD0C818B957B9E52 /* libwebp-BSD.txt */; };
 		32ACA1039C706C9E4F8DF253 /* SearchViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 968B5E5D10686E200BD71C3C /* SearchViewController.swift */; };
@@ -43,9 +46,11 @@
 		5AA07A5F6C2344675ED319F3 /* RoadBookViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21CE34BC35B5BEBEB6A8C780 /* RoadBookViewController.swift */; };
 		5AA401AFBBE0A22C5FA0A499 /* FriendCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D2F8C2CB3DBBE8B8142DDB8 /* FriendCardView.swift */; };
 		62B3FFF89176178C89375E5A /* BinderViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3576616C9D82FA60F6474EE /* BinderViewController.swift */; };
+		6873FED84D7D358123655880 /* MagicTouch-Apache.txt in Resources */ = {isa = PBXBuildFile; fileRef = AD8F8CE6F526B39BECA928D8 /* MagicTouch-Apache.txt */; };
 		6CBD4390CEB7040A41109B2E /* hatch-yellow.png in Resources */ = {isa = PBXBuildFile; fileRef = 39A910A4AC5F453BA4A61727 /* hatch-yellow.png */; };
 		6D8608A30463FC24AA916530 /* FloatingTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAF7A46DD61B0FBBBB208FB1 /* FloatingTabs.swift */; };
 		6FCBF9CE9C702CA2D91ED72F /* DriveCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2831D4E419026C19E44DDDBA /* DriveCardView.swift */; };
+		7377852D05EF6EB280C6955B /* CarFinder.mlmodel in Sources */ = {isa = PBXBuildFile; fileRef = A64EBD1E4A0892AE02060F6D /* CarFinder.mlmodel */; };
 		76ECEADAF179F3530C29F374 /* CarMarkerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75E7F8F31E303D265C4B9A12 /* CarMarkerView.swift */; };
 		771FFF98A84D7C0298C867C5 /* Glass.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA44BE601152AC5C19DC8D5E /* Glass.swift */; };
 		77306B2FE9CDD55B976E3F4F /* MapLibre-BSD.txt in Resources */ = {isa = PBXBuildFile; fileRef = 9E953AD608C9E7B2DB30930F /* MapLibre-BSD.txt */; };
@@ -53,11 +58,13 @@
 		83074571D011AF88E6A9E9D3 /* SettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84396FEE9AD0B4FB7412D0F0 /* SettingsViewController.swift */; };
 		886DCDA5D9807B8BFA3D066E /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = 69A9FCDF60F4112310709C8F /* MapLibre */; };
 		8E6B6B58C8D4D94400A10E5A /* ShareCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA5AA120FF7C97B259E65CEA /* ShareCard.swift */; };
+		90836231484A94D77100D3DB /* PhoneBackup+App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4262CA6E4ED02E650E9B44C3 /* PhoneBackup+App.swift */; };
 		94EB43209DF1D97EE3CD8F10 /* TripsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC42898135D9C4A2EEBA0BFA /* TripsViewController.swift */; };
 		95357048D89CCEB5DB0C8976 /* RouteService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A72AC429EBBAFEFFB62F706C /* RouteService.swift */; };
 		983BE33E19F03E12400D21E9 /* AddCarViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31ACD665D52FD1FB4362913 /* AddCarViewController.swift */; };
 		984BE3D951A4F8FF45D27CB6 /* GarageSceneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE0D42155CA95965463787BA /* GarageSceneView.swift */; };
 		A035ACF41FD3DE0505A9908D /* RoadBookStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A55AA4385452BC717B1908D2 /* RoadBookStore.swift */; };
+		AB7FAE5A9843FAAC564C92EB /* SquishViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D9283114C4DB1ADFB07E3BD /* SquishViewController.swift */; };
 		ACE9535B81BAA31567BE6AEE /* OfflineMapsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 538809AFB6D2C25D7A33FC87 /* OfflineMapsViewController.swift */; };
 		AFA1024EB66B7E05524C82B3 /* Geist-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = CC67C7249C77528178B57919 /* Geist-Medium.ttf */; };
 		AFD81323FFF5CE9ADD3E89AC /* StageDetailViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB319CD62685C3C7BCAEEAF7 /* StageDetailViewController.swift */; };
@@ -75,6 +82,7 @@
 		DCE12760E99062525BD01F9C /* MotionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5320E86F4B5A205DFF4F3DF6 /* MotionService.swift */; };
 		DEB8F77A5BD905004D84051C /* Storage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01594C2112A990B645173F8C /* Storage.swift */; };
 		E18F50AE6586EB9649D17BAE /* TestDrive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 105C1B8136C1B65F92ABF37E /* TestDrive.swift */; };
+		E1EBA6222A54CCB4696C7C41 /* GroupsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F8BC83EF909D9BC694BCA4F /* GroupsViewController.swift */; };
 		E30BE5C9F49D9D18014E4C50 /* coupe-yellow.png in Resources */ = {isa = PBXBuildFile; fileRef = 99455C21E77AB82FCF635FDE /* coupe-yellow.png */; };
 		E656F0FE7AC53A28ACF299FA /* DriveSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FCDA92FA1BD41737D5EB7AD /* DriveSession.swift */; };
 		E6CE1400C4D8B499392EBF7E /* ListViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20DEC9D9560BDC5F51346A48 /* ListViewController.swift */; };
@@ -94,6 +102,7 @@
 		1157C32EBAC450E203305F13 /* DriveCompleteViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriveCompleteViewController.swift; sourceTree = "<group>"; };
 		12C2CCFED232B52C2E052DEE /* RallyScenery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RallyScenery.swift; sourceTree = "<group>"; };
 		1316E7BA2E80BA80F09B55BD /* sedan-red.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "sedan-red.png"; sourceTree = "<group>"; };
+		150F95414C971E250B09C120 /* CarFinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarFinder.swift; sourceTree = "<group>"; };
 		1DA8B58063F5A8730C4B1D79 /* SwapViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwapViewController.swift; sourceTree = "<group>"; };
 		1ECD0B9107EFA2D904E39752 /* CardLookViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardLookViewController.swift; sourceTree = "<group>"; };
 		1F1848CC4CCD257E4ED6E4AC /* scene-minimal.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "scene-minimal.jpg"; sourceTree = "<group>"; };
@@ -105,6 +114,7 @@
 		39A910A4AC5F453BA4A61727 /* hatch-yellow.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "hatch-yellow.png"; sourceTree = "<group>"; };
 		40DE90AE78B538FCBD2B2B5F /* LICENSE */ = {isa = PBXFileReference; path = LICENSE; sourceTree = "<group>"; };
 		40EA7F34FE66972483329F2A /* Preferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Preferences.swift; sourceTree = "<group>"; };
+		4262CA6E4ED02E650E9B44C3 /* PhoneBackup+App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PhoneBackup+App.swift"; sourceTree = "<group>"; };
 		439FC5E93F17DAAC58938945 /* StagesViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StagesViewController.swift; sourceTree = "<group>"; };
 		49BBC354CD0C818B957B9E52 /* libwebp-BSD.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "libwebp-BSD.txt"; sourceTree = "<group>"; };
 		4D2F8C2CB3DBBE8B8142DDB8 /* FriendCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendCardView.swift; sourceTree = "<group>"; };
@@ -116,11 +126,14 @@
 		53BC01F45F3AF8C47F536117 /* Net.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Net.swift; sourceTree = "<group>"; };
 		65CEB4816EF2CB44C993080F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		6C4F9893821DD33F9862A302 /* scene-rally.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "scene-rally.jpg"; sourceTree = "<group>"; };
+		6D9283114C4DB1ADFB07E3BD /* SquishViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SquishViewController.swift; sourceTree = "<group>"; };
 		6F0FFE4AB9FBBFF9DD975E03 /* VoiceSpeaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceSpeaker.swift; sourceTree = "<group>"; };
+		6F8BC83EF909D9BC694BCA4F /* GroupsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupsViewController.swift; sourceTree = "<group>"; };
 		70AC520C36E28A4AC290DCF5 /* CardBackView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardBackView.swift; sourceTree = "<group>"; };
 		74D9B6363335E7F9608F210A /* TouchWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchWatcher.swift; sourceTree = "<group>"; };
 		75E7F8F31E303D265C4B9A12 /* CarMarkerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarMarkerView.swift; sourceTree = "<group>"; };
 		7DC28BC66A674402C5E2B28A /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
+		7EC317EBE2382127AB9DFC21 /* SquishStageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SquishStageView.swift; sourceTree = "<group>"; };
 		81ED1D7C9514ADE130E147F1 /* DriveViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriveViews.swift; sourceTree = "<group>"; };
 		82A480AC5FAEC7152BA2201F /* VoiceSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceSearch.swift; sourceTree = "<group>"; };
 		82B5BE8BC5B5821FC6060014 /* scene-garage.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "scene-garage.jpg"; sourceTree = "<group>"; };
@@ -143,8 +156,11 @@
 		A3AC3F62B488571E28C05735 /* SpeedGraphView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeedGraphView.swift; sourceTree = "<group>"; };
 		A55AA4385452BC717B1908D2 /* RoadBookStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoadBookStore.swift; sourceTree = "<group>"; };
 		A5DE1DAC15A3616E8B3E269D /* DriveMapViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriveMapViewController.swift; sourceTree = "<group>"; };
+		A64EBD1E4A0892AE02060F6D /* CarFinder.mlmodel */ = {isa = PBXFileReference; lastKnownFileType = file.mlmodel; path = CarFinder.mlmodel; sourceTree = "<group>"; };
 		A67087E4989AA87DFFBD5AA3 /* sedan-blue.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "sedan-blue.png"; sourceTree = "<group>"; };
 		A72AC429EBBAFEFFB62F706C /* RouteService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteService.swift; sourceTree = "<group>"; };
+		ACEDFA37E58C49E60ACBA06C /* GroupStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupStore.swift; sourceTree = "<group>"; };
+		AD8F8CE6F526B39BECA928D8 /* MagicTouch-Apache.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "MagicTouch-Apache.txt"; sourceTree = "<group>"; };
 		B0553F7D7836F218C4DADD4F /* ListStores.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListStores.swift; sourceTree = "<group>"; };
 		B23A1FAA4AB679A3BFEF594E /* hatch-red.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "hatch-red.png"; sourceTree = "<group>"; };
 		B910404DCEC9F99567D8C36C /* coupe-red.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "coupe-red.png"; sourceTree = "<group>"; };
@@ -204,6 +220,7 @@
 				5320E86F4B5A205DFF4F3DF6 /* MotionService.swift */,
 				53BC01F45F3AF8C47F536117 /* Net.swift */,
 				86428447948E489E5EA3985A /* OfflineMaps.swift */,
+				4262CA6E4ED02E650E9B44C3 /* PhoneBackup+App.swift */,
 				F3028F7D0B4A4737FB862151 /* PlaceSearchService.swift */,
 				40EA7F34FE66972483329F2A /* Preferences.swift */,
 				A2379BEA52F19E47D4F1FC5E /* RoadTileStore.swift */,
@@ -221,6 +238,7 @@
 			children = (
 				C4AF4073E17CA09C3B41B4A1 /* Geist-OFL.txt */,
 				49BBC354CD0C818B957B9E52 /* libwebp-BSD.txt */,
+				AD8F8CE6F526B39BECA928D8 /* MagicTouch-Apache.txt */,
 				9E953AD608C9E7B2DB30930F /* MapLibre-BSD.txt */,
 				91817033D69DC363298A6326 /* SairaCondensed-OFL.txt */,
 			);
@@ -353,13 +371,19 @@
 				E3576616C9D82FA60F6474EE /* BinderViewController.swift */,
 				70AC520C36E28A4AC290DCF5 /* CardBackView.swift */,
 				1ECD0B9107EFA2D904E39752 /* CardLookViewController.swift */,
+				A64EBD1E4A0892AE02060F6D /* CarFinder.mlmodel */,
+				150F95414C971E250B09C120 /* CarFinder.swift */,
 				04751A9ABB7D0EA31D8B93AB /* FriendBinder.swift */,
 				4D2F8C2CB3DBBE8B8142DDB8 /* FriendCardView.swift */,
 				BE0D42155CA95965463787BA /* GarageSceneView.swift */,
 				C2FE7D857C49487D07B625A2 /* GarageStore.swift */,
 				893B4495EFC5AD12B103FBF6 /* GarageViewController.swift */,
+				ACEDFA37E58C49E60ACBA06C /* GroupStore.swift */,
+				6F8BC83EF909D9BC694BCA4F /* GroupsViewController.swift */,
 				A55AA4385452BC717B1908D2 /* RoadBookStore.swift */,
 				21CE34BC35B5BEBEB6A8C780 /* RoadBookViewController.swift */,
+				7EC317EBE2382127AB9DFC21 /* SquishStageView.swift */,
+				6D9283114C4DB1ADFB07E3BD /* SquishViewController.swift */,
 				1DA8B58063F5A8730C4B1D79 /* SwapViewController.swift */,
 				D05A7E091C9DF4760ECDEE20 /* Pictures */,
 			);
@@ -448,6 +472,7 @@
 				39E7B297AB86165E562073B9 /* Geist-OFL.txt in Resources */,
 				4B88E635220FFFA2C049F568 /* LICENSE in Resources */,
 				051DEA5E38CDA4D9AB80B2A4 /* LaunchScreen.storyboard in Resources */,
+				6873FED84D7D358123655880 /* MagicTouch-Apache.txt in Resources */,
 				77306B2FE9CDD55B976E3F4F /* MapLibre-BSD.txt in Resources */,
 				3B9BFC286ADEAD32BCA07CCA /* SairaCondensed-Bold.ttf in Resources */,
 				3C64E18BA3FD7F22C1443454 /* SairaCondensed-OFL.txt in Resources */,
@@ -477,6 +502,8 @@
 				983BE33E19F03E12400D21E9 /* AddCarViewController.swift in Sources */,
 				0411C46F7A02730E7231ADE2 /* AppDelegate.swift in Sources */,
 				62B3FFF89176178C89375E5A /* BinderViewController.swift in Sources */,
+				7377852D05EF6EB280C6955B /* CarFinder.mlmodel in Sources */,
+				1A048AEED758AAC22D584467 /* CarFinder.swift in Sources */,
 				76ECEADAF179F3530C29F374 /* CarMarkerView.swift in Sources */,
 				16D94E6143358D5778AD7046 /* CardBackView.swift in Sources */,
 				1047AAB9669487F658E6E4F4 /* CardLookViewController.swift in Sources */,
@@ -495,6 +522,8 @@
 				DBF3CEEBB244C53A499928DB /* GarageViewController.swift in Sources */,
 				771FFF98A84D7C0298C867C5 /* Glass.swift in Sources */,
 				C3C7E046890897EECF648320 /* GlassViewController.swift in Sources */,
+				2253A3198A52DBE1BC476F58 /* GroupStore.swift in Sources */,
+				E1EBA6222A54CCB4696C7C41 /* GroupsViewController.swift in Sources */,
 				59D7177CDFAE61B55E45D477 /* ListStores.swift in Sources */,
 				E6CE1400C4D8B499392EBF7E /* ListViewController.swift in Sources */,
 				0D44E21059BD7F012AF9F37D /* LocationService.swift in Sources */,
@@ -503,6 +532,7 @@
 				816A265F01450DF29CEC11E4 /* Net.swift in Sources */,
 				1A23FB03DEA3F890BEB02A8A /* OfflineMaps.swift in Sources */,
 				ACE9535B81BAA31567BE6AEE /* OfflineMapsViewController.swift in Sources */,
+				90836231484A94D77100D3DB /* PhoneBackup+App.swift in Sources */,
 				4D8645CA22F093A97AE08CBB /* PlaceSearchService.swift in Sources */,
 				D89801A478FCC0D1B7A16A8E /* Preferences.swift in Sources */,
 				E71D8E9701661B56974E134C /* RallyScenery.swift in Sources */,
@@ -515,6 +545,8 @@
 				FA97BD69611FB4B2712F0CB7 /* SetupViewController.swift in Sources */,
 				8E6B6B58C8D4D94400A10E5A /* ShareCard.swift in Sources */,
 				3CB80F6B28A1E2D9B0C797E6 /* SpeedGraphView.swift in Sources */,
+				25441219C2E612CCA2E2FA75 /* SquishStageView.swift in Sources */,
+				AB7FAE5A9843FAAC564C92EB /* SquishViewController.swift in Sources */,
 				AFD81323FFF5CE9ADD3E89AC /* StageDetailViewController.swift in Sources */,
 				01FA0E0B210AC1CF965EC589 /* StagesViewController.swift in Sources */,
 				DEB8F77A5BD905004D84051C /* Storage.swift in Sources */,

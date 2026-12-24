@@ -1,7 +1,6 @@
 name: Quick look
 
-# Pictures of the glass in minutes, for trying out how it looks. Runs for commits with [look] in the
-# message. It makes no install file: that only comes from "Build and test".
+# Pictures of what is being worked on, in minutes. Runs for commits with [look] in the message. It makes no install file: that only comes from "Build and test".
 on:
   push:
     branches: ['claude/**']
@@ -15,7 +14,7 @@ permissions:
 
 jobs:
   look:
-    name: Glass pictures
+    name: Pictures
     if: contains(github.event.head_commit.message, '[look]')
     runs-on: macos-26
     timeout-minutes: 30
@@ -35,4 +34,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete look --cleanup-tag --yes 2>/dev/null || true
-          gh release create look build/look/* --prerelease --target "$GITHUB_SHA" --title "Glass pictures" --notes "Only pictures, of ${GITHUB_SHA:0:7}."
+          gh release create look build/look/* --prerelease --target "$GITHUB_SHA" --title "Pictures" --notes "Only pictures, of ${GITHUB_SHA:0:7}. The test car was photographed by stebbi66, CC BY 2.0, https://www.flickr.com/photos/28361207@N08/3679100484."

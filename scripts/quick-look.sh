@@ -1,5 +1,5 @@
 #!/bin/bash
-# Takes a few pictures of the glass over the map. Usage: quick-look.sh Kudari.app output-folder
+# Takes a few pictures of what is being worked on. Usage: quick-look.sh Kudari.app output-folder
 set -euo pipefail
 app=$1
 out=$2
@@ -10,6 +10,7 @@ xcrun simctl bootstatus "$device" -b >/dev/null
 xcrun simctl install "$device" "$app"
 xcrun simctl privacy "$device" grant location "$id"
 xcrun simctl location "$device" set 30.2500,-97.7500
+"$(dirname "$0")/test-photo.sh" "$device" "$id"
 
 show() {
   xcrun simctl terminate "$device" "$id" 2>/dev/null || true
@@ -17,16 +18,22 @@ show() {
   sleep "$2"
   xcrun simctl io "$device" screenshot "$out/$3.png"
 }
-show plan 25 1-liquid
-show lens 12 2-lens
+show add-car 14 1-add-car
+xcrun simctl io "$device" recordVideo --codec h264 "$out/squish.mp4" &
+film=$!
+sleep 1
+show squish 22 2-squish
+kill -INT "$film"
+wait "$film" || true
+show squish-edit 26 3-cut-out
+show squish-wheels 26 4-wheels
+show squish-done 28 5-garage
+show garage 10 6-garage
+show group 10 8-group
+show groups 8 9-groups
+show group-code 8 10-group-code
+show trips 8 11-trips
+show settings 6 12-settings
 xcrun simctl ui "$device" appearance dark
-sleep 4
-xcrun simctl io "$device" screenshot "$out/3-dark.png"
-xcrun simctl ui "$device" appearance light
-show glass-page 14 4-page
-sleep 5
-show glass-clear 12 5-clear
-sleep 6
-show glass-frosted 12 6-frosted
-sleep 6
-show satellite 14 7-satellite
+show squish 24 7-squish-dark
+xcrun simctl spawn "$device" log show --last 5m --predicate 'process == "Kudari" AND (eventMessage CONTAINS "Kudari" OR eventMessage CONTAINS[c] "coreml")' 2>/dev/null | tail -30 > "$out/log.txt" || true

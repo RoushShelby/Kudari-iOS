@@ -3,19 +3,31 @@ import UIKit
 
 /// All saved drives, newest first, under their totals.
 final class TripsViewController: ListViewController {
-    private var trips: [Trip] { TripStore.shared.summaries }
+    /// The drives of each month, newest first.
+    private var months: [(title: String, trips: [Trip])] = []
 
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "Trips"
         navigationItem.rightBarButtonItem = .round("ellipsis", "Import and back up", self, #selector(showMenu))
+        tableView.register(RouteCell.self, forCellReuseIdentifier: "trip")
+        tableView.estimatedRowHeight = 84
         let center = NotificationCenter.default
-        center.addObserver(self, selector: #selector(reload), name: TripStore.changed, object: nil)
-        center.addObserver(self, selector: #selector(reload), name: Preferences.changed, object: nil)
+        for name in [TripStore.changed, Preferences.changed, GarageStore.changed] {
+            center.addObserver(self, selector: #selector(reload), name: name, object: nil)
+        }
         reload()
     }
 
     @objc private func reload() {
+        let trips = TripStore.shared.summaries
+        let month = DateFormatter()
+        month.setLocalizedDateFormatFromTemplate("MMMMyyyy")
+        months = []
+        for trip in trips {
+            let title = month.string(from: Date(timeIntervalSince1970: Double(trip.createdAtMs) / 1000))
+            if months.last?.title == title { months[months.count - 1].trips.append(trip) } else { months.append((title, [trip])) }
+        }
         showEmpty(
             "car.fill", "No Drives Yet", "Press Start drive, or just drive: Kudari starts by itself.",
             when: trips.isEmpty && TripStore.shared.isLoaded
@@ -23,33 +35,45 @@ final class TripsViewController: ListViewController {
         tableView.reloadData()
     }
 
+    private func trip(_ path: IndexPath) -> Trip { months[path.section - 1].trips[path.row] }
+
     // MARK: Table
 
-    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { trips.count }
+    // First the totals, then the months.
+    override func numberOfSections(in tableView: UITableView) -> Int { months.isEmpty ? 0 : months.count + 1 }
 
-    override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
-        guard !trips.isEmpty else { return nil }
-        let meters = trips.reduce(0) { $0 + $1.distanceMeters }
-        let seconds = trips.reduce(0) { $0 + $1.durationSeconds }
-        return "\(trips.count) \(trips.count == 1 ? "drive" : "drives"), "
-            + "\(TripInfo.distanceLeft(meters, metric: Preferences.metric)), \(TripInfo.timeLeft(Double(seconds)))"
-    }
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { section == 0 ? 1 : months[section - 1].trips.count }
+
+    override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? { section == 0 ? nil : months[section - 1].title }
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        let trip = trips[indexPath.row]
-        let cell = tableView.dequeueReusableCell(withIdentifier: "trip") ?? RowCell(style: .subtitle, reuseIdentifier: "trip")
-        cell.textLabel?.text = trip.title
-        cell.detailTextLabel?.text = [
-            TripText.date(trip),
-            UnitFormatter.distance(trip.distanceMeters, metric: Preferences.metric),
-            UnitFormatter.duration(trip.durationSeconds),
-            "top \(UnitFormatter.speed(mph: trip.maxSpeedMph, metric: Preferences.metric))"
-        ].joined(separator: ", ")
-        cell.accessoryType = .disclosureIndicator
+        let metric = Preferences.metric
+        guard indexPath.section > 0 else {
+            let trips = months.flatMap { $0.trips }
+            let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
+            cell.selectionStyle = .none
+            let stats = StatsRow([
+                (trips.count == 1 ? "Drive" : "Drives", "\(trips.count)"),
+                ("Distance", TripInfo.distanceLeft(trips.reduce(0) { $0 + $1.distanceMeters }, metric: metric)),
+                ("Time", TripInfo.timeLeft(Double(trips.reduce(0) { $0 + $1.durationSeconds })))
+            ])
+            cell.contentView.addSubview(stats)
+            stats.pin(to: cell.contentView, insets: UIEdgeInsets(top: 14, left: 14, bottom: 14, right: 14))
+            return cell
+        }
+        let trip = self.trip(indexPath)
+        let cell = tableView.dequeueReusableCell(withIdentifier: "trip", for: indexPath)
+        guard let row = cell as? RouteCell else { return cell }
+        row.tile.show(GarageStore.shared.shapes[trip.id] ?? [])
+        row.title.text = trip.title
+        row.detail.text = "\(TripText.day(trip))\n\(UnitFormatter.duration(trip.durationSeconds)), top \(UnitFormatter.speed(mph: trip.maxSpeedMph, metric: metric))"
+        row.value.text = UnitFormatter.distance(trip.distanceMeters, metric: metric)
         return cell
     }
 
-    override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) { open(trips[indexPath.row]) }
+    override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        if indexPath.section > 0 { open(trip(indexPath)) }
+    }
 
     func open(_ trip: Trip) {
         TripStore.shared.load(trip.id) { [weak self] full in
@@ -65,7 +89,8 @@ final class TripsViewController: ListViewController {
     override func tableView(
         _ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath
     ) -> UISwipeActionsConfiguration? {
-        let trip = trips[indexPath.row]
+        guard indexPath.section > 0 else { return nil }
+        let trip = self.trip(indexPath)
         let delete = UIContextualAction(style: .destructive, title: "Delete") { [weak self] _, _, done in
             done(false)
             self?.askToDelete(trip)
@@ -85,7 +110,8 @@ final class TripsViewController: ListViewController {
     override func tableView(
         _ tableView: UITableView, contextMenuConfigurationForRowAt indexPath: IndexPath, point: CGPoint
     ) -> UIContextMenuConfiguration? {
-        let trip = trips[indexPath.row]
+        guard indexPath.section > 0 else { return nil }
+        let trip = self.trip(indexPath)
         return .menu([
             UIAction("Share a Picture", "square.and.arrow.up") { [weak self] in self?.sharePicture(trip) },
             UIAction("Rename", "pencil") { [weak self] in
@@ -111,31 +137,37 @@ final class TripsViewController: ListViewController {
     @objc private func showMenu() {
         let menu = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
         menu.addAction(UIAlertAction(title: "Import a Kudari backup", style: .default) { [weak self] _ in self?.pickBackup() })
-        menu.addAction(UIAlertAction(title: "Back up all drives", style: .default) { [weak self] _ in self?.exportBackup() })
+        menu.addAction(UIAlertAction(title: "Back up everything", style: .default) { [weak self] _ in self?.exportBackup() })
         menu.addAction(UIAlertAction(title: "Cancel", style: .cancel))
         menu.popoverPresentationController?.barButtonItem = navigationItem.rightBarButtonItem
         present(menu, animated: true)
     }
+}
 
-    private func pickBackup() {
+/// Used in Trips and in Settings.
+extension UIViewController {
+    func pickBackup() {
         let picker = FilePicker(types: ["public.json", "public.data"]) { [weak self] data, _ in self?.importBackup(data) }
         present(picker, animated: true)
     }
 
     func importBackup(_ data: Data) {
+        // On a phone in use, the settings stay as they are.
+        let wasEmpty = TripStore.shared.isLoaded && TripStore.shared.summaries.isEmpty && GarageStore.shared.cars.isEmpty
         TripStore.shared.importBackup(data) { [weak self] result in
             guard let result = result else {
-                self?.showAlert("That isn't a Kudari backup", "Pick the kudari_backup.json file from the Android app.")
+                self?.showAlert("That isn't a Kudari backup", "Pick the kudari_backup.json file from this app or the Android app.")
                 return
             }
             var lines = ["\(result.added) \(result.added == 1 ? "drive" : "drives") added."]
             if result.alreadyHere > 0 { lines.append("\(result.alreadyHere) already on this phone.") }
             if result.unreadable > 0 { lines.append("\(result.unreadable) couldn't be read.") }
+            lines += result.phone?.restore(withSettings: wasEmpty) ?? []
             self?.showAlert("Backup imported", lines.joined(separator: "\n"))
         }
     }
 
-    private func exportBackup() {
+    func exportBackup() {
         TripStore.shared.exportBackup { [weak self] file in
             if let file = file { self?.share([file]) } else { self?.showAlert("The backup couldn't be made") }
         }
@@ -147,6 +179,21 @@ enum TripText {
         DateFormatter.localizedString(
             from: Date(timeIntervalSince1970: Double(trip.createdAtMs) / 1000), dateStyle: .medium, timeStyle: .short
         )
+    }
+
+    /// For a list by month, such as "Thu 24 at 7:25 AM".
+    static func day(_ trip: Trip) -> String {
+        let date = Date(timeIntervalSince1970: Double(trip.createdAtMs) / 1000)
+        if Calendar.current.isDateInToday(date) || Calendar.current.isDateInYesterday(date) {
+            let words = DateFormatter()
+            words.dateStyle = .medium
+            words.timeStyle = .short
+            words.doesRelativeDateFormatting = true
+            return words.string(from: date)
+        }
+        let day = DateFormatter()
+        day.setLocalizedDateFormatFromTemplate("EEEdMMMjmm")
+        return day.string(from: date)
     }
 
     /// The numbers of a drive, as shown on its page and on the picture to share.

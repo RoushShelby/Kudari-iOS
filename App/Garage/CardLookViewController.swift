@@ -49,7 +49,10 @@ final class CardLookViewController: ListViewController {
     private func refresh() {
         guard let car = GarageStore.shared.activeCar else { return }
         let card = FriendCard(car, GarageStore.shared.progress(of: car), driver: Preferences.driverName, style: style, photo: nil)
-        preview.show(card, photo: car.preset == nil ? GarageStore.shared.picture(of: car) : nil)
+        let garage = GarageStore.shared
+        // As friends see it: the photo of the real car only when it is shared.
+        let photo = car.photoFirst && car.sharesPhoto ? garage.photo(of: car) : nil
+        preview.show(card, photo: photo, art: car.preset == nil && photo == nil ? garage.chibi(of: car) : nil)
         back.accent = UIColor(rgb: card.accentRgb ?? card.rarity.rgb)
         back.lines = backLines(car)
         view.setNeedsLayout()

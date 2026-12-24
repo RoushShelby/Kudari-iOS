@@ -64,6 +64,10 @@ final class SettingsViewController: ListViewController {
             Section(title: "Stages", footer: "When off, a run that spends 10 seconds over the posted limit finishes without a time.", rows: [
                 .toggle("Time runs over the limit", isOn: Preferences.timeStagesOverLimit) { Preferences.timeStagesOverLimit = $0 }
             ]),
+            Section(title: "Backup", footer: "Drives, cars, friends' cards, stages, places and settings in one file. The Android app reads the drives in it.", rows: [
+                .action("Back up everything") { [weak self] in self?.exportBackup() },
+                .action("Import a backup") { [weak self] in self?.pickBackup() }
+            ]),
             Section(title: "About", footer: "Obey posted signs and real road conditions. Limits, routes and maps can be wrong.", rows: [
                 .toggle("Show GPS and frame rate", isOn: Preferences.showTestInfo) { Preferences.showTestInfo = $0 },
                 .action("Licenses and credits") { [weak self] in
@@ -107,8 +111,23 @@ final class SettingsViewController: ListViewController {
             cell.detailTextLabel?.text = value
             cell.selectionStyle = .none
         }
+        if let title = cell.textLabel?.text, let icon = SettingsViewController.icons[title] {
+            cell.imageView?.image = UIImage.tile(icon.0, icon.1)
+        }
         return cell
     }
+
+    private static let icons: [String: (String, UIColor)] = [
+        "Map look": ("map.fill", .systemGreen), "3D view while driving": ("cube.fill", .systemBlue), "Offline maps": ("arrow.down.circle.fill", .systemTeal),
+        "Speed": ("speedometer", Theme.accent), "Glass": ("circle.lefthalf.fill", .systemIndigo), "Light or dark": ("moon.fill", .systemPurple),
+        "Line behind the car": ("scribble", .systemPink), "Line color": ("paintpalette.fill", .systemOrange),
+        "Start and stop by itself": ("play.fill", .systemGreen), "Warn when over the limit": ("exclamationmark.triangle.fill", .systemRed),
+        "Avoid tolls": ("dollarsign.circle.fill", .systemGray), "Speaks": ("speaker.2.fill", .systemPink),
+        "Directions": ("arrow.turn.up.right", .systemBlue), "Timing": ("timer", .systemOrange), "Try the voice": ("play.circle.fill", .systemGray),
+        "Time runs over the limit": ("flag.fill", Theme.accent), "Back up everything": ("square.and.arrow.up.fill", .systemBlue),
+        "Import a backup": ("square.and.arrow.down.fill", .systemGreen), "Show GPS and frame rate": ("waveform.path.ecg", .systemGray),
+        "Licenses and credits": ("doc.text.fill", .systemGray), "Version": ("info.circle.fill", .systemGray)
+    ]
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
@@ -156,7 +175,7 @@ final class CreditsViewController: UIViewController {
         text.font = Theme.bodyFont(size: 13)
         text.dataDetectorTypes = .link
         text.textContainerInset = UIEdgeInsets(top: 16, left: 12, bottom: 16, right: 12)
-        let files = [("LICENSE", nil), ("MapLibre-BSD", "txt"), ("libwebp-BSD", "txt"), ("Geist-OFL", "txt"), ("SairaCondensed-OFL", "txt")]
+        let files = [("LICENSE", nil), ("MapLibre-BSD", "txt"), ("libwebp-BSD", "txt"), ("MagicTouch-Apache", "txt"), ("Geist-OFL", "txt"), ("SairaCondensed-OFL", "txt")]
         let licenses = files.compactMap { name, type in
             Bundle.main.url(forResource: name, withExtension: type).flatMap { try? String(contentsOf: $0, encoding: .utf8) }
         }

@@ -37,6 +37,29 @@ final class FriendCardTests: XCTestCase {
         XCTAssertEqual(card?.scene, CardPicture(checksum: 9, bytes: 20))
     }
 
+    /// Codes made by the Android app, version 1.5.0.
+    func testReadsCodesFromAndroid() throws {
+        let card = try XCTUnwrap(read("KUDARI:W50 50GPCOJE 86-I0BEC6H0Y1BW5BKE1  CCEC8X50WDVYC:U0AEC4WD8Y02EG/*03F0WKT/50N010C1P9E7EC1-D4Q0O8T4+0O01HQE9$DN4FU2"))
+        XCTAssertEqual([card.id, card.driver, card.carName, card.presetKey, card.backgroundKey], ["car-1", "Sam", "WRX", "sedan-blue", "rally"])
+        XCTAssertEqual(card.xp, 1025)
+        XCTAssertEqual(card.level, 3)
+        XCTAssertEqual(card.stats, [.init(stat: .distance, value: 160_934), .init(stat: .drives, value: 12)])
+        XCTAssertTrue(card.isBetaTester)
+        XCTAssertEqual(card.finish, .plain)
+        XCTAssertEqual(card.accentRgb, 0xF97316)
+        XCTAssertEqual(card.social?.text, "Instagram @sam_wrx")
+        // The iPhone writes the same card with its fields in another order, which is allowed.
+        XCTAssertEqual(read(FriendCardCode.encode(card)), card)
+
+        if case .link = FriendCardCode.decode("KUDARI:Y50BB8UM84Y8") {} else { XCTFail("An Android link") }
+
+        guard case .piece(let piece) = FriendCardCode.decode("KUDARI:X50P$6F2L100+8D VDL2") else { return XCTFail("A picture piece") }
+        XCTAssertEqual(piece.data, Data("hello".utf8))
+        XCTAssertEqual(piece.checksum, FriendCardCode.checksum(piece.data))
+        XCTAssertEqual([piece.index, piece.count], [0, 1])
+        XCTAssertEqual(FriendCardCode.encode(picture: Data("hello".utf8)), ["KUDARI:X50P$6F2L100+8D VDL2"])
+    }
+
     func testCardSurvivesTheTrip() {
         var style = CardStyle()
         style.stats = [.newRoad, .drives]

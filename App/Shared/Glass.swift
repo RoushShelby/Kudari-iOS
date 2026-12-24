@@ -7,7 +7,14 @@ import UIKit
 enum GlassStyle {
     static let changed = Notification.Name("KudariGlassChanged")
 
-    static var look = UserDefaults.standard.data(forKey: "glassLook").flatMap { try? JSONDecoder().decode(GlassLook.self, from: $0) } ?? GlassLook() {
+    private static var saved: GlassLook {
+        UserDefaults.standard.data(forKey: "glassLook").flatMap { try? JSONDecoder().decode(GlassLook.self, from: $0) } ?? GlassLook()
+    }
+
+    /// After the settings came out of a backup.
+    static func reload() { look = saved }
+
+    static var look = saved {
         didSet {
             UserDefaults.standard.set(try? JSONEncoder().encode(look), forKey: "glassLook")
             NotificationCenter.default.post(name: changed, object: nil)

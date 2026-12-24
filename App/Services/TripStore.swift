@@ -109,6 +109,8 @@ final class TripStore {
     }
 
     struct ImportResult {
+        /// What came with the drives, when it is a whole backup from an iPhone.
+        var phone: PhoneBackup?
         var added = 0
         var alreadyHere = 0
         var unreadable = 0
@@ -121,7 +123,7 @@ final class TripStore {
                 DispatchQueue.main.async { done(nil) }
                 return
             }
-            var result = ImportResult(unreadable: backup.skipped)
+            var result = ImportResult(phone: backup.phone, unreadable: backup.skipped)
             var added: [Trip] = []
             for trip in backup.trips {
                 if FileManager.default.fileExists(atPath: self.url(trip.id).path) {
@@ -141,12 +143,13 @@ final class TripStore {
         }
     }
 
-    /// Writes every drive to one backup file, which the Android app can read too.
+    /// Writes everything to one backup file. The Android app can read the drives in it.
     func exportBackup(then done: @escaping (URL?) -> Void) {
         let ids = summaries.map { $0.id }
+        let phone = PhoneBackup.current()
         queue.async {
             let trips = ids.compactMap { Storage.read(Trip.self, from: self.url($0)) }
-            let backup = TripBackup(trips: trips, exportedAtMs: Clock.nowMs)
+            let backup = TripBackup(trips: trips, phone: phone, exportedAtMs: Clock.nowMs)
             let file = (try? JSONEncoder().encode(backup)).flatMap { try? Storage.shareable($0, name: "kudari_backup.json") }
             DispatchQueue.main.async { done(file) }
         }

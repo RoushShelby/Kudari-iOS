@@ -2,14 +2,14 @@ import AVFoundation
 import KudariCore
 import UIKit
 
-/// Swapping car cards face to face: one phone shows its codes and the other scans them, without
-/// internet. Works with the Android app too.
-final class SwapViewController: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
-    private let ways = UISegmentedControl(items: ["Show my card", "Scan a friend"])
-    private let note = UILabel.make(Theme.bodyFont(size: 15), .secondaryLabel, lines: 0)
+/// One phone shows its codes and the other scans them, without internet. What the codes are about is
+/// up to the kinds of this screen below.
+class CodeViewController: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
+    private let ways: UISegmentedControl
+    let note = UILabel.make(Theme.bodyFont(size: 15), .secondaryLabel, lines: 0)
     private let code = UIImageView()
     private let camera = CameraView()
-    private let progress = UIProgressView(progressViewStyle: .default)
+    let progress = UIProgressView(progressViewStyle: .default)
     private let settings = ActionButton("Allow the camera in Settings", icon: "camera.fill") {
         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
     }
@@ -18,23 +18,27 @@ final class SwapViewController: UIViewController, AVCaptureMetadataOutputObjects
     private var order: [Int] = []
     private var timer: Timer?
     private var brightness: CGFloat?
-    private var receiver = FriendCardReceiver()
-    private var cardCode = ""
     private var lastText = ""
 
     private var isScanning: Bool { ways.selectedSegmentIndex == 1 }
 
-    init(scanning: Bool = false) {
+    init(_ title: String, show: String, scan: String, scanning: Bool) {
+        ways = UISegmentedControl(items: [show, scan])
         super.init(nibName: nil, bundle: nil)
+        self.title = title
         ways.selectedSegmentIndex = scanning ? 1 : 0
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
+    /// What to show and the words below it, or no codes when there is nothing to show yet.
+    func codesToShow() -> (texts: [String], note: String) { ([], "") }
+    func scanningStarts() {}
+    func scanned(_ scan: FriendCardCode.Scan, _ text: String) {}
+
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = "Swap cards"
         navigationItem.largeTitleDisplayMode = .never
         view.backgroundColor = .systemGroupedBackground
         ways.addTarget(self, action: #selector(changedWay), for: .valueChanged)
@@ -47,7 +51,7 @@ final class SwapViewController: UIViewController, AVCaptureMetadataOutputObjects
         code.contentMode = .scaleAspectFit
         code.layer.magnificationFilter = .nearest
         code.isAccessibilityElement = true
-        code.accessibilityLabel = "QR code of your card"
+        code.accessibilityLabel = "QR code"
         paper.addSubview(code)
         code.pin(to: paper, insets: UIEdgeInsets(top: 20, left: 20, bottom: 20, right: 20))
         paper.addSubview(camera)
@@ -95,7 +99,7 @@ final class SwapViewController: UIViewController, AVCaptureMetadataOutputObjects
         if isScanning { startScanning() } else { startShowing() }
     }
 
-    private func stop() {
+    func stop() {
         timer?.invalidate()
         timer = nil
         camera.stop()
@@ -107,16 +111,11 @@ final class SwapViewController: UIViewController, AVCaptureMetadataOutputObjects
     // MARK: Showing
 
     private func startShowing() {
-        guard let car = GarageStore.shared.activeCar else {
-            note.text = "Add a car to your Garage first, so there is a card to share."
-            return
-        }
-        let (card, photo) = GarageStore.shared.friendCard(for: car)
-        let texts = [FriendCardCode.encode(card)] + (photo.map(FriendCardCode.encode(picture:)) ?? [])
-        codes = texts.compactMap(SwapViewController.qrCode)
+        let (texts, words) = codesToShow()
+        note.text = words
+        codes = texts.compactMap(CodeViewController.qrCode)
         code.image = codes.first
-        note.text = "On your friend's phone: Garage, Swap cards, Scan a friend. This sends your \(car.name). Then scan their code to get theirs."
-            + (codes.count > 1 ? " The code keeps changing because your photo comes with it, so hold still for a moment." : "")
+        guard !codes.isEmpty else { return }
         brightness = UIScreen.main.brightness
         UIScreen.main.brightness = 1
         UIApplication.shared.isIdleTimerDisabled = true
@@ -142,10 +141,9 @@ final class SwapViewController: UIViewController, AVCaptureMetadataOutputObjects
     // MARK: Scanning
 
     private func startScanning() {
-        receiver = FriendCardReceiver()
-        cardCode = ""
         lastText = ""
         note.text = "Point the camera at the code on your friend's phone."
+        scanningStarts()
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
             if !camera.start(self) { note.text = "The camera could not start." }
@@ -154,7 +152,7 @@ final class SwapViewController: UIViewController, AVCaptureMetadataOutputObjects
                 DispatchQueue.main.async { if self.view.window != nil, self.isScanning { self.start() } }
             }
         default:
-            note.text = "Kudari needs the camera to scan a card."
+            note.text = "Kudari needs the camera to scan a code."
             settings.isHidden = false
         }
     }
@@ -170,17 +168,57 @@ final class SwapViewController: UIViewController, AVCaptureMetadataOutputObjects
         lastText = text
         let scan = FriendCardCode.decode(text)
         switch scan {
-        case .card: cardCode = text
-        case .piece: break
         case .link:
             note.text = "That code links two Android phones. On the Android phone, tap \"Phones won't link? Only send my card\", then scan again."
+        case .needsUpdate: note.text = "That code comes from a newer Kudari. Update this one to read it."
+        case .notACard: note.text = "That isn't a Kudari code."
+        case .card, .piece, .group: scanned(scan, text)
+        }
+    }
+
+    func showProgress(_ have: Int, of total: Int) {
+        progress.isHidden = total == 0
+        progress.progress = total == 0 ? 0 : Float(have) / Float(total)
+    }
+
+    /// Ends scanning and goes on to showing codes.
+    func showInstead() {
+        ways.selectedSegmentIndex = 0
+        changedWay()
+    }
+}
+
+/// Swapping car cards face to face. Works with the Android app too.
+final class SwapViewController: CodeViewController {
+    private var receiver = FriendCardReceiver()
+    private var cardCode = ""
+
+    init(scanning: Bool = false) { super.init("Swap cards", show: "Show my card", scan: "Scan a friend", scanning: scanning) }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override func codesToShow() -> (texts: [String], note: String) {
+        guard let car = GarageStore.shared.activeCar else { return ([], "Add a car to your Garage first, so there is a card to share.") }
+        let (card, picture) = GarageStore.shared.friendCard(for: car)
+        let pieces = picture.map(FriendCardCode.encode(picture:)) ?? []
+        return ([FriendCardCode.encode(card)] + pieces,
+                "On your friend's phone: Garage, Swap cards, Scan a friend. This sends your \(car.name). Then scan their code to get theirs."
+                    + (pieces.isEmpty ? "" : " The code keeps changing because your picture comes with it, so hold still for a moment."))
+    }
+
+    override func scanningStarts() {
+        receiver = FriendCardReceiver()
+        cardCode = ""
+    }
+
+    override func scanned(_ scan: FriendCardCode.Scan, _ text: String) {
+        switch scan {
+        case .card: cardCode = text
+        case .group:
+            note.text = "That is a group. Open Groups in the Garage to join it."
             return
-        case .needsUpdate:
-            note.text = "That card comes from a newer Kudari. Update this one to read it."
-            return
-        case .notACard:
-            note.text = "That isn't a Kudari card."
-            return
+        default: break
         }
         guard let state = receiver.accept(scan) else { return }
         if GarageStore.shared.cars.contains(where: { $0.id == state.card.id }) {
@@ -188,15 +226,14 @@ final class SwapViewController: UIViewController, AVCaptureMetadataOutputObjects
             return
         }
         note.text = "Getting \(state.card.carName). Keep the camera on the code."
-        progress.isHidden = state.total == 0
-        progress.progress = state.total == 0 ? 0 : Float(state.have) / Float(state.total)
+        showProgress(state.have, of: state.total)
         guard state.isDone else { return }
         stop()
         FriendBinder.shared.add(cardCode, pictures: state.pictures)
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         guard let navigation = navigationController, let new = FriendBinder.shared.cards.first, let card = new.card else { return }
         // Back from the new card goes to the Garage, not to the camera.
-        navigation.setViewControllers(navigation.viewControllers.dropLast() + [CardViewController(new, card)], animated: true)
+        navigation.setViewControllers(navigation.viewControllers.dropLast() + [CardViewController(card, new)], animated: true)
     }
 }
 
