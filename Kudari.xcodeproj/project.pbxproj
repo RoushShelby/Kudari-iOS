@@ -66,8 +66,10 @@
 		A035ACF41FD3DE0505A9908D /* RoadBookStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A55AA4385452BC717B1908D2 /* RoadBookStore.swift */; };
 		AB7FAE5A9843FAAC564C92EB /* SquishViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D9283114C4DB1ADFB07E3BD /* SquishViewController.swift */; };
 		ACE9535B81BAA31567BE6AEE /* OfflineMapsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 538809AFB6D2C25D7A33FC87 /* OfflineMapsViewController.swift */; };
+		AD38E2A80430521999B31776 /* VoicePickerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31659EB16FC2D638639AF60A /* VoicePickerViewController.swift */; };
 		AFA1024EB66B7E05524C82B3 /* Geist-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = CC67C7249C77528178B57919 /* Geist-Medium.ttf */; };
 		AFD81323FFF5CE9ADD3E89AC /* StageDetailViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB319CD62685C3C7BCAEEAF7 /* StageDetailViewController.swift */; };
+		B50B32FD14B487F0FBEC21F6 /* GuideViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31CD281BAF77F1C480DD7DCF /* GuideViewController.swift */; };
 		B70D78CB56BD558A7E63FE41 /* libwebp in Frameworks */ = {isa = PBXBuildFile; productRef = 5695462849E127BEF2D8CD0B /* libwebp */; };
 		B7A70DF81C04509F4D058B1F /* TripStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 966936E9709887A3EC5CB1C7 /* TripStore.swift */; };
 		B8A693FA60AA7321B3EEEEC5 /* sedan-red.png in Resources */ = {isa = PBXBuildFile; fileRef = 1316E7BA2E80BA80F09B55BD /* sedan-red.png */; };
@@ -111,6 +113,8 @@
 		266060D3FFF585A15EF246CE /* SetupViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupViewController.swift; sourceTree = "<group>"; };
 		2831D4E419026C19E44DDDBA /* DriveCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriveCardView.swift; sourceTree = "<group>"; };
 		300342C06B38FA82463D0016 /* SairaCondensed-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SairaCondensed-Bold.ttf"; sourceTree = "<group>"; };
+		31659EB16FC2D638639AF60A /* VoicePickerViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoicePickerViewController.swift; sourceTree = "<group>"; };
+		31CD281BAF77F1C480DD7DCF /* GuideViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideViewController.swift; sourceTree = "<group>"; };
 		39A910A4AC5F453BA4A61727 /* hatch-yellow.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "hatch-yellow.png"; sourceTree = "<group>"; };
 		40DE90AE78B538FCBD2B2B5F /* LICENSE */ = {isa = PBXFileReference; path = LICENSE; sourceTree = "<group>"; };
 		40EA7F34FE66972483329F2A /* Preferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Preferences.swift; sourceTree = "<group>"; };
@@ -261,9 +265,11 @@
 			isa = PBXGroup;
 			children = (
 				FFA55F6F01E25B3E128C0475 /* GlassViewController.swift */,
+				31CD281BAF77F1C480DD7DCF /* GuideViewController.swift */,
 				538809AFB6D2C25D7A33FC87 /* OfflineMapsViewController.swift */,
 				84396FEE9AD0B4FB7412D0F0 /* SettingsViewController.swift */,
 				266060D3FFF585A15EF246CE /* SetupViewController.swift */,
+				31659EB16FC2D638639AF60A /* VoicePickerViewController.swift */,
 			);
 			path = Settings;
 			sourceTree = "<group>";
@@ -524,6 +530,7 @@
 				C3C7E046890897EECF648320 /* GlassViewController.swift in Sources */,
 				2253A3198A52DBE1BC476F58 /* GroupStore.swift in Sources */,
 				E1EBA6222A54CCB4696C7C41 /* GroupsViewController.swift in Sources */,
+				B50B32FD14B487F0FBEC21F6 /* GuideViewController.swift in Sources */,
 				59D7177CDFAE61B55E45D477 /* ListStores.swift in Sources */,
 				E6CE1400C4D8B499392EBF7E /* ListViewController.swift in Sources */,
 				0D44E21059BD7F012AF9F37D /* LocationService.swift in Sources */,
@@ -557,6 +564,7 @@
 				4685EDF86347E52DC44C53E1 /* TripDetailViewController.swift in Sources */,
 				B7A70DF81C04509F4D058B1F /* TripStore.swift in Sources */,
 				94EB43209DF1D97EE3CD8F10 /* TripsViewController.swift in Sources */,
+				AD38E2A80430521999B31776 /* VoicePickerViewController.swift in Sources */,
 				59F75EB2047A01EDB6A13427 /* VoiceSearch.swift in Sources */,
 				4186693832FFF2B2156C8121 /* VoiceSpeaker.swift in Sources */,
 			);

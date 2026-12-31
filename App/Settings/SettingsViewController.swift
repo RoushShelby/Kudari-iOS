@@ -122,7 +122,7 @@ final class SettingsViewController: ListViewController {
     private static let icons: [String: (String, UIColor)] = [
         "Map look": ("map.fill", .systemGreen), "3D view while driving": ("cube.fill", .systemBlue), "Offline maps": ("arrow.down.circle.fill", .systemTeal),
         "Speed": ("speedometer", Theme.accent), "Glass": ("circle.lefthalf.fill", .systemIndigo), "Light or dark": ("moon.fill", .systemPurple),
-        "Line behind the car": ("scribble", .systemPink), "Line color": ("paintpalette.fill", .systemOrange),
+        "Line behind the car": ("scribble", .systemPink), "Line color": ("paintbrush.fill", .systemOrange),
         "Start and stop by itself": ("play.fill", .systemGreen), "Warn when over the limit": ("exclamationmark.triangle.fill", .systemRed),
         "Avoid tolls": ("dollarsign.circle.fill", .systemGray), "Speaks": ("speaker.2.fill", .systemPink),
         "Voice": ("waveform", .systemPurple), "How Kudari works": ("questionmark.circle.fill", .systemBlue),

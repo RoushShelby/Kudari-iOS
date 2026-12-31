@@ -37,6 +37,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check that iOS 13 has every icon
+        run: python3 scripts/check-symbols.py App
+
       - name: Build for iPhone
         run: |
           scripts/build.sh build/device.log -configuration Release \
