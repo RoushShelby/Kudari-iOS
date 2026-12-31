@@ -51,7 +51,7 @@ final class SquishViewController: UIViewController {
         }
         let fix = UIStackView(.horizontal, spacing: 10, [
             gray("Cut-out", "scissors") { [weak self] in self?.fixCutOut() },
-            gray("Wheels", "circle.grid.2x1") { [weak self] in self?.fixWheels() },
+            gray("Wheels", "smallcircle.fill.circle") { [weak self] in self?.fixWheels() },
             gray("Replay", "play.fill") { [weak self] in self?.remake(plays: true) }
         ])
         fix.distribution = .fillEqually

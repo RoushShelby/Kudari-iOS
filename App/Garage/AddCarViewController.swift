@@ -272,7 +272,7 @@ final class GeminiViewController: UIViewController {
         }
         let steps = [
             step(1, "Only the first time: open the Kudari car style and tap Add to Library, so your car matches the others.", [
-                gray("Get the style", "paintpalette.fill") { UIApplication.shared.open(URL(string: ChibiPrompt.styleLink)!) }
+                gray("Get the style", "paintbrush.fill") { UIApplication.shared.open(URL(string: ChibiPrompt.styleLink)!) }
             ]),
             step(2, "Say what car it is and pick a photo. Kudari copies the instructions. Then choose Gemini, or save the photo and add it there yourself.", [
                 details, ActionButton("Pick a photo and share it", icon: "square.and.arrow.up") { [weak self] in self?.sharePhoto() }

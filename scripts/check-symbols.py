@@ -17,7 +17,8 @@ for path in sorted(pathlib.Path(sys.argv[1]).rglob("*.swift")):
         for name in re.findall(r'"([a-z0-9.]+)"', line):
             if name in since:
                 used += 1
-                if since[name] > (13, 6):
+                # A single word can be anything, such as a direction.
+                if since[name] > (13, 6) and ("." in name or "systemName" in line):
                     late.append(f"{path}:{number}: error: {name} needs iOS {'.'.join(map(str, since[name]))}")
             elif re.search(rf'(systemName|icon): "{re.escape(name)}"', line):
                 late.append(f"{path}:{number}: error: {name} isn't an Apple icon")

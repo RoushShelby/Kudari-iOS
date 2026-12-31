@@ -18,7 +18,7 @@ struct GuidePage {
             ("Change the look", "in Settings, under Map look. Rally turns the map into a 3D rally world."),
             ("No internet in the car?", "Save the map of an area on Wi-Fi first, in Settings, under Offline maps.")
         ]),
-        GuidePage(title: "Recording a drive", blurb: "Start, stop, or let it start itself", icon: "record.circle.fill", color: .systemRed, points: [
+        GuidePage(title: "Recording a drive", blurb: "Start, stop, or let it start itself", icon: "largecircle.fill.circle", color: .systemRed, points: [
             ("Start drive", "records. You don't need a destination."),
             ("By itself:", "with Kudari open, a drive starts once you're clearly driving and ends after five minutes parked."),
             ("Screen off?", "It keeps recording."),
