@@ -1,4 +1,5 @@
 import Foundation
+import KudariCore
 
 /// Where the app keeps its own files.
 enum Storage {

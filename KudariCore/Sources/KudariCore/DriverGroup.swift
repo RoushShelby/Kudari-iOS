@@ -128,6 +128,13 @@ public struct DriverGroup: Codable, Equatable {
         public let name: String
         public let colorRgb: UInt32
         public let members: [Member]
+
+        public init(id: String, name: String, colorRgb: UInt32, members: [Member]) {
+            self.id = id
+            self.name = name
+            self.colorRgb = colorRgb
+            self.members = members
+        }
     }
 
     /// The group as its code says it, for showing it on another phone.
