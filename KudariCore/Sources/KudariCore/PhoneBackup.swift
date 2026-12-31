@@ -26,15 +26,10 @@ public struct PhoneBackup: Codable, Equatable {
 
     public init() {}
 
-    private struct Lossy<T: Decodable>: Decodable {
-        let value: T?
-        init(from decoder: Decoder) throws { value = try? T(from: decoder) }
-    }
-
     public init(from decoder: Decoder) throws {
         let all = try decoder.container(keyedBy: CodingKeys.self)
         func one<T: Decodable>(_ key: CodingKeys, _ type: T.Type) -> T? { try? all.decode(type, forKey: key) }
-        func list<T: Decodable>(_ key: CodingKeys, _ type: T.Type) -> [T] { (one(key, [Lossy<T>].self) ?? []).compactMap { $0.value } }
+        func list<T: Decodable>(_ key: CodingKeys, _ type: T.Type) -> [T] { one(key, LossyList<T>.self)?.items ?? [] }
         cars = list(.cars, GarageCar.self).filter { GarageCar.isPlainId($0.id) }.map {
             var car = $0
             car.name = FriendCard.cleanCarName(car.name)
@@ -62,5 +57,22 @@ public struct PhoneBackup: Codable, Equatable {
         let parts = name.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
         return parts.count == 2 && GarageCar.isPlainId(parts[0]) && (1...8).contains(parts[1].utf8.count)
             && parts[1].utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) }
+    }
+}
+
+/// A list that leaves out the entries it can't read, instead of failing as a whole.
+public struct LossyList<T: Decodable>: Decodable {
+    public let items: [T]
+    public let skipped: Int
+
+    private struct Entry: Decodable {
+        let value: T?
+        init(from decoder: Decoder) throws { value = try? T(from: decoder) }
+    }
+
+    public init(from decoder: Decoder) throws {
+        let all = try [Entry](from: decoder)
+        items = all.compactMap { $0.value }
+        skipped = all.count - items.count
     }
 }

@@ -14,7 +14,7 @@ final class FriendBinder {
     private(set) var cards: [BinderCard]
 
     private init() {
-        cards = Storage.read([BinderCard].self, from: folder.appendingPathComponent("binder.json")) ?? []
+        cards = Storage.readList(BinderCard.self, from: folder.appendingPathComponent("binder.json"))
     }
 
     func card(_ carId: String) -> BinderCard? { cards.first { $0.card?.id == carId } }

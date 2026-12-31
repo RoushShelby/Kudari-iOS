@@ -28,6 +28,20 @@ final class PhoneBackupTests: XCTestCase {
         XCTAssertNotNil(TripBackup.read(Data(#"{"trips":[],"phone":{"cars":7,"stages":[1,{}],"home":"x"}}"#.utf8))?.phone)
     }
 
+    func testOneOddEntryDoesNotTakeTheListWithIt() throws {
+        let list = try JSONDecoder().decode(LossyList<Stage.Spot>.self, from: Data(#"[{"lat":1,"lng":2},{"lat":"x"},7,{"lat":3,"lng":4}]"#.utf8))
+        XCTAssertEqual(list.items, [Stage.Spot(lat: 1, lng: 2), Stage.Spot(lat: 3, lng: 4)])
+        XCTAssertEqual(list.skipped, 2)
+        XCTAssertThrowsError(try JSONDecoder().decode(LossyList<Stage.Spot>.self, from: Data("{}".utf8)))
+    }
+
+    func testCarsOfAnOlderVersionAreRead() throws {
+        let old = #"[{"id":"A","name":"Mine","presetKey":"","backgroundKey":"garage","createdAtMs":1},{"id":"B","name":"Other","presetKey":"hatch-red","backgroundKey":"rally","createdAtMs":2}]"#
+        let cars = try JSONDecoder().decode([GarageCar].self, from: Data(old.utf8))
+        XCTAssertEqual(cars.map { $0.photoFirst }, [true, false])
+        XCTAssertEqual(cars.map { $0.sharesPhoto }, [false, false])
+    }
+
     func testNamesThatBecomeFilesHaveToBePlain() throws {
         var bad = full
         bad.cars.append(GarageCar(id: "../../evil", name: "x", presetKey: "", createdAtMs: 0))

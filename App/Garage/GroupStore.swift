@@ -10,7 +10,7 @@ final class GroupStore {
     private let url = Storage.folder("groups").appendingPathComponent("groups.json")
     private(set) var groups: [DriverGroup]
 
-    private init() { groups = Storage.read([DriverGroup].self, from: url) ?? [] }
+    private init() { groups = Storage.readList(DriverGroup.self, from: url) }
 
     func group(_ id: String) -> DriverGroup? { groups.first { $0.id == id } }
 

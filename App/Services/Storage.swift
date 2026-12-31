@@ -11,7 +11,26 @@ enum Storage {
 
     static func read<T: Decodable>(_ type: T.Type, from url: URL) -> T? {
         guard let data = try? Data(contentsOf: url) else { return nil }
-        return try? JSONDecoder().decode(type, from: data)
+        do { return try JSONDecoder().decode(type, from: data) } catch {
+            NSLog("Kudari could not read %@: %@", url.lastPathComponent, "\(error)")
+            keepCopy(of: url)
+            return nil
+        }
+    }
+
+    /// Reads a list and leaves out only the entries that can't be read.
+    static func readList<T: Decodable>(_ type: T.Type, from url: URL) -> [T] {
+        guard let list = read(LossyList<T>.self, from: url) else { return [] }
+        if list.skipped > 0 {
+            NSLog("Kudari could not read %d entries of %@", list.skipped, url.lastPathComponent)
+            keepCopy(of: url)
+        }
+        return list.items
+    }
+
+    /// The next save replaces a file that couldn't be read, so its contents are put aside first.
+    private static func keepCopy(of url: URL) {
+        try? FileManager.default.copyItem(at: url, to: url.appendingPathExtension("unreadable"))
     }
 
     /// Writes the whole file or nothing. It stays writable while the phone is locked, because

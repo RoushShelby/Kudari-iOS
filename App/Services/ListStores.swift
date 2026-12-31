@@ -9,7 +9,7 @@ final class StageStore {
     private let url = Storage.folder("stages").appendingPathComponent("stages.json")
     private(set) var stages: [Stage]
 
-    private init() { stages = Storage.read([Stage].self, from: url) ?? [] }
+    private init() { stages = Storage.readList(Stage.self, from: url) }
 
     func save(_ stage: Stage) {
         if let i = stages.firstIndex(where: { $0.id == stage.id }) {
