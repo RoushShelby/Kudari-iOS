@@ -17,7 +17,8 @@ points=$(curl -fsS -m 20 -A 'Kudari build test' \
 count=$(wc -l <<<"$points")
 stage="$(sed -n "$((count / 5 + 1))p" <<<"$points");$(sed -n "$((count / 2 + 1))p" <<<"$points")"
 
-device=$(xcrun simctl create kudari-test 'iPhone SE (3rd generation)')
+# shellcheck disable=SC2086
+device=$(xcrun simctl create kudari-test "${KUDARI_DEVICE:-iPhone SE (3rd generation)}" ${KUDARI_RUNTIME:-})
 xcrun simctl bootstatus "$device" -b
 xcrun simctl install "$device" "$app"
 xcrun simctl privacy "$device" grant location "$id"

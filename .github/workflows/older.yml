@@ -1,0 +1,45 @@
+name: Older iPhone
+
+# The whole simulator test on an iPhone 6s with iOS 15, the oldest iOS that current simulators have.
+# It is much closer to the iPhone 6s on iOS 13 than the newest iOS is. Runs for commits with [older].
+on:
+  push:
+    branches: ['claude/**']
+
+concurrency:
+  group: older-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  older:
+    name: iPhone 6s with iOS 15
+    if: contains(github.event.head_commit.message, '[older]')
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get iOS 15
+        run: |
+          xcodebuild -downloadPlatform iOS -buildVersion 15.5 || xcodebuild -downloadPlatform iOS -buildVersion 15.4
+          xcrun simctl list runtimes
+      - name: Build for the simulator
+        run: |
+          scripts/build.sh build/sim.log -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO IPHONEOS_DEPLOYMENT_TARGET=15.0
+      - name: Run it
+        run: |
+          export KUDARI_DEVICE='iPhone 6s'
+          KUDARI_RUNTIME=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.isAvailable and (.version | startswith("15.")))][0].identifier')
+          export KUDARI_RUNTIME
+          scripts/screenshots.sh build/sim/Build/Products/Debug-iphonesimulator/Kudari.app build/older
+      - name: Post the pictures
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete older --cleanup-tag --yes 2>/dev/null || true
+          gh release create older build/older/*.png --prerelease --target "$GITHUB_SHA" --title "Pictures on iOS 15" --notes "Only pictures, of ${GITHUB_SHA:0:7} on an iPhone 6s simulator. The test car was photographed by stebbi66, CC BY 2.0, https://www.flickr.com/photos/28361207@N08/3679100484."

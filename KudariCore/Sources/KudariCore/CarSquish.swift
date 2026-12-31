@@ -430,11 +430,17 @@ public enum CarSquish {
         return Pixel.make(Pixel.byte(sum * 255), mix(Pixel.red), mix(Pixel.green), mix(Pixel.blue))
     }
 
-    /// A guess at which way a car seen from the side faces: its cabin is nearer to its tail.
-    public static func facesRight(_ car: PixelImage) -> Bool {
+    /// A guess at which way a car seen from the side faces: it is higher over its rear wheel, where the
+    /// cabin ends, than over the front one, where the hood is.
+    public static func facesRight(_ car: PixelImage, wheels: [Wheel]) -> Bool {
+        guard wheels.count == 2 else { return false }
         let tops = columnEnds(car).map { $0?.top }
-        let high = tops.indices.filter { x in tops[x].map { $0 * 10 < car.height * 3 } ?? false }
-        return !high.isEmpty && high.reduce(0, +) * 2 < high.count * car.width
+        func height(over wheel: Wheel) -> Double {
+            let near = tops.indices.filter { abs(Double($0) - wheel.x) <= wheel.radius * 1.2 }.compactMap { tops[$0] }
+            return near.isEmpty ? 0 : Double(car.height) - Double(near.reduce(0, +)) / Double(near.count)
+        }
+        let sides = wheels.sorted { $0.x < $1.x }.map(height)
+        return sides[0] > sides[1]
     }
 
     /// The first and last solid pixel of every column.

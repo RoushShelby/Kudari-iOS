@@ -104,7 +104,7 @@ final class CarSquishTests: XCTestCase {
         for (a, b) in zip(slices, slices.dropFirst()) { XCTAssertEqual(a.to.upperBound, b.to.lowerBound, accuracy: 0.002) }
         let length = Double(CarSquish.columns(width: 600, wheels: level.wheels, body: 0.52).count - 1) / 600
         XCTAssertEqual(slices.last?.to.upperBound ?? 0, length, accuracy: 0.002)
-        XCTAssertTrue(CarSquish.facesRight(level.car), "The cabin is on the left")
+        XCTAssertTrue(CarSquish.facesRight(level.car, wheels: level.wheels), "The cabin is on the left")
         XCTAssertEqual(CarSquish.outline(level.car).first?.x ?? 1, 0, accuracy: 0.01)
     }
 

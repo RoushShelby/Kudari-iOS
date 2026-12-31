@@ -125,7 +125,7 @@ final class SquishViewController: UIViewController {
         let current = turn
         DispatchQueue.global(qos: .userInitiated).async {
             let level = CarSquish.leveled(cut, wheels: new)
-            let facesRight = CarSquish.facesRight(level.car)
+            let facesRight = CarSquish.facesRight(level.car, wheels: level.wheels)
             DispatchQueue.main.async {
                 guard current == self.turn else { return }
                 self.level = level

@@ -21,7 +21,11 @@ final class VoicePickerViewController: ListViewController {
 
     /// The best sounding first.
     private static var available: [AVSpeechSynthesisVoice] {
-        AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix("en") }.sorted {
+        // Newer versions of iOS add joke voices such as "Bubbles", and robot voices.
+        let odd = ["com.apple.speech.synthesis.voice.", "com.apple.eloquence."]
+        return AVSpeechSynthesisVoice.speechVoices().filter { voice in
+            voice.language.hasPrefix("en") && !odd.contains { voice.identifier.hasPrefix($0) }
+        }.sorted {
             ($0.quality.rawValue, $1.language == "en-US" ? 0 : 1, $1.name) > ($1.quality.rawValue, $0.language == "en-US" ? 0 : 1, $0.name)
         }
     }
