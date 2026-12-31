@@ -49,6 +49,20 @@ extension UILabel {
     func show(_ new: String?) { if text != new { text = new } }
 }
 
+extension UITextField {
+    /// A field that looks like a row of a list.
+    func style() {
+        font = Theme.bodyFont(size: 17)
+        backgroundColor = Theme.card
+        layer.cornerRadius = 14
+        layer.cornerCurve = .continuous
+        clearButtonMode = .whileEditing
+        leftView = UIView(frame: CGRect(x: 0, y: 0, width: 14, height: 1))
+        leftViewMode = .always
+        heightAnchor.constraint(equalToConstant: 48).isActive = true
+    }
+}
+
 extension UIView {
     func pin(to other: UIView, insets: UIEdgeInsets = .zero) {
         translatesAutoresizingMaskIntoConstraints = false

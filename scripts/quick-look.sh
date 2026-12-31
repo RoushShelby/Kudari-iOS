@@ -34,6 +34,9 @@ show groups 8 9-groups
 show group-code 8 10-group-code
 show trips 8 11-trips
 show settings 6 12-settings
+show guide 6 13-guide
+show guide-page 6 14-guide-page
+show voices 6 15-voices
 xcrun simctl ui "$device" appearance dark
 show squish 24 7-squish-dark
 xcrun simctl spawn "$device" log show --last 5m --predicate 'process == "Kudari" AND (eventMessage CONTAINS "Kudari" OR eventMessage CONTAINS[c] "coreml")' 2>/dev/null | tail -30 > "$out/log.txt" || true

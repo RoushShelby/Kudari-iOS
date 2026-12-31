@@ -210,7 +210,7 @@ final class DriveCompleteViewController: UIViewController {
             line.label.show("+\(now)")
             line.label.superview?.alpha = CGFloat(part(start, Self.lineSeconds / 3))
         }
-        total.show("+\(sum) XP")
+        total.show("+\(UnitFormatter.count(sum)) XP")
 
         let filled = part(countingSeconds - Self.barSeconds, Self.barSeconds)
         let eased = filled * filled * (3 - 2 * filled)

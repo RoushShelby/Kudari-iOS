@@ -20,6 +20,12 @@ public enum UnitFormatter {
         return miles < 0.1 ? format("%.0f ft", m * feetPerMeter) : format("%.2f mi", miles)
     }
 
+    /// "113,150"
+    public static func count(_ n: Int) -> String {
+        let digits = Array(String(abs(n)))
+        return (n < 0 ? "-" : "") + digits.enumerated().map { ($0 > 0 && (digits.count - $0) % 3 == 0 ? "," : "") + String($1) }.joined()
+    }
+
     public static func duration(_ seconds: Int) -> String {
         let s = max(0, seconds)
         if s >= 3600 { return format("%d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60) }

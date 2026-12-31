@@ -113,7 +113,7 @@ final class GroupViewController: ListViewController {
             cell.selectionStyle = .none
             let stats = StatsRow([
                 (drivers.count == 1 ? "Driver" : "Drivers", "\(drivers.count)"),
-                ("XP together", "\(GroupStore.shared.group(id)?.xp ?? 0)"),
+                ("XP together", UnitFormatter.count(GroupStore.shared.group(id)?.xp ?? 0)),
                 ("Top level", "\(drivers.first?.card.level ?? 1)")
             ])
             cell.contentView.addSubview(stats)

@@ -201,6 +201,11 @@ enum TestDrive {
         case "trips": tabs.selectedIndex = 1
         case "stages": tabs.selectedIndex = 3
         case "settings": tabs.selectedIndex = 4
+        case "guide", "guide-page", "voices":
+            tabs.selectedIndex = 4
+            let page: UIViewController = screen == "guide" ? GuideViewController()
+                : screen == "voices" ? VoicePickerViewController() : GuidePageViewController(GuidePage.all[4])
+            later(1) { (tabs.selectedViewController as? UINavigationController)?.pushViewController(page, animated: false) }
         case "choice":
             tabs.selectedIndex = 4
             later(1) {

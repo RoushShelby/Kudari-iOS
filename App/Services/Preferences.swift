@@ -133,6 +133,12 @@ enum Preferences {
         set { set(newValue, "isSetUp") }
     }
 
+    /// The iPhone voice that reads directions, or empty for the standard one.
+    static var voiceId: String {
+        get { store.string(forKey: "voiceId") ?? "" }
+        set { set(newValue, "voiceId") }
+    }
+
     static var shareLook: ShareLook {
         get { store.data(forKey: "shareLook").flatMap { try? JSONDecoder().decode(ShareLook.self, from: $0) } ?? ShareLook() }
         set { set(try? JSONEncoder().encode(newValue), "shareLook") }
@@ -224,7 +230,7 @@ enum Preferences {
     private static let backedUp = [
         "speedUnit", "mapLook", "tiltedMap", "shareLook", "driverName", "cardStyle", "garageOrder", "hiddenGarageParts", "trailStyle",
         "trailColor", "appearance", "voiceMode", "voiceStyle", "calloutTiming", "autoDrive", "avoidTolls", "speedAlert", "timeStagesOverLimit",
-        "glassLook"
+        "glassLook", "voiceId"
     ]
 
     static var backup: Data? {

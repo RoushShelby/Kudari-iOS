@@ -67,4 +67,8 @@ final class MapLookTests: XCTestCase {
         XCTAssertNotEqual(MapLook.minimal.theme(dark: false)?.motorwayFill, MapTheme.light.motorwayFill)
         XCTAssertNotEqual(MapLook.modern.theme(dark: true)?.ground, MapTheme.modernDark.ground)
     }
+
+    func testLargeNumbersAreGrouped() {
+        XCTAssertEqual([0, 999, 1_000, 113_150, -1_234_567].map(UnitFormatter.count), ["0", "999", "1,000", "113,150", "-1,234,567"])
+    }
 }

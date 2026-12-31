@@ -177,6 +177,8 @@ private final class RoundBarButton: UIButton {
         disc.layer.shadowOffset = CGSize(width: 0, height: 2)
         disc.layer.shadowPath = UIBezierPath(ovalIn: CGRect(x: 0, y: 0, width: 38, height: 38)).cgPath
         disc.frame = CGRect(x: 3, y: 3, width: 38, height: 38)
+        // From iOS 26 on, the bar draws glass behind its buttons itself.
+        if #available(iOS 26, *) { disc.isHidden = true }
         insertSubview(disc, at: 0)
     }
 

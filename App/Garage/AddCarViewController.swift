@@ -58,11 +58,9 @@ final class AddCarViewController: UIViewController {
         paints.selectedSegmentIndex = changing?.preset.flatMap { GaragePreset.Paint.allCases.firstIndex(of: $0.paint) } ?? 0
         scenes.selectedSegmentIndex = 1
         [bodies, paints, scenes].forEach { $0.addTarget(self, action: #selector(refresh), for: .valueChanged) }
-        name.borderStyle = .roundedRect
-        name.font = Theme.bodyFont(size: 17)
+        name.style()
         name.returnKeyType = .done
         name.addTarget(name, action: #selector(UIResponder.resignFirstResponder), for: .editingDidEndOnExit)
-        name.heightAnchor.constraint(equalToConstant: 44).isActive = true
         [name, scenes].forEach { $0.isHidden = changing != nil }
 
         let heading = UILabel.make(Theme.bodyFont(size: 20, .bold))
@@ -265,12 +263,10 @@ final class GeminiViewController: UIViewController {
         title = "Draw it with Gemini"
         navigationItem.largeTitleDisplayMode = .never
         view.backgroundColor = .systemGroupedBackground
-        details.borderStyle = .roundedRect
+        details.style()
         details.placeholder = "Year, make, model and color"
-        details.font = Theme.bodyFont(size: 17)
         details.returnKeyType = .done
         details.addTarget(details, action: #selector(UIResponder.resignFirstResponder), for: .editingDidEndOnExit)
-        details.heightAnchor.constraint(equalToConstant: 44).isActive = true
         func gray(_ title: String, _ icon: String, _ work: @escaping () -> Void) -> UIView {
             ActionButton(title, icon: icon, color: .tertiarySystemFill, textColor: .label, onTap: work)
         }

@@ -85,6 +85,9 @@ show card-back 7 40-card-back
 show customize 6 28-customize
 show settings 4 10-settings
 show choice 4 29-choice
+show guide 5 49-guide
+show guide-page 5 50-guide-page
+show voices 5 51-voices
 xcrun simctl ui "$device" appearance dark
 show garage 5 30-garage-dark
 xcrun simctl ui "$device" appearance light

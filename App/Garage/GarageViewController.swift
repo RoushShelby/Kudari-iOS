@@ -366,6 +366,7 @@ final class CarPager: UIView, UIScrollViewDelegate {
     private var cars: [GarageCar] = []
     private var pages: [GarageSceneView] = []
     private var active = 0
+    private lazy var dotsHeight = dots.heightAnchor.constraint(equalToConstant: 22)
     private static let gap: CGFloat = 10
     private static let edge: CGFloat = 16
 
@@ -391,7 +392,7 @@ final class CarPager: UIView, UIScrollViewDelegate {
             scroll.topAnchor.constraint(equalTo: topAnchor), scroll.leadingAnchor.constraint(equalTo: leadingAnchor, constant: CarPager.edge),
             scroll.trailingAnchor.constraint(equalTo: trailingAnchor, constant: CarPager.gap - CarPager.edge), height,
             dots.topAnchor.constraint(equalTo: scroll.bottomAnchor), dots.centerXAnchor.constraint(equalTo: centerXAnchor),
-            dots.heightAnchor.constraint(equalToConstant: 22), dots.bottomAnchor.constraint(equalTo: bottomAnchor)
+            dotsHeight, dots.bottomAnchor.constraint(equalTo: bottomAnchor)
         ])
     }
 
@@ -412,6 +413,7 @@ final class CarPager: UIView, UIScrollViewDelegate {
         for (page, car) in zip(pages, new) { page.show(car) }
         dots.numberOfPages = new.count
         dots.currentPage = active
+        dotsHeight.constant = new.count > 1 ? 22 : 0
         // A pager in motion is left alone; it ends on the picked car anyway.
         if !scroll.isDragging, !scroll.isDecelerating { place(animated: window != nil) }
     }
@@ -484,13 +486,13 @@ final class LevelView: UIView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     func show(_ progress: GarageProgress) {
-        xp.text = "\(progress.xp) XP"
+        xp.text = "\(UnitFormatter.count(progress.xp)) XP"
         if progress.isAtMaxLevel {
             bar.progress = 1
             toNext.text = "Top level"
         } else {
             bar.progress = Float(progress.xpIntoLevel) / Float(progress.xpForNextLevel)
-            toNext.text = "\(progress.xpForNextLevel - progress.xpIntoLevel) XP to level \(progress.level + 1)"
+            toNext.text = "\(UnitFormatter.count(progress.xpForNextLevel - progress.xpIntoLevel)) XP to level \(progress.level + 1)"
         }
     }
 }

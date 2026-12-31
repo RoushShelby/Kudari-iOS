@@ -6,6 +6,8 @@ import UIKit
 final class SquishStageView: UIView {
     private let garage = GarageSceneView()
     private let photo = UIView()
+    /// The flying pieces have a layer of their own. They tumble in 3D and would cut through the car otherwise.
+    private let shards = CALayer()
     private let actor = CALayer()
     private let line = CAShapeLayer()
     private var steps: [DispatchWorkItem] = []
@@ -21,6 +23,7 @@ final class SquishStageView: UIView {
         garage.pin(to: self)
         photo.layer.contentsGravity = .resize
         actor.addSublayer(line)
+        layer.addSublayer(shards)
         layer.addSublayer(actor)
         actor.isHidden = true
         line.fillColor = nil
@@ -42,9 +45,17 @@ final class SquishStageView: UIView {
         garage.isHidden = true
         photo.isHidden = false
         photo.layer.contents = picture.cgImage
-        let scale = max(bounds.width / picture.size.width, bounds.height / picture.size.height)
-        let size = CGSize(width: picture.size.width * scale, height: picture.size.height * scale)
-        photo.frame = CGRect(x: (bounds.width - size.width) / 2, y: (bounds.height - size.height) / 2, width: size.width, height: size.height)
+        photo.frame = frame(of: picture, around: CGRect(origin: .zero, size: picture.size), zoom: 0)
+    }
+
+    /// Where the photo goes to have a part of it in the middle, without empty edges where that is possible.
+    private func frame(of picture: UIImage, around part: CGRect, zoom: CGFloat) -> CGRect {
+        let zoom = max(zoom, bounds.width / picture.size.width, bounds.height / picture.size.height)
+        func place(_ room: CGFloat, _ whole: CGFloat, _ middle: CGFloat) -> CGFloat { min(0, max(room - whole * zoom, room / 2 - middle * zoom)) }
+        return CGRect(
+            x: place(bounds.width, picture.size.width, part.midX), y: place(bounds.height, picture.size.height, part.midY),
+            width: picture.size.width * zoom, height: picture.size.height * zoom
+        )
     }
 
     /// The finished car in its scene.
@@ -61,7 +72,7 @@ final class SquishStageView: UIView {
         isPlaying = false
         actor.isHidden = true
         photo.subviews.forEach { $0.removeFromSuperview() }
-        layer.sublayers?.filter { $0.name == "shard" }.forEach { $0.removeFromSuperlayer() }
+        shards.sublayers?.forEach { $0.removeFromSuperlayer() }
     }
 
     struct Scenes {
@@ -83,23 +94,20 @@ final class SquishStageView: UIView {
             show(car, art: scenes.art)
             return
         }
-        stop()
+        show(photo: scenes.photo)
         isPlaying = true
         garage.show(car, picture: nil)
-        garage.isHidden = true
 
         // The photo with the car large in the middle.
         let shape = scenes.car.size
         let first = min(bounds.width * 0.8 / shape.width, bounds.height * 0.72 / shape.height)
-        let size = CGSize(width: shape.width * first, height: shape.height * first)
-        let start = CGRect(x: (bounds.width - size.width) / 2, y: (bounds.height - size.height) / 2, width: size.width, height: size.height)
-        let zoom = size.width / scenes.carInPhoto.width
-        photo.isHidden = false
-        photo.layer.contents = scenes.photo.cgImage
-        photo.frame = CGRect(
-            x: start.minX - scenes.carInPhoto.minX * zoom, y: start.minY - scenes.carInPhoto.minY * zoom,
-            width: scenes.photo.size.width * zoom, height: scenes.photo.size.height * zoom
+        let large = frame(of: scenes.photo, around: scenes.carInPhoto, zoom: shape.width * first / scenes.carInPhoto.width)
+        let zoom = large.width / scenes.photo.size.width
+        let size = CGSize(width: scenes.carInPhoto.width * zoom, height: scenes.carInPhoto.width * zoom * shape.height / shape.width)
+        let start = CGRect(
+            origin: CGPoint(x: large.minX + scenes.carInPhoto.minX * zoom, y: large.minY + scenes.carInPhoto.minY * zoom), size: size
         )
+        UIView.animate(withDuration: 0.35, delay: 0, options: .curveEaseInOut, animations: { self.photo.frame = large })
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -107,7 +115,7 @@ final class SquishStageView: UIView {
         actor.transform = CATransform3DIdentity
         actor.opacity = 1
         actor.frame = start
-        actor.isHidden = false
+        actor.isHidden = true
         let slices = scenes.slices.map { slice -> CALayer in
             let layer = CALayer()
             layer.contents = scenes.car.cgImage
@@ -128,13 +136,15 @@ final class SquishStageView: UIView {
         line.strokeEnd = 1
         CATransaction.commit()
 
-        let trace = CABasicAnimation(keyPath: "strokeEnd")
-        trace.fromValue = 0
-        trace.duration = 1.1
-        trace.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-        line.add(trace, forKey: "trace")
-
-        after(1.15) {
+        after(0.4) {
+            SquishStageView.animate(0, .linear) { self.actor.isHidden = false }
+            let trace = CABasicAnimation(keyPath: "strokeEnd")
+            trace.fromValue = 0
+            trace.duration = 1.1
+            trace.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            self.line.add(trace, forKey: "trace")
+        }
+        after(1.55) {
             UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
             self.shatter()
             CATransaction.begin()
@@ -143,18 +153,18 @@ final class SquishStageView: UIView {
             CATransaction.commit()
             SquishStageView.animate(0.35, .easeOut) { self.line.opacity = 0 }
         }
-        after(1.75) {
+        after(2.15) {
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             SquishStageView.animate(0.5, SquishStageView.bouncy) {
                 for (layer, slice) in zip(slices, scenes.slices) { layer.frame = SquishStageView.place(slice.to, size) }
             }
         }
         let squished = CGFloat(scenes.slices.last?.to.upperBound ?? 1)
-        after(2.25) {
+        after(2.65) {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             for wheel in scenes.wheels { self.pop(wheel, scenes, size) }
         }
-        after(2.7) {
+        after(3.1) {
             // Down onto the Garage floor, as wide as the finished picture.
             let width = self.bounds.width * CGFloat(GarageScene.carWidth), scale = width / (size.width * squished)
             let floor = self.bounds.height * CGFloat(GarageScene.wheelLine)
@@ -166,12 +176,12 @@ final class SquishStageView: UIView {
                 )
             }
         }
-        after(3.2) {
+        after(3.6) {
             UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
             self.garage.show(car, picture: scenes.art)
             SquishStageView.animate(0.25, .easeOut) { self.actor.opacity = 0 }
         }
-        after(3.5) {
+        after(3.9) {
             self.actor.isHidden = true
             self.isPlaying = false
         }
@@ -261,13 +271,12 @@ final class SquishStageView: UIView {
         let box = path.bounds
         guard box.width > 1, box.height > 1 else { return }
         let shard = CALayer()
-        shard.name = "shard"
         shard.frame = box
         shard.contents = UIGraphicsImageRenderer(bounds: box, format: format).image { _ in
             path.addClip()
             picture.draw(at: .zero)
         }.cgImage
-        layer.insertSublayer(shard, below: actor)
+        shards.addSublayer(shard)
         let away = CGPoint(x: box.midX - middle.x, y: box.midY - middle.y)
         let move = CAKeyframeAnimation(keyPath: "position")
         let end = CGPoint(x: box.midX + away.x * .random(in: 0.7...1.3), y: box.midY + away.y * 0.6 + bounds.height * .random(in: 0.5...0.9))

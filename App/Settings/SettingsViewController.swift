@@ -58,6 +58,7 @@ final class SettingsViewController: ListViewController {
             Section(title: "Voice", rows: [
                 choice("Speaks", VoiceMode.allCases, Preferences.voiceMode, { $0.label }, { Preferences.voiceMode = $0 }),
                 choice("Directions", VoiceStyle.allCases, Preferences.voiceStyle, { $0.label }, { Preferences.voiceStyle = $0 }),
+                .page("Voice", value: VoicePickerViewController.picked) { VoicePickerViewController() },
                 choice("Timing", CalloutTiming.allCases, Preferences.calloutTiming, { $0.label }, { Preferences.calloutTiming = $0 }),
                 .action("Try the voice") { DriveSession.shared.testVoice() }
             ]),
@@ -69,6 +70,7 @@ final class SettingsViewController: ListViewController {
                 .action("Import a backup") { [weak self] in self?.pickBackup() }
             ]),
             Section(title: "About", footer: "Obey posted signs and real road conditions. Limits, routes and maps can be wrong.", rows: [
+                .page("How Kudari works", value: "") { GuideViewController() },
                 .toggle("Show GPS and frame rate", isOn: Preferences.showTestInfo) { Preferences.showTestInfo = $0 },
                 .action("Licenses and credits") { [weak self] in
                     self?.navigationController?.pushViewController(CreditsViewController(), animated: true)
@@ -123,6 +125,7 @@ final class SettingsViewController: ListViewController {
         "Line behind the car": ("scribble", .systemPink), "Line color": ("paintpalette.fill", .systemOrange),
         "Start and stop by itself": ("play.fill", .systemGreen), "Warn when over the limit": ("exclamationmark.triangle.fill", .systemRed),
         "Avoid tolls": ("dollarsign.circle.fill", .systemGray), "Speaks": ("speaker.2.fill", .systemPink),
+        "Voice": ("waveform", .systemPurple), "How Kudari works": ("questionmark.circle.fill", .systemBlue),
         "Directions": ("arrow.turn.up.right", .systemBlue), "Timing": ("timer", .systemOrange), "Try the voice": ("play.circle.fill", .systemGray),
         "Time runs over the limit": ("flag.fill", Theme.accent), "Back up everything": ("square.and.arrow.up.fill", .systemBlue),
         "Import a backup": ("square.and.arrow.down.fill", .systemGreen), "Show GPS and frame rate": ("waveform.path.ecg", .systemGray),
