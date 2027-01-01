@@ -69,6 +69,8 @@ final class DriveMapViewController: UIViewController {
         center.addObserver(self, selector: #selector(showCompleted), name: DriveSession.completed, object: nil)
         center.addObserver(self, selector: #selector(resume), name: UIApplication.didBecomeActiveNotification, object: nil)
         center.addObserver(self, selector: #selector(pause), name: UIApplication.didEnterBackgroundNotification, object: nil)
+        // The first style is ready before the map has a delegate to tell.
+        if let style = mapView.style, !style.layers.isEmpty { styleLoaded(style) }
         refresh()
         // Made again for a new color, it goes straight to where the phone is.
         if let fix = session.fix { receive(fix) }
@@ -580,7 +582,9 @@ extension DriveMapViewController: MLNMapViewDelegate {
         placeMarker()
     }
 
-    func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
+    func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) { styleLoaded(style) }
+
+    private func styleLoaded(_ style: MLNStyle) {
         if style.source(withIdentifier: "rally-scenery") != nil {
             RallyScenery.addPictures(to: style, dark: traitCollection.userInterfaceStyle == .dark)
         }
