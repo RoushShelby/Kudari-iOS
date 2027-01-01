@@ -12,6 +12,7 @@
 		0411C46F7A02730E7231ADE2 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = E185DEE1E876F27443599157 /* AppDelegate.swift */; };
 		051DEA5E38CDA4D9AB80B2A4 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 7DC28BC66A674402C5E2B28A /* LaunchScreen.storyboard */; };
 		08ED15FD8BA3DB48E7B0EE52 /* scene-garage.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 82B5BE8BC5B5821FC6060014 /* scene-garage.jpg */; };
+		0A7371B71BA1903F739CD6EB /* MapPlaces.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAD7B718669351A3D409E1BD /* MapPlaces.swift */; };
 		0B3D9859CAAF61FF50329EAD /* ControlSigns.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D04DDC5811BD2A2B86C98DD /* ControlSigns.swift */; };
 		0D44E21059BD7F012AF9F37D /* LocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EF9D4BBD1773B9EA9367BE5 /* LocationService.swift */; };
 		1047AAB9669487F658E6E4F4 /* CardLookViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1ECD0B9107EFA2D904E39752 /* CardLookViewController.swift */; };
@@ -162,6 +163,7 @@
 		A64EBD1E4A0892AE02060F6D /* CarFinder.mlmodel */ = {isa = PBXFileReference; lastKnownFileType = file.mlmodel; path = CarFinder.mlmodel; sourceTree = "<group>"; };
 		A67087E4989AA87DFFBD5AA3 /* sedan-blue.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "sedan-blue.png"; sourceTree = "<group>"; };
 		A72AC429EBBAFEFFB62F706C /* RouteService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteService.swift; sourceTree = "<group>"; };
+		AAD7B718669351A3D409E1BD /* MapPlaces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapPlaces.swift; sourceTree = "<group>"; };
 		AD8F8CE6F526B39BECA928D8 /* MagicTouch-Apache.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "MagicTouch-Apache.txt"; sourceTree = "<group>"; };
 		B0553F7D7836F218C4DADD4F /* ListStores.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListStores.swift; sourceTree = "<group>"; };
 		B23A1FAA4AB679A3BFEF594E /* hatch-red.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "hatch-red.png"; sourceTree = "<group>"; };
@@ -209,6 +211,7 @@
 				A5DE1DAC15A3616E8B3E269D /* DriveMapViewController.swift */,
 				8FCDA92FA1BD41737D5EB7AD /* DriveSession.swift */,
 				81ED1D7C9514ADE130E147F1 /* DriveViews.swift */,
+				AAD7B718669351A3D409E1BD /* MapPlaces.swift */,
 				12C2CCFED232B52C2E052DEE /* RallyScenery.swift */,
 				968B5E5D10686E200BD71C3C /* SearchViewController.swift */,
 				74D9B6363335E7F9608F210A /* TouchWatcher.swift */,
@@ -535,6 +538,7 @@
 				E6CE1400C4D8B499392EBF7E /* ListViewController.swift in Sources */,
 				0D44E21059BD7F012AF9F37D /* LocationService.swift in Sources */,
 				F144C99617FF13BA8838715C /* MapLines.swift in Sources */,
+				0A7371B71BA1903F739CD6EB /* MapPlaces.swift in Sources */,
 				DCE12760E99062525BD01F9C /* MotionService.swift in Sources */,
 				816A265F01450DF29CEC11E4 /* Net.swift in Sources */,
 				1A23FB03DEA3F890BEB02A8A /* OfflineMaps.swift in Sources */,
