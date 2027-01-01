@@ -46,8 +46,10 @@ public enum PlaceKind: String, CaseIterable {
     }
 
     /// Map layers for every kind, each followed by a comma. A layer drawn later gets its room first.
-    static func layers(halo: String, isDark: Bool) -> String {
-        allCases.reversed().map { kind in
+    static func layers(halo: String) -> String {
+        // The Rally look has light names with a dark edge by day too.
+        let isLight = MapTheme.brightness(halo) < 0.5
+        return allCases.reversed().map { kind in
             let tags = #"["literal", ["\#(kind.tags.joined(separator: #"",""#))"]]"#
             let hex = String(format: "#%06X", kind.rgb)
             return """
@@ -66,7 +68,7 @@ public enum PlaceKind: String, CaseIterable {
                 "text-offset": [0, 1.1],
                 "text-optional": true
               },
-              "paint": { "text-color": "\(MapTheme.mix(hex, isDark ? "#FFFFFF" : "#000000", isDark ? 0.55 : 0.35))",
+              "paint": { "text-color": "\(MapTheme.mix(hex, isLight ? "#FFFFFF" : "#000000", isLight ? 0.6 : 0.35))",
                          "text-halo-color": "\(halo)", "text-halo-width": 1.6 } },
             """
         }.joined(separator: "\n")

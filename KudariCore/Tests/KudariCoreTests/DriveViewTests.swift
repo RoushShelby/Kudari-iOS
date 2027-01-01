@@ -71,6 +71,13 @@ final class MapLookTests: XCTestCase {
             XCTAssertEqual(try layers(look, places: true).compactMap { $0["id"] as? String }, PlaceKind.allCases.reversed().map { $0.layerId })
         }
         XCTAssertTrue(try layers(.satellite, places: true).isEmpty)
+        func textColor(_ look: MapLook) throws -> String {
+            try XCTUnwrap((layers(look, places: true).last?["paint"] as? [String: Any])?["text-color"] as? String)
+        }
+        // Both are dark looks here, and Rally has light names by day too.
+        XCTAssertGreaterThan(MapTheme.brightness(try textColor(.modern)), 0.5)
+        XCTAssertGreaterThan(MapTheme.brightness(try textColor(.rally)), 0.5)
+        XCTAssertFalse(MapLook.rally.styleJSON(dark: false, buildings3D: true).contains("background-pattern"))
         let gas = try XCTUnwrap(layers(.rally, places: true).last)
         XCTAssertTrue("\(gas["filter"] ?? "")".contains("charging_station"))
     }

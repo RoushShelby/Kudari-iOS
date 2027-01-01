@@ -20,12 +20,12 @@ public enum MapLook: String, CaseIterable {
 
     /// The map style. Only Modern has 3D buildings, as on Android. `tiles` is the tile address of a
     /// saved area, nil for the newest map from the internet. Rally in 3D has sources for `RallyWorld`,
-    /// and needs the pictures `rally-dirt` and `rally-grass`.
+    /// needs the picture `rally-dirt`, and the app puts its grass on the ground.
     /// `places` adds the layers of every `PlaceKind`, which need a picture each.
     public func styleJSON(dark: Bool, buildings3D: Bool = false, tiles: String? = nil, places: Bool = false) -> String {
         theme(dark: dark)?.styleJSON(
             buildings3D: buildings3D && self == .modern, tiles: tiles, rally3D: buildings3D && self == .rally,
-            places: places, isDark: dark
+            places: places
         ) ?? MapLook.satelliteJSON
     }
 
@@ -221,8 +221,14 @@ public struct MapTheme: Equatable {
         return "#" + String(repeating: "0", count: 6 - hex.count) + hex
     }
 
+    /// From 0 for black to 1 for white.
+    static func brightness(_ hex: String) -> Double {
+        let rgb = Int(hex.dropFirst(), radix: 16) ?? 0
+        return (0.299 * Double(rgb >> 16 & 0xFF) + 0.587 * Double(rgb >> 8 & 0xFF) + 0.114 * Double(rgb & 0xFF)) / 255
+    }
+
     /// The full MapLibre style document for this theme.
-    public func styleJSON(buildings3D: Bool = false, tiles: String? = nil, rally3D: Bool = false, places: Bool = false, isDark: Bool = false) -> String {
+    public func styleJSON(buildings3D: Bool = false, tiles: String? = nil, rally3D: Bool = false, places: Bool = false) -> String {
         // Raised blocks read a touch lighter than flat ones, so walls and roofs separate.
         let raised = MapTheme.mix(buildingFill, buildingRim, 0.55)
         let buildings = buildings3D ? """
@@ -251,7 +257,7 @@ public struct MapTheme: Equatable {
             \(rally3D ? MapTheme.rallySources : "")
           },
           "layers": [
-            { "id": "background", "type": "background", "paint": { "background-color": "\(ground)"\(rally3D ? #", "background-pattern": "rally-grass""# : "") } },
+            { "id": "background", "type": "background", "paint": { "background-color": "\(ground)" } },
             { "id": "park", "type": "fill", "source": "openmaptiles", "source-layer": "park",
               "paint": { "fill-color": "\(park)", "fill-opacity": 0.9 } },
             { "id": "landcover-green", "type": "fill", "source": "openmaptiles", "source-layer": "landcover",
@@ -278,7 +284,7 @@ public struct MapTheme: Equatable {
             \(buildings)
             \(rally3D ? MapTheme.rallyWorld : "")
 
-            \(places ? PlaceKind.layers(halo: labelHalo, isDark: isDark) : "")
+            \(places ? PlaceKind.layers(halo: labelHalo) : "")
             { "id": "road-label", "type": "symbol", "source": "openmaptiles", "source-layer": "transportation_name", "minzoom": 13,
               "filter": ["has", "name"],
               "layout": {
