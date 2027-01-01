@@ -34,17 +34,6 @@ extension UIColor {
     }
 }
 
-extension UIColor {
-    /// This color with a share of another one, from 0 to 1.
-    func mixed(with other: UIColor, _ share: CGFloat) -> UIColor {
-        var a = (CGFloat(0), CGFloat(0), CGFloat(0), CGFloat(0)), b = a
-        getRed(&a.0, green: &a.1, blue: &a.2, alpha: &a.3)
-        other.getRed(&b.0, green: &b.1, blue: &b.2, alpha: &b.3)
-        func mix(_ x: CGFloat, _ y: CGFloat) -> CGFloat { x + (y - x) * share }
-        return UIColor(red: mix(a.0, b.0), green: mix(a.1, b.1), blue: mix(a.2, b.2), alpha: mix(a.3, b.3))
-    }
-}
-
 extension UILabel {
     static func make(_ font: UIFont, _ color: UIColor = .label, lines: Int = 1) -> UILabel {
         let label = UILabel()
