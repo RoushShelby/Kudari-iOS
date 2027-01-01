@@ -30,7 +30,7 @@ enum Storage {
     }
 
     /// The next save replaces a file that couldn't be read, so its contents are put aside first.
-    private static func keepCopy(of url: URL) {
+    static func keepCopy(of url: URL) {
         try? FileManager.default.copyItem(at: url, to: url.appendingPathExtension("unreadable"))
     }
 

@@ -62,11 +62,11 @@ struct GuidePage {
             ("Straight, sweeper, twisty, touge:", "that's how twisty a road is. Touge is Japanese for a mountain pass, and those are the rare ones."),
             ("Offline drives", "are looked up later, once there is internet.")
         ]),
-        GuidePage(title: "Friends", blurb: "Swap cards and make a group", icon: "person.3.fill", color: .systemPurple, points: [
+        GuidePage(title: "Friends", blurb: "Swap cards and make a crew", icon: "person.3.fill", color: .systemPurple, points: [
             ("Swap cards", "by scanning each other's code. It needs no internet and works with the Android app."),
             ("On Android,", "tap \"Phones won't link? Only send my card\" so its code fits an iPhone."),
             ("Rare cards", "come from high levels: foil starts at level 25 and holofoil at level 50."),
-            ("A group", "shows everyone's cars and levels. Scan each other again to see how far they've come."),
+            ("A crew", "is your group of friends. They join by scanning its code, and you see the cars and levels of everyone you've swapped cards with."),
             ("Never shared:", "where you are, your drives and your routes.")
         ]),
         GuidePage(title: "Keep it safe", blurb: "Backups and your data", icon: "lock.fill", color: .systemGray, points: [

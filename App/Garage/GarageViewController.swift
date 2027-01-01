@@ -39,7 +39,7 @@ final class GarageViewController: ListViewController {
         center.addObserver(self, selector: #selector(reload), name: GarageStore.changed, object: nil)
         center.addObserver(self, selector: #selector(reload), name: RoadBookStore.changed, object: nil)
         center.addObserver(self, selector: #selector(reload), name: FriendBinder.changed, object: nil)
-        center.addObserver(self, selector: #selector(reload), name: GroupStore.changed, object: nil)
+        center.addObserver(self, selector: #selector(reload), name: CrewStore.changed, object: nil)
         center.addObserver(self, selector: #selector(reload), name: Preferences.changed, object: nil)
         reload()
     }
@@ -120,11 +120,11 @@ final class GarageViewController: ListViewController {
             cell.selectionStyle = .default
             return cell
         case .friends:
-            let count = FriendBinder.shared.cards.count, groups = GroupStore.shared.groups.count
+            let count = FriendBinder.shared.cards.count, crews = CrewStore.shared.crews.count
             let rows = [
                 ("Swap cards", nil, "qrcode", UIColor.systemGray),
                 ("Binder", count == 0 ? "No cards yet" : RoadText.count(count, "card"), "rectangle.stack.person.crop.fill", .systemPurple),
-                ("Groups", groups == 0 ? nil : "\(groups)", "person.3.fill", .systemGreen),
+                ("Crews", crews == 0 ? nil : "\(crews)", "person.3.fill", .systemGreen),
                 ("My card", nil, "paintbrush.fill", Theme.accent)
             ]
             let cell = plain(rows[row].0, rows[row].1)
@@ -178,7 +178,7 @@ final class GarageViewController: ListViewController {
         }
         if sections[indexPath.section] == .friends {
             let screens: [() -> UIViewController] = [
-                { SwapViewController() }, { BinderViewController() }, { GroupsViewController() }, { CardLookViewController() }
+                { SwapViewController() }, { BinderViewController() }, { CrewsViewController() }, { CardLookViewController() }
             ]
             navigationController?.pushViewController(screens[indexPath.row](), animated: true)
         }

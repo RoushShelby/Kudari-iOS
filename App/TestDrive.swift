@@ -50,17 +50,7 @@ enum TestDrive {
             }
         case "swap", "binder", "card", "my-card", "card-back", "customize":
             tabs.selectedIndex = 2
-            func friend(_ name: String, _ preset: String, _ driver: String, miles: Double) -> String {
-                let drive = GarageDrive(id: name, vehicleId: "x", finishedAtMs: 0, distanceMeters: miles * 1609.344, trace: RoadTrace())
-                let car = GarageCar(id: preset, name: name, presetKey: preset, backgroundKey: "rally", createdAtMs: 0)
-                let progress = GarageXp.progressByCar([drive])["x"] ?? GarageProgress()
-                return FriendCardCode.encode(FriendCard(car, progress, driver: driver, style: CardStyle(), photo: nil))
-            }
-            if FriendBinder.shared.cards.isEmpty {
-                FriendBinder.shared.add(friend("Test sedan", "sedan-red", "", miles: 300), pictures: [:])
-                FriendBinder.shared.add(friend("Test coupe", "coupe-blue", "Second tester", miles: 3_000), pictures: [:])
-                FriendBinder.shared.add(friend("Test rally car", "hatch-yellow", "Tester", miles: 8_000), pictures: [:])
-            }
+            addTestCards()
             later(2) {
                 switch screen {
                 case "swap": garage.navigationController?.pushViewController(SwapViewController(), animated: false)
@@ -76,27 +66,27 @@ enum TestDrive {
                     garage.navigationController?.pushViewController(CardViewController(card, entry), animated: false)
                 }
             }
-        case "groups", "group", "group-code":
+        case "crews", "crew", "crew-code", "start-crew", "join-crew":
             tabs.selectedIndex = 2
+            addTestCards()
             if GarageStore.shared.cars.isEmpty { GarageStore.shared.add(GarageCar(name: "Test hatch", presetKey: "hatch-blue", createdAtMs: Clock.nowMs)) }
-            if GroupStore.shared.groups.isEmpty {
-                func friend(_ name: String, _ preset: String, _ driver: String, miles: Double) -> DriverGroup.Member {
-                    let drive = GarageDrive(id: name, vehicleId: "x", finishedAtMs: 0, distanceMeters: miles * 1609.344, trace: RoadTrace())
-                    let car = GarageCar(id: preset, name: name, presetKey: preset, createdAtMs: 0)
-                    let progress = GarageXp.progressByCar([drive])["x"] ?? GarageProgress()
-                    return .init(card: FriendCard(car, progress, driver: driver, style: CardStyle(), photo: nil), updatedAtMs: 1)
-                }
-                if let group = GroupStore.shared.create("Test group") {
-                    GroupStore.shared.take(DriverGroup.Shared(id: group.id, name: group.name, colorRgb: group.colorRgb, members: [
-                        friend("Test sedan", "sedan-red", "First tester", miles: 300), friend("Test coupe", "coupe-yellow", "Second tester", miles: 3_000),
-                        friend("Test rally car", "hatch-yellow", "Third tester", miles: 8_000)
-                    ]))
-                }
+            let members = [("sedan-red", "First tester"), ("coupe-blue", "Second tester"), ("hatch-yellow", "Third tester"), ("", "Fourth tester")]
+                .enumerated().map { i, one in CrewMember(id: "00000000000\(i)", name: one.1, carKey: one.0.isEmpty ? "" : Crew.carKey(one.0)) }
+            if CrewStore.shared.crews.isEmpty {
+                let mine = CrewStore.shared.start("Night Owls", colorRgb: Crew.colors[3])
+                _ = CrewStore.shared.join(CrewScan(crew: Crew(id: mine.crew.id, name: "", colorRgb: 0, members: members), from: nil))
             }
             later(2) {
-                guard let group = GroupStore.shared.groups.first else { return }
-                let page: UIViewController = screen == "groups" ? GroupsViewController()
-                    : screen == "group" ? GroupViewController(group.id) : GroupCodeViewController(group.id)
+                guard let id = CrewStore.shared.crews.first?.crew.id else { return }
+                let other = Crew(id: String(repeating: "0", count: 32), name: "Sunday Drivers", colorRgb: Crew.colors[2], members: members)
+                let page: UIViewController
+                switch screen {
+                case "crews": page = CrewsViewController()
+                case "crew": page = CrewViewController(id)
+                case "crew-code": page = CrewCodeViewController(id)
+                case "start-crew": page = CrewFormViewController()
+                default: page = CrewFormViewController(joining: CrewScan(crew: other, from: members[0].id))
+                }
                 garage.navigationController?.pushViewController(page, animated: false)
             }
         case "roads":
@@ -247,6 +237,19 @@ enum TestDrive {
                     try? Data(GpxCodec.gpx(for: trip).utf8).write(to: folder.appendingPathComponent("trip.gpx"))
                 }
             }
+        }
+    }
+
+    /// Three friends' cards in the binder.
+    private static func addTestCards() {
+        guard FriendBinder.shared.cards.isEmpty else { return }
+        for (name, preset, driver, miles) in [
+            ("Test sedan", "sedan-red", "", 300.0), ("Test coupe", "coupe-blue", "Second tester", 3_000), ("Test rally car", "hatch-yellow", "Tester", 8_000)
+        ] {
+            let drive = GarageDrive(id: name, vehicleId: "x", finishedAtMs: 0, distanceMeters: miles * 1609.344, trace: RoadTrace())
+            let car = GarageCar(id: preset, name: name, presetKey: preset, backgroundKey: "rally", createdAtMs: 0)
+            let progress = GarageXp.progressByCar([drive])["x"] ?? GarageProgress()
+            FriendBinder.shared.add(FriendCardCode.encode(FriendCard(car, progress, driver: driver, style: CardStyle(), photo: nil)), pictures: [:])
         }
     }
 

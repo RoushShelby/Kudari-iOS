@@ -218,7 +218,7 @@ public enum FriendCardCode {
     public enum Scan {
         case card(FriendCard)
         case piece(Piece)
-        case group(GroupCode.Head)
+        case crew(CrewScan)
         /// An Android phone waiting to swap over Google's phone-to-phone link, which iPhones can't join.
         case link
         /// Made by a newer Kudari that this one can't read.
@@ -289,7 +289,7 @@ public enum FriendCardCode {
         case Kind.card: return card(Reader(bytes[2...])).map(Scan.card) ?? .notACard
         case Kind.piece: return piece(bytes).map(Scan.piece) ?? .notACard
         case Kind.link: return .link
-        case GroupCode.kind: return GroupCode.head(Reader(bytes[2...])).map(Scan.group) ?? .notACard
+        case CrewCode.kind: return CrewCode.read(Reader(bytes[2...])).map(Scan.crew) ?? .notACard
         default: return .needsUpdate
         }
     }
@@ -381,7 +381,7 @@ public enum FriendCardCode {
 
         var bytes: [UInt8] { Array(rest) }
         func text() -> String { String(decoding: rest, as: UTF8.self) }
-        func hex() -> String { rest.map { String(format: "%02x", $0) }.joined() }
+        func hex() -> String { rest.hex }
     }
 
     /// CRC-32, as in zip files.

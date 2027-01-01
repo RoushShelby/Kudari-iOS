@@ -172,7 +172,7 @@ class CodeViewController: UIViewController, AVCaptureMetadataOutputObjectsDelega
             note.text = "That code links two Android phones. On the Android phone, tap \"Phones won't link? Only send my card\", then scan again."
         case .needsUpdate: note.text = "That code comes from a newer Kudari. Update this one to read it."
         case .notACard: note.text = "That isn't a Kudari code."
-        case .card, .piece, .group: scanned(scan, text)
+        case .card, .piece, .crew: scanned(scan, text)
         }
     }
 
@@ -215,8 +215,8 @@ final class SwapViewController: CodeViewController {
     override func scanned(_ scan: FriendCardCode.Scan, _ text: String) {
         switch scan {
         case .card: cardCode = text
-        case .group:
-            note.text = "That is a group. Open Groups in the Garage to join it."
+        case .crew:
+            note.text = "That is a crew code. Scan it under Garage, Crews."
             return
         default: break
         }

@@ -13,6 +13,9 @@ final class PhoneBackupTests: XCTestCase {
         backup.favorites = [Place(name: "Cafe", lat: 3, lng: 4)]
         backup.cards = BinderCard.adding(FriendCardCode.encode(FriendCard(id: "car-2")), to: [], nowMs: 9)
         backup.pictures = ["car-2.0f3a": Data([4])]
+        var crews = CrewBook()
+        _ = crews.start("Night Owls", colorRgb: 1, CrewDriver(name: "Ann", carId: "car-1"))
+        backup.crews = crews
         backup.settings = Data([5])
         return backup
     }()

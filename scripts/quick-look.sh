@@ -29,9 +29,11 @@ show squish-edit 26 3-cut-out
 show squish-wheels 26 4-wheels
 show squish-done 28 5-garage
 show garage 10 6-garage
-show group 10 8-group
-show groups 8 9-groups
-show group-code 8 10-group-code
+show crew 10 8-crew
+show crews 8 9-crews
+show crew-code 8 10-crew-code
+show start-crew 6 11-start-crew
+show join-crew 6 11-join-crew
 show trips 8 11-trips
 show settings 6 12-settings
 show guide 6 13-guide
