@@ -117,6 +117,9 @@ show satellite 12 12-satellite
 drive 20
 show wide 30 13-wide
 show minimal 30 14-minimal-flat
+# Last, because the color stays.
+show recolor 12 56-recolor
+show recolor-drive 14 57-recolor-drive
 
 # The app can crash and be started again by iOS, which the check in `picture` would miss.
 sleep 5

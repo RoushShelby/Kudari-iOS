@@ -24,7 +24,7 @@ if [ $# -gt 0 ]; then
   n=0
   for screen in "$@"; do
     n=$((n + 1))
-    show "$screen" 9 "$n-$screen"
+    show "$screen" 12 "$n-$screen"
   done
   exit
 fi

@@ -45,6 +45,7 @@ final class SettingsViewController: ListViewController {
             ]),
             Section(title: "Look", rows: [
                 .page("Glass", value: GlassStyle.look.preset?.rawValue.capitalized ?? "Your own") { GlassViewController() },
+                .page("Color", value: Preferences.accent.label) { SettingsViewController.colorPicker() },
                 choice("Light or dark", Appearance.allCases, Preferences.appearance, { $0.label }, { Preferences.appearance = $0 }),
                 choice("Line behind the car", TrailStyle.allCases, Preferences.trailStyle, { $0.label }, { Preferences.trailStyle = $0 })
             ] + (Preferences.trailStyle == .speed ? [] : [
@@ -80,6 +81,21 @@ final class SettingsViewController: ListViewController {
         ]
     }
 
+    static func colorPicker() -> UIViewController {
+        let all = AccentColor.allCases
+        let icons = all.map { color in
+            UIGraphicsImageRenderer(size: CGSize(width: 28, height: 28)).image { _ in
+                color.color.setFill()
+                UIBezierPath(ovalIn: CGRect(x: 0, y: 0, width: 28, height: 28)).fill()
+            }.withRenderingMode(.alwaysOriginal)
+        }
+        return ChoiceViewController("Color", all.map { $0.label }, icons: icons, picked: all.firstIndex(of: Preferences.accent)) {
+            guard all[$0] != Preferences.accent, !DriveSession.shared.isDriving else { return }
+            Preferences.accent = all[$0]
+            (UIApplication.shared.delegate as? AppDelegate)?.recolor()
+        }
+    }
+
     private var version: String {
         let info = Bundle.main.infoDictionary
         return "\(info?["CFBundleShortVersionString"] ?? "?") (\(info?["CFBundleVersion"] ?? "?"))"
@@ -113,16 +129,16 @@ final class SettingsViewController: ListViewController {
             cell.detailTextLabel?.text = value
             cell.selectionStyle = .none
         }
-        if let title = cell.textLabel?.text, let icon = SettingsViewController.icons[title] {
+        if let title = cell.textLabel?.text, let icon = icons[title] {
             cell.imageView?.image = UIImage.tile(icon.0, icon.1)
         }
         return cell
     }
 
-    private static let icons: [String: (String, UIColor)] = [
+    private let icons: [String: (String, UIColor)] = [
         "Map look": ("map.fill", .systemGreen), "3D view while driving": ("cube.fill", .systemBlue), "Offline maps": ("arrow.down.circle.fill", .systemTeal),
         "Speed": ("speedometer", Theme.accent), "Glass": ("circle.lefthalf.fill", .systemIndigo), "Light or dark": ("moon.fill", .systemPurple),
-        "Line behind the car": ("scribble", .systemPink), "Line color": ("paintbrush.fill", .systemOrange),
+        "Color": ("paintbrush.fill", Theme.accent), "Line behind the car": ("scribble", .systemPink), "Line color": ("pencil.tip", .systemOrange),
         "Start and stop by itself": ("play.fill", .systemGreen), "Warn when over the limit": ("exclamationmark.triangle.fill", .systemRed),
         "Avoid tolls": ("dollarsign.circle.fill", .systemGray), "Speaks": ("speaker.2.fill", .systemPink),
         "Voice": ("waveform", .systemPurple), "How Kudari works": ("questionmark.circle.fill", .systemBlue),
@@ -138,6 +154,8 @@ final class SettingsViewController: ListViewController {
         case .choice(let title, let value, let options, let pick):
             let list = ChoiceViewController(title, options, picked: options.firstIndex(of: value), pick: pick)
             navigationController?.pushViewController(list, animated: true)
+        case .page("Color", _, _) where DriveSession.shared.isDriving:
+            showAlert("A drive is running", "End it before changing the color.")
         case .page(_, _, let open):
             navigationController?.pushViewController(open(), animated: true)
         case .action(_, let run):

@@ -2,7 +2,9 @@ import KudariCore
 import UIKit
 
 enum Theme {
-    static let accent = UIColor(rgb: 0xEA580C)
+    /// The color the driver picked for buttons and everything that is on. Screens take it when they are made.
+    private(set) static var accent = Preferences.accent.color
+    static func takeAccent() { accent = Preferences.accent.color }
     /// Over the limit, delete, stop.
     static let danger = UIColor(rgb: 0xDC2626)
     /// The same for words and numbers on glass, brighter in the dark.

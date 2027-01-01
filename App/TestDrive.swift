@@ -89,6 +89,20 @@ enum TestDrive {
                 }
                 garage.navigationController?.pushViewController(page, animated: false)
             }
+        case "recolor", "recolor-drive":
+            // Opens every section, changes the color, and looks for screens of the old color that stayed behind.
+            for i in 0..<5 { later(1 + Double(i) * 0.7) { tabs.selectedIndex = i } }
+            weak var oldDrive = tabs.viewControllers?.first
+            weak var oldTabs = tabs
+            later(5) {
+                Preferences.accent = .blue
+                (UIApplication.shared.delegate as? AppDelegate)?.recolor()
+            }
+            later(8) {
+                if oldDrive != nil || oldTabs != nil { fatalError("Kudari kept screens of the old color") }
+                let new = UIApplication.shared.windows.first?.rootViewController as? UITabBarController
+                new?.selectedIndex = screen == "recolor" ? 2 : 0
+            }
         case "roads":
             tabs.selectedIndex = 2
             later(1) { garage.navigationController?.pushViewController(RoadBookViewController(), animated: false) }

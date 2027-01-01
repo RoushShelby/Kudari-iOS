@@ -108,10 +108,12 @@ final class EmptyView: UIView {
 /// Pick one of a few options from a list, as in iPhone Settings.
 final class ChoiceViewController: ListViewController {
     private let options: [String]
+    private let icons: [UIImage?]
     private var picked: Int?
     private let pick: (Int) -> Void
 
-    init(_ title: String, _ options: [String], picked: Int?, pick: @escaping (Int) -> Void) {
+    init(_ title: String, _ options: [String], icons: [UIImage?] = [], picked: Int?, pick: @escaping (Int) -> Void) {
+        self.icons = icons
         self.options = options
         self.picked = picked
         self.pick = pick
@@ -125,6 +127,7 @@ final class ChoiceViewController: ListViewController {
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = RowCell(style: .default, reuseIdentifier: nil)
         cell.textLabel?.text = options[indexPath.row]
+        if indexPath.row < icons.count { cell.imageView?.image = icons[indexPath.row] }
         cell.tintColor = Theme.accent
         cell.accessoryType = indexPath.row == picked ? .checkmark : .none
         return cell

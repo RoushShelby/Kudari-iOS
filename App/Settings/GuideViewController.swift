@@ -10,7 +10,7 @@ struct GuidePage {
     /// The bold start of each point, and the rest of it.
     let points: [(lead: String, text: String)]
 
-    static let all = [
+    static var all: [GuidePage] { [
         GuidePage(title: "The map", blurb: "Look around, pick a look", icon: "map.fill", color: .systemGreen, points: [
             ("Look around", "by dragging the map. The arrow button brings it back to your car."),
             ("Zoom", "with a pinch, or turn the map with two fingers."),
@@ -74,7 +74,7 @@ struct GuidePage {
             ("Back up everything", "in Settings before you delete the app or change phones, and save the file somewhere else."),
             ("Import a backup", "to get it all back. Drives from the Android app come in the same way.")
         ])
-    ]
+    ] }
 }
 
 final class GuideViewController: ListViewController {

@@ -43,13 +43,33 @@ enum TrailColor: String, CaseIterable {
 
     var color: UIColor {
         switch self {
-        case .orange: return Theme.accent
+        case .orange: return UIColor(rgb: 0xEA580C)
         case .gold: return UIColor(rgb: 0xD97706)
         case .red: return UIColor(rgb: 0xDC2626)
         case .green: return UIColor(rgb: 0x15803D)
         case .cyan: return UIColor(rgb: 0x0284C7)
         case .coral: return UIColor(rgb: 0xDB2777)
         case .black: return UIColor(rgb: 0x09090B)
+        }
+    }
+}
+
+/// The color of buttons and of everything that is on. Each one stands out on white and on black, and
+/// white words stand out on it.
+enum AccentColor: String, CaseIterable {
+    case orange, red, gold, green, blue, purple, graphite
+
+    var label: String { self == .orange ? "Kudari orange" : rawValue.capitalized }
+
+    var color: UIColor {
+        switch self {
+        case .orange: return UIColor(rgb: 0xEA580C)
+        case .red: return UIColor(rgb: 0xE11D48)
+        case .gold: return UIColor(rgb: 0xB7791F)
+        case .green: return UIColor(rgb: 0x15924A)
+        case .blue: return UIColor(rgb: 0x0B84D8)
+        case .purple: return UIColor(rgb: 0x9D4EDD)
+        case .graphite: return UIColor(rgb: 0x71717A)
         }
     }
 }
@@ -179,6 +199,11 @@ enum Preferences {
         set { set(newValue.rawValue, "trailColor") }
     }
 
+    static var accent: AccentColor {
+        get { choice("accent", .orange) }
+        set { set(newValue.rawValue, "accent") }
+    }
+
     static var appearance: Appearance {
         get { choice("appearance", .system) }
         set { set(newValue.rawValue, "appearance") }
@@ -229,7 +254,7 @@ enum Preferences {
     /// What a backup takes along. The test info and the first start belong to one phone.
     private static let backedUp = [
         "speedUnit", "mapLook", "tiltedMap", "shareLook", "driverName", "cardStyle", "garageOrder", "hiddenGarageParts", "trailStyle",
-        "trailColor", "appearance", "voiceMode", "voiceStyle", "calloutTiming", "autoDrive", "avoidTolls", "speedAlert", "timeStagesOverLimit",
+        "trailColor", "accent", "appearance", "voiceMode", "voiceStyle", "calloutTiming", "autoDrive", "avoidTolls", "speedAlert", "timeStagesOverLimit",
         "glassLook", "voiceId"
     ]
 
