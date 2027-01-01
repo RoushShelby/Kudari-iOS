@@ -50,17 +50,7 @@ enum TestDrive {
             }
         case "swap", "binder", "card", "my-card", "card-back", "customize":
             tabs.selectedIndex = 2
-            func friend(_ name: String, _ preset: String, _ driver: String, miles: Double) -> String {
-                let drive = GarageDrive(id: name, vehicleId: "x", finishedAtMs: 0, distanceMeters: miles * 1609.344, trace: RoadTrace())
-                let car = GarageCar(id: preset, name: name, presetKey: preset, backgroundKey: "rally", createdAtMs: 0)
-                let progress = GarageXp.progressByCar([drive])["x"] ?? GarageProgress()
-                return FriendCardCode.encode(FriendCard(car, progress, driver: driver, style: CardStyle(), photo: nil))
-            }
-            if FriendBinder.shared.cards.isEmpty {
-                FriendBinder.shared.add(friend("Test sedan", "sedan-red", "", miles: 300), pictures: [:])
-                FriendBinder.shared.add(friend("Test coupe", "coupe-blue", "Second tester", miles: 3_000), pictures: [:])
-                FriendBinder.shared.add(friend("Test rally car", "hatch-yellow", "Tester", miles: 8_000), pictures: [:])
-            }
+            addTestCards()
             later(2) {
                 switch screen {
                 case "swap": garage.navigationController?.pushViewController(SwapViewController(), animated: false)
@@ -73,9 +63,58 @@ enum TestDrive {
                 case "customize": garage.present(UINavigationController(rootViewController: CustomizeGarageViewController()), animated: false)
                 default:
                     guard let entry = FriendBinder.shared.cards.first, let card = entry.card else { return }
-                    garage.navigationController?.pushViewController(CardViewController(entry, card), animated: false)
+                    garage.navigationController?.pushViewController(CardViewController(card, entry), animated: false)
                 }
             }
+        case "crews", "crew", "crew-code", "start-crew", "join-crew":
+            tabs.selectedIndex = 2
+            addTestCards()
+            if GarageStore.shared.cars.isEmpty { GarageStore.shared.add(GarageCar(name: "Test hatch", presetKey: "hatch-blue", createdAtMs: Clock.nowMs)) }
+            let members = [("sedan-red", "First tester"), ("coupe-blue", "Second tester"), ("hatch-yellow", "Third tester"), ("", "Fourth tester")]
+                .enumerated().map { i, one in CrewMember(id: "00000000000\(i)", name: one.1, carKey: one.0.isEmpty ? "" : Crew.carKey(one.0)) }
+            if CrewStore.shared.crews.isEmpty {
+                let mine = CrewStore.shared.start("Night Owls", colorRgb: Crew.colors[3])
+                _ = CrewStore.shared.join(CrewScan(crew: Crew(id: mine.crew.id, name: "", colorRgb: 0, members: members), from: nil))
+            }
+            later(2) {
+                guard let id = CrewStore.shared.crews.first?.crew.id else { return }
+                let other = Crew(id: String(repeating: "0", count: 32), name: "Sunday Drivers", colorRgb: Crew.colors[2], members: members)
+                let page: UIViewController
+                switch screen {
+                case "crews": page = CrewsViewController()
+                case "crew": page = CrewViewController(id)
+                case "crew-code": page = CrewCodeViewController(id)
+                case "start-crew": page = CrewFormViewController()
+                default: page = CrewFormViewController(joining: CrewScan(crew: other, from: members[0].id))
+                }
+                garage.navigationController?.pushViewController(page, animated: false)
+            }
+        case "recolor", "recolor-drive":
+            // Opens every section, changes the color, and looks for screens of the old color that stayed behind.
+            for i in 0..<5 { later(1 + Double(i) * 0.7) { tabs.selectedIndex = i } }
+            weak var oldDrive = tabs.viewControllers?.first
+            weak var oldTabs = tabs
+            later(5) {
+                Preferences.accent = .blue
+                (UIApplication.shared.delegate as? AppDelegate)?.recolor()
+            }
+            later(8) {
+                if oldDrive != nil || oldTabs != nil { fatalError("Kudari kept screens of the old color") }
+                let new = UIApplication.shared.windows.first?.rootViewController as? UITabBarController
+                new?.selectedIndex = screen == "recolor" ? 2 : 0
+            }
+        case "places":
+            // Taps all over the map until one finds a place.
+            later(12) {
+                guard let map = tabs.viewControllers?.first as? DriveMapViewController else { return }
+                for y in stride(from: 90, to: 420, by: 30) {
+                    for x in stride(from: 20, to: 360, by: 30) where map.showPlace(at: CGPoint(x: x, y: y)) { return }
+                }
+                fatalError("Kudari found no place on the map")
+            }
+        case "places-page":
+            tabs.selectedIndex = 4
+            later(1) { (tabs.selectedViewController as? UINavigationController)?.pushViewController(MapPlacesViewController(), animated: false) }
         case "roads":
             tabs.selectedIndex = 2
             later(1) { garage.navigationController?.pushViewController(RoadBookViewController(), animated: false) }
@@ -105,18 +144,42 @@ enum TestDrive {
         case "pick-area":
             tabs.selectedIndex = 4
             later(3) { (tabs.selectedViewController as? UINavigationController)?.pushViewController(PickAreaViewController(), animated: false) }
-        case "share", "share-rally":
+        case "share", "share-rally", "share-foil", "share-holo":
             tabs.selectedIndex = 1
-            Preferences.shareLook = screen == "share" ? ShareLook() : ShareLook(layout: .rally, background: .rally, tint: .gold, isDark: true, showsCar: true, showsDate: true)
+            Preferences.shareLook = screen == "share-rally"
+                ? ShareLook(layout: .rally, background: .rally, tint: .gold, isDark: true, showsCar: true, showsDate: true) : ShareLook()
+            let level = ["share-foil": 25, "share-holo": 50][screen]
             later(3) {
                 TripStore.shared.load(TripStore.shared.summaries.first?.id ?? "") { trip in
-                    guard let trip = trip else { return }
-                    tabs.present(UINavigationController(rootViewController: ShareCardViewController(varied(trip))), animated: false)
+                    let trip = trip ?? winding
+                    tabs.present(UINavigationController(rootViewController: ShareCardViewController(varied(trip), level: level)), animated: false)
                 }
             }
         case "add-car":
             tabs.selectedIndex = 2
             later(2) { garage.present(UINavigationController(rootViewController: AddCarViewController()), animated: false) }
+        case "squish", "squish-done", "squish-edit", "squish-wheels":
+            // The photo is put into the simulator by the test, and isn't part of the app.
+            let photo = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("test-car.jpg")
+            guard let picture = UIImage(contentsOfFile: photo.path) else { return NSLog("Kudari has no test photo") }
+            tabs.selectedIndex = 2
+            later(2) {
+                let add = AddCarViewController()
+                let pages = UINavigationController(rootViewController: add)
+                garage.present(pages, animated: false)
+                later(1) { add.squish(picture) }
+                guard screen != "squish" else { return }
+                later(16) {
+                    guard let squish = pages.topViewController as? SquishViewController else { return }
+                    switch screen {
+                    case "squish-edit": squish.fixCutOut()
+                    case "squish-wheels": squish.fixWheels()
+                    default:
+                        squish.finish()
+                        later(1) { add.save() }
+                    }
+                }
+            }
         case "graph":
             tabs.selectedIndex = 1
             later(2) {
@@ -156,6 +219,11 @@ enum TestDrive {
         case "trips": tabs.selectedIndex = 1
         case "stages": tabs.selectedIndex = 3
         case "settings": tabs.selectedIndex = 4
+        case "guide", "guide-page", "voices":
+            tabs.selectedIndex = 4
+            let page: UIViewController = screen == "guide" ? GuideViewController()
+                : screen == "voices" ? VoicePickerViewController() : GuidePageViewController(GuidePage.all[4])
+            later(1) { (tabs.selectedViewController as? UINavigationController)?.pushViewController(page, animated: false) }
         case "choice":
             tabs.selectedIndex = 4
             later(1) {
@@ -197,6 +265,31 @@ enum TestDrive {
                     try? Data(GpxCodec.gpx(for: trip).utf8).write(to: folder.appendingPathComponent("trip.gpx"))
                 }
             }
+        }
+    }
+
+    /// A made-up drive with many bends, for a picture of it when none was recorded.
+    private static var winding: Trip {
+        var trip = Trip(title: "Test drive", createdAtMs: Clock.nowMs)
+        trip.durationSeconds = 1_500
+        trip.speedSamples = (0..<300).map { SpeedSample(t: $0 * 5, speed: 30, limit: 35, limitKnown: true) }
+        trip.routePoints = (0..<300).map { i in
+            let way = Double(i) / 300
+            return RoutePoint(lat: 30.25 + way * 0.06 + sin(way * 23) * 0.006, lng: -97.75 + sin(way * 9) * 0.02 + sin(way * 31) * 0.005, speed: 30)
+        }
+        return trip
+    }
+
+    /// Three friends' cards in the binder.
+    private static func addTestCards() {
+        guard FriendBinder.shared.cards.isEmpty else { return }
+        for (name, preset, driver, miles) in [
+            ("Test sedan", "sedan-red", "", 300.0), ("Test coupe", "coupe-blue", "Second tester", 3_000), ("Test rally car", "hatch-yellow", "Tester", 8_000)
+        ] {
+            let drive = GarageDrive(id: name, vehicleId: "x", finishedAtMs: 0, distanceMeters: miles * 1609.344, trace: RoadTrace())
+            let car = GarageCar(id: preset, name: name, presetKey: preset, backgroundKey: "rally", createdAtMs: 0)
+            let progress = GarageXp.progressByCar([drive])["x"] ?? GarageProgress()
+            FriendBinder.shared.add(FriendCardCode.encode(FriendCard(car, progress, driver: driver, style: CardStyle(), photo: nil)), pictures: [:])
         }
     }
 

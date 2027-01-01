@@ -4,11 +4,11 @@ import UIKit
 @UIApplicationMain
 final class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
-    private let tabs = FloatingTabController()
-    private let drive = DriveMapViewController()
-    private let trips = TripsViewController()
-    private let garage = GarageViewController()
-    private let stages = StagesViewController()
+    private var tabs = FloatingTabController()
+    private var drive = DriveMapViewController()
+    private var trips = TripsViewController()
+    private var garage = GarageViewController()
+    private var stages = StagesViewController()
 
     func application(
         _ application: UIApplication,
@@ -19,14 +19,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         #endif
         _ = TripStore.shared
         _ = RoadBookStore.shared
-        drive.tabBarItem = UITabBarItem(title: "Drive", image: UIImage(systemName: "location.north.fill"), tag: 0)
-        tabs.viewControllers = [
-            drive,
-            tab(trips, "Trips", "list.bullet"),
-            tab(garage, "Garage", "car.fill"),
-            tab(stages, "Stages", "flag.fill"),
-            tab(SettingsViewController(), "Settings", "gear")
-        ]
+        fillTabs()
         let window = UIWindow(frame: UIScreen.main.bounds)
         window.tintColor = Theme.accent
         window.rootViewController = tabs
@@ -43,6 +36,37 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         TestDrive.run(tabs, trips: trips, garage: garage, stages: stages)
         #endif
         return true
+    }
+
+    private func fillTabs() {
+        drive.tabBarItem = UITabBarItem(title: "Drive", image: UIImage(systemName: "location.north.fill"), tag: 0)
+        tabs.viewControllers = [
+            drive,
+            tab(trips, "Trips", "list.bullet"),
+            tab(garage, "Garage", "car.fill"),
+            tab(stages, "Stages", "flag.fill"),
+            tab(SettingsViewController(), "Settings", "gear")
+        ]
+    }
+
+    /// Makes every screen again in the color that was just picked. Drives, routes and lists live
+    /// outside the screens, so nothing is lost.
+    func recolor(showingPicker: Bool = true) {
+        guard let window = window else { return }
+        let open = tabs.selectedIndex
+        Theme.takeAccent()
+        tabs = FloatingTabController()
+        drive = DriveMapViewController()
+        trips = TripsViewController()
+        garage = GarageViewController()
+        stages = StagesViewController()
+        fillTabs()
+        tabs.selectedIndex = showingPicker ? 4 : open
+        if showingPicker { (tabs.selectedViewController as? UINavigationController)?.pushViewController(SettingsViewController.colorPicker(), animated: false) }
+        UIView.transition(with: window, duration: 0.3, options: .transitionCrossDissolve, animations: {
+            window.tintColor = Theme.accent
+            window.rootViewController = self.tabs
+        })
     }
 
     private func tab(_ root: UIViewController, _ title: String, _ icon: String) -> UIViewController {

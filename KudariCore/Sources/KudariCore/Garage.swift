@@ -214,6 +214,16 @@ public struct RoadTrace: Codable, Equatable {
         }
     }
 
+    /// A few points of a route, enough for a small drawing of it.
+    public static func shape(of route: [RoutePoint], points: Int = 60) -> [Stage.Spot] {
+        guard route.count > 1 else { return [] }
+        let count = min(points, route.count)
+        return (0..<count).map { i in
+            let p = route[i * (route.count - 1) / (count - 1)]
+            return Stage.Spot(lat: p.lat, lng: p.lng)
+        }
+    }
+
     static func metersBetween(_ a: GeoPoint, _ b: GeoPoint) -> Double {
         let north = b.lat - a.lat, east = (b.lng - a.lng) * cos(b.lat * .pi / 180)
         return (north * north + east * east).squareRoot() * metersPerDegree
@@ -266,17 +276,47 @@ public struct RoadTrace: Codable, Equatable {
 public struct GarageCar: Codable, Equatable {
     public let id: String
     public var name: String
-    /// The ready-made car it was made from, such as `hatch-red`, or empty for a photo.
+    /// The ready-made car it was made from, such as `hatch-red`, or empty for the driver's own picture.
     public var presetKey: String
     public var backgroundKey: String
     public let createdAtMs: Int64
+    /// Whether it shows the photo of the real car instead of the chibi one.
+    public var photoFirst: Bool
+    /// Whether friends get that photo with the card. They see a chibi car otherwise.
+    public var sharesPhoto = false
+    /// Which way the driver's own chibi picture faces. The ready-made ones face left.
+    public var artFacesRight = false
 
-    public init(id: String = UUID().uuidString, name: String, presetKey: String, backgroundKey: String = GarageScene.garage.rawValue, createdAtMs: Int64) {
+    public init(
+        id: String = UUID().uuidString, name: String, presetKey: String, backgroundKey: String = GarageScene.garage.rawValue,
+        createdAtMs: Int64, photoFirst: Bool = false
+    ) {
         self.id = id
         self.name = name
         self.presetKey = presetKey
         self.backgroundKey = backgroundKey
         self.createdAtMs = createdAtMs
+        self.photoFirst = photoFirst
+    }
+
+    public init(from decoder: Decoder) throws {
+        let all = try decoder.container(keyedBy: CodingKeys.self)
+        id = try all.decode(String.self, forKey: .id)
+        name = try all.decode(String.self, forKey: .name)
+        presetKey = try all.decode(String.self, forKey: .presetKey)
+        backgroundKey = try all.decode(String.self, forKey: .backgroundKey)
+        createdAtMs = try all.decode(Int64.self, forKey: .createdAtMs)
+        // Before there were own chibi pictures, a car that wasn't ready-made was a photo.
+        photoFirst = try all.decodeIfPresent(Bool.self, forKey: .photoFirst) ?? presetKey.isEmpty
+        sharesPhoto = try all.decodeIfPresent(Bool.self, forKey: .sharesPhoto) ?? false
+        artFacesRight = try all.decodeIfPresent(Bool.self, forKey: .artFacesRight) ?? false
+    }
+
+    /// Car ids name files on the phone, so one from outside has to be plain.
+    static func isPlainId(_ id: String) -> Bool {
+        (1...64).contains(id.utf8.count) && id.utf8.allSatisfy {
+            (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0) || $0 == 45
+        }
     }
 
     public var preset: GaragePreset? { GaragePreset.all.first { $0.key == presetKey } }
@@ -330,6 +370,9 @@ public struct GaragePreset: Equatable {
 
     public var key: String { "\(body.rawValue)-\(paint.rawValue)" }
     public var name: String { "\(paint.label) \(body.label.lowercased())" }
+
+    /// What friends see of a car that only has a photo, until the driver shares it.
+    public static let standIn = GaragePreset(body: .sedan, paint: .blue)
 
     public static let all = Body.allCases.flatMap { body in Paint.allCases.map { GaragePreset(body: body, paint: $0) } }
 }

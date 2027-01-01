@@ -2,7 +2,9 @@ import KudariCore
 import UIKit
 
 enum Theme {
-    static let accent = UIColor(rgb: 0xEA580C)
+    /// The color the driver picked for buttons and everything that is on. Screens take it when they are made.
+    private(set) static var accent = Preferences.accent.color
+    static func takeAccent() { accent = Preferences.accent.color }
     /// Over the limit, delete, stop.
     static let danger = UIColor(rgb: 0xDC2626)
     /// The same for words and numbers on glass, brighter in the dark.
@@ -47,6 +49,20 @@ extension UILabel {
 
     /// Labels on the drive screen are refreshed many times a second, so only real changes count.
     func show(_ new: String?) { if text != new { text = new } }
+}
+
+extension UITextField {
+    /// A field that looks like a row of a list.
+    func style() {
+        font = Theme.bodyFont(size: 17)
+        backgroundColor = Theme.card
+        layer.cornerRadius = 14
+        layer.cornerCurve = .continuous
+        clearButtonMode = .whileEditing
+        leftView = UIView(frame: CGRect(x: 0, y: 0, width: 14, height: 1))
+        leftViewMode = .always
+        heightAnchor.constraint(equalToConstant: 48).isActive = true
+    }
 }
 
 extension UIView {
@@ -245,9 +261,9 @@ final class MapButton: UIButton {
 }
 
 extension UIViewController {
-    func showAlert(_ title: String, _ message: String? = nil) {
+    func showAlert(_ title: String, _ message: String? = nil, then done: (() -> Void)? = nil) {
         let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in done?() })
         present(alert, animated: true)
     }
 

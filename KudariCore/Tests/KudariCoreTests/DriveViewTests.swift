@@ -59,6 +59,29 @@ final class MapLookTests: XCTestCase {
         }
     }
 
+    func testOnlyTheDriveMapHasPlaces() throws {
+        func layers(_ look: MapLook, places: Bool) throws -> [[String: Any]] {
+            let style = look.styleJSON(dark: true, buildings3D: true, places: places)
+            let json = try JSONSerialization.jsonObject(with: Data(style.utf8)) as? [String: Any]
+            return (json?["layers"] as? [[String: Any]] ?? []).filter { ($0["id"] as? String)?.hasPrefix("places-") ?? false }
+        }
+        for look in [MapLook.minimal, .modern, .rally] {
+            XCTAssertTrue(try layers(look, places: false).isEmpty)
+            // Gas is on top, so it finds room first.
+            XCTAssertEqual(try layers(look, places: true).compactMap { $0["id"] as? String }, PlaceKind.allCases.reversed().map { $0.layerId })
+        }
+        XCTAssertTrue(try layers(.satellite, places: true).isEmpty)
+        func textColor(_ look: MapLook) throws -> String {
+            try XCTUnwrap((layers(look, places: true).last?["paint"] as? [String: Any])?["text-color"] as? String)
+        }
+        // Both are dark looks here, and Rally has light names by day too.
+        XCTAssertGreaterThan(MapTheme.brightness(try textColor(.modern)), 0.5)
+        XCTAssertGreaterThan(MapTheme.brightness(try textColor(.rally)), 0.5)
+        XCTAssertFalse(MapLook.rally.styleJSON(dark: false, buildings3D: true).contains("background-pattern"))
+        let gas = try XCTUnwrap(layers(.rally, places: true).last)
+        XCTAssertTrue("\(gas["filter"] ?? "")".contains("charging_station"))
+    }
+
     func testLooksTakeOnTheAppsOrange() {
         XCTAssertEqual(MapTheme.mix("#000000", "#FFFFFF", 0.5), "#808080")
         XCTAssertEqual(MapTheme.mix("#0A0B0C", "#FFFFFF", 0), "#0A0B0C")
@@ -66,5 +89,9 @@ final class MapLookTests: XCTestCase {
         XCTAssertEqual(MapLook.minimal.theme(dark: false)?.ground, MapTheme.light.ground)
         XCTAssertNotEqual(MapLook.minimal.theme(dark: false)?.motorwayFill, MapTheme.light.motorwayFill)
         XCTAssertNotEqual(MapLook.modern.theme(dark: true)?.ground, MapTheme.modernDark.ground)
+    }
+
+    func testLargeNumbersAreGrouped() {
+        XCTAssertEqual([0, 999, 1_000, 113_150, -1_234_567].map(UnitFormatter.count), ["0", "999", "1,000", "113,150", "-1,234,567"])
     }
 }

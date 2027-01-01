@@ -40,11 +40,13 @@ final class SettingsViewController: ListViewController {
             Section(title: "Map", footer: "Turn 3D off if the map stutters.", rows: [
                 choice("Map look", MapLook.allCases, Preferences.mapLook, { $0.label }, { Preferences.mapLook = $0 }),
                 .toggle("3D view while driving", isOn: Preferences.tiltedMap) { Preferences.tiltedMap = $0 },
+                .page("Places on the map", value: places) { MapPlacesViewController() },
                 .page("Offline maps", value: "") { OfflineMapsViewController() },
                 choice("Speed", [SpeedUnit.mph, .kmh], Preferences.unit, { $0.label }, { Preferences.unit = $0 })
             ]),
             Section(title: "Look", rows: [
                 .page("Glass", value: GlassStyle.look.preset?.rawValue.capitalized ?? "Your own") { GlassViewController() },
+                .page("Color", value: Preferences.accent.label) { SettingsViewController.colorPicker() },
                 choice("Light or dark", Appearance.allCases, Preferences.appearance, { $0.label }, { Preferences.appearance = $0 }),
                 choice("Line behind the car", TrailStyle.allCases, Preferences.trailStyle, { $0.label }, { Preferences.trailStyle = $0 })
             ] + (Preferences.trailStyle == .speed ? [] : [
@@ -58,13 +60,19 @@ final class SettingsViewController: ListViewController {
             Section(title: "Voice", rows: [
                 choice("Speaks", VoiceMode.allCases, Preferences.voiceMode, { $0.label }, { Preferences.voiceMode = $0 }),
                 choice("Directions", VoiceStyle.allCases, Preferences.voiceStyle, { $0.label }, { Preferences.voiceStyle = $0 }),
+                .page("Voice", value: VoicePickerViewController.picked) { VoicePickerViewController() },
                 choice("Timing", CalloutTiming.allCases, Preferences.calloutTiming, { $0.label }, { Preferences.calloutTiming = $0 }),
                 .action("Try the voice") { DriveSession.shared.testVoice() }
             ]),
             Section(title: "Stages", footer: "When off, a run that spends 10 seconds over the posted limit finishes without a time.", rows: [
                 .toggle("Time runs over the limit", isOn: Preferences.timeStagesOverLimit) { Preferences.timeStagesOverLimit = $0 }
             ]),
+            Section(title: "Backup", footer: "Drives, cars, friends' cards, stages, places and settings in one file. The Android app reads the drives in it.", rows: [
+                .action("Back up everything") { [weak self] in self?.exportBackup() },
+                .action("Import a backup") { [weak self] in self?.pickBackup() }
+            ]),
             Section(title: "About", footer: "Obey posted signs and real road conditions. Limits, routes and maps can be wrong.", rows: [
+                .page("How Kudari works", value: "") { GuideViewController() },
                 .toggle("Show GPS and frame rate", isOn: Preferences.showTestInfo) { Preferences.showTestInfo = $0 },
                 .action("Licenses and credits") { [weak self] in
                     self?.navigationController?.pushViewController(CreditsViewController(), animated: true)
@@ -72,6 +80,26 @@ final class SettingsViewController: ListViewController {
                 .text("Version", version)
             ])
         ]
+    }
+
+    private var places: String {
+        let count = PlaceKind.allCases.count - Preferences.hiddenPlaces.count
+        return count == 0 ? "None" : count == PlaceKind.allCases.count ? "All" : "\(count)"
+    }
+
+    static func colorPicker() -> UIViewController {
+        let all = AccentColor.allCases
+        let icons = all.map { color in
+            UIGraphicsImageRenderer(size: CGSize(width: 28, height: 28)).image { _ in
+                color.color.setFill()
+                UIBezierPath(ovalIn: CGRect(x: 0, y: 0, width: 28, height: 28)).fill()
+            }.withRenderingMode(.alwaysOriginal)
+        }
+        return ChoiceViewController("Color", all.map { $0.label }, icons: icons, picked: all.firstIndex(of: Preferences.accent)) {
+            guard all[$0] != Preferences.accent, !DriveSession.shared.isDriving else { return }
+            Preferences.accent = all[$0]
+            (UIApplication.shared.delegate as? AppDelegate)?.recolor()
+        }
     }
 
     private var version: String {
@@ -107,8 +135,24 @@ final class SettingsViewController: ListViewController {
             cell.detailTextLabel?.text = value
             cell.selectionStyle = .none
         }
+        if let title = cell.textLabel?.text, let icon = icons[title] {
+            cell.imageView?.image = UIImage.tile(icon.0, icon.1)
+        }
         return cell
     }
+
+    private let icons: [String: (String, UIColor)] = [
+        "Map look": ("map.fill", .systemGreen), "3D view while driving": ("cube.fill", .systemBlue), "Places on the map": ("mappin.and.ellipse", .systemRed), "Offline maps": ("arrow.down.circle.fill", .systemTeal),
+        "Speed": ("speedometer", Theme.accent), "Glass": ("circle.lefthalf.fill", .systemIndigo), "Light or dark": ("moon.fill", .systemPurple),
+        "Color": ("paintbrush.fill", Theme.accent), "Line behind the car": ("scribble", .systemPink), "Line color": ("pencil.tip", .systemOrange),
+        "Start and stop by itself": ("play.fill", .systemGreen), "Warn when over the limit": ("exclamationmark.triangle.fill", .systemRed),
+        "Avoid tolls": ("dollarsign.circle.fill", .systemGray), "Speaks": ("speaker.2.fill", .systemPink),
+        "Voice": ("waveform", .systemPurple), "How Kudari works": ("questionmark.circle.fill", .systemBlue),
+        "Directions": ("arrow.turn.up.right", .systemBlue), "Timing": ("timer", .systemOrange), "Try the voice": ("play.circle.fill", .systemGray),
+        "Time runs over the limit": ("flag.fill", Theme.accent), "Back up everything": ("square.and.arrow.up.fill", .systemBlue),
+        "Import a backup": ("square.and.arrow.down.fill", .systemGreen), "Show GPS and frame rate": ("waveform.path.ecg", .systemGray),
+        "Licenses and credits": ("doc.text.fill", .systemGray), "Version": ("info.circle.fill", .systemGray)
+    ]
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
@@ -116,6 +160,8 @@ final class SettingsViewController: ListViewController {
         case .choice(let title, let value, let options, let pick):
             let list = ChoiceViewController(title, options, picked: options.firstIndex(of: value), pick: pick)
             navigationController?.pushViewController(list, animated: true)
+        case .page("Color", _, _) where DriveSession.shared.isDriving:
+            showAlert("A drive is running", "End it before changing the color.")
         case .page(_, _, let open):
             navigationController?.pushViewController(open(), animated: true)
         case .action(_, let run):
@@ -156,7 +202,7 @@ final class CreditsViewController: UIViewController {
         text.font = Theme.bodyFont(size: 13)
         text.dataDetectorTypes = .link
         text.textContainerInset = UIEdgeInsets(top: 16, left: 12, bottom: 16, right: 12)
-        let files = [("LICENSE", nil), ("MapLibre-BSD", "txt"), ("libwebp-BSD", "txt"), ("Geist-OFL", "txt"), ("SairaCondensed-OFL", "txt")]
+        let files = [("LICENSE", nil), ("MapLibre-BSD", "txt"), ("libwebp-BSD", "txt"), ("MagicTouch-Apache", "txt"), ("Geist-OFL", "txt"), ("SairaCondensed-OFL", "txt")]
         let licenses = files.compactMap { name, type in
             Bundle.main.url(forResource: name, withExtension: type).flatMap { try? String(contentsOf: $0, encoding: .utf8) }
         }

@@ -21,9 +21,15 @@ final class VoiceSpeaker: NSObject, AVSpeechSynthesizerDelegate {
         // A new call replaces one that is still being read: the older one is already late.
         if synthesizer.isSpeaking { synthesizer.stopSpeaking(at: .immediate) }
         let words = AVSpeechUtterance(string: text)
-        words.voice = AVSpeechSynthesisVoice(language: "en-US")
+        words.voice = VoiceSpeaker.pickedVoice ?? AVSpeechSynthesisVoice(language: "en-US")
         words.rate = AVSpeechUtteranceDefaultSpeechRate * (rally ? 1.1 : 1)
         synthesizer.speak(words)
+    }
+
+    /// Nil for the standard voice, also when the picked one was deleted from the iPhone.
+    static var pickedVoice: AVSpeechSynthesisVoice? {
+        let id = Preferences.voiceId
+        return id.isEmpty ? nil : AVSpeechSynthesisVoice(identifier: id)
     }
 
     func stop() { synthesizer.stopSpeaking(at: .immediate) }

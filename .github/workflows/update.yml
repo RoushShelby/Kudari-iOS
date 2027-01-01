@@ -1,0 +1,50 @@
+name: Update test
+
+# Puts this version over the last one that ran on the real iPhone and checks that drives, cars,
+# stages and settings are still there. Runs for commits with [update] in the message.
+on:
+  push:
+    branches: ['claude/**']
+
+concurrency:
+  group: update-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  # Test 3, the version that ran on the iPhone 6s.
+  OLD: eb4d316
+
+jobs:
+  update:
+    name: Update from the old version
+    if: contains(github.event.head_commit.message, '[update]')
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # The Xcode here is too new for iOS 13, which doesn't matter for this.
+      - name: Build both versions for the simulator
+        run: |
+          git worktree add build/old "$OLD"
+          cp scripts/xcodegen.sh build/old/scripts/
+          (cd build/old && scripts/xcodegen.sh)
+          for folder in build/old .; do
+            (cd "$folder" && scripts/build.sh build/sim.log -configuration Debug \
+              -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim \
+              ARCHS=arm64 CODE_SIGNING_ALLOWED=NO IPHONEOS_DEPLOYMENT_TARGET=15.0)
+          done
+      - run: |
+          app=build/sim/Build/Products/Debug-iphonesimulator/Kudari.app
+          scripts/update-test.sh "build/old/$app" "$app" build/update
+      - name: Post the pictures
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete update --cleanup-tag --yes 2>/dev/null || true
+          gh release create update build/update/*.png --prerelease --target "$GITHUB_SHA" --title "Update test pictures" --notes "Only pictures, of ${GITHUB_SHA:0:7} put over ${OLD}."

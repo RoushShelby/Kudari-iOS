@@ -1,0 +1,54 @@
+name: Older iPhone
+
+# The whole simulator test on the oldest iOS that Apple still offers, with the iPhone 6s or another
+# one of its size. It is closer to the iPhone 6s on iOS 13 than the newest iOS is. Runs for commits
+# with [older].
+on:
+  push:
+    branches: ['claude/**']
+
+concurrency:
+  group: older-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  older:
+    name: Oldest iOS there is
+    if: contains(github.event.head_commit.message, '[older]')
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the oldest iOS
+        run: |
+          for version in 15.5 15.4 15.2 15.0 16.0 16.1 16.2 16.4 17.0.1 17.2 17.4 17.5; do
+            if xcodebuild -downloadPlatform iOS -buildVersion "$version"; then break; fi
+          done
+          xcrun simctl list runtimes
+      - name: Build for the simulator
+        run: |
+          scripts/build.sh build/sim.log -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO IPHONEOS_DEPLOYMENT_TARGET=15.0
+      - name: Run it
+        run: |
+          oldest=$(xcrun simctl list runtimes -j | jq -c '[.runtimes[] | select(.isAvailable and .platform == "iOS")] | sort_by(.version | split(".") | map(tonumber)) | .[0]')
+          KUDARI_RUNTIME=$(jq -r .identifier <<<"$oldest")
+          case $(jq -r .version <<<"$oldest") in
+            15.*) KUDARI_DEVICE='iPhone 6s' ;;
+            16.*) KUDARI_DEVICE='iPhone 8' ;;
+            *) KUDARI_DEVICE='iPhone SE (2nd generation)' ;;
+          esac
+          echo "$KUDARI_DEVICE with $KUDARI_RUNTIME"
+          export KUDARI_RUNTIME KUDARI_DEVICE
+          scripts/screenshots.sh build/sim/Build/Products/Debug-iphonesimulator/Kudari.app build/older
+      - name: Post the pictures
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete older --cleanup-tag --yes 2>/dev/null || true
+          gh release create older build/older/*.png --prerelease --target "$GITHUB_SHA" --title "Pictures on an older iOS" --notes "Only pictures, of ${GITHUB_SHA:0:7} on the oldest iOS there is a simulator for. The test car was photographed by stebbi66, CC BY 2.0, https://www.flickr.com/photos/28361207@N08/3679100484."

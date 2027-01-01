@@ -39,6 +39,7 @@ final class RoadBookViewController: UIViewController, UITableViewDataSource, UIT
 
     private let store = RoadBookStore.shared
     private let picker = UISegmentedControl(items: Order.allCases.map { $0.label })
+    private let totals = UIStackView(.vertical, spacing: 0, [])
     private let summary = UILabel.make(Theme.bodyFont(size: 14), .secondaryLabel, lines: 0)
     private let table = UITableView(frame: .zero, style: .insetGrouped)
     private let mapBox = UIView()
@@ -58,7 +59,9 @@ final class RoadBookViewController: UIViewController, UITableViewDataSource, UIT
         table.dataSource = self
         table.delegate = self
         ListStyle.prepare(table)
-        let top = UIStackView(.vertical, spacing: 10, [picker, summary])
+        table.register(RouteCell.self, forCellReuseIdentifier: "road")
+        table.estimatedRowHeight = 84
+        let top = UIStackView(.vertical, spacing: 10, [totals, picker, summary])
         top.isLayoutMarginsRelativeArrangement = true
         top.layoutMargins = UIEdgeInsets(top: 10, left: 16, bottom: 10, right: 16)
         let all = UIStackView(.vertical, spacing: 0, [top, table, mapBox])
@@ -82,10 +85,14 @@ final class RoadBookViewController: UIViewController, UITableViewDataSource, UIT
         case .twistiest: roads = book.roads.sorted { ($0.twistiness, $0.drivenMeters) > ($1.twistiness, $1.drivenMeters) }
         case .mostDriven: roads = book.roads.sorted { ($0.drives, $0.drivenMeters) > ($1.drives, $1.drivenMeters) }
         }
-        var text = "\(RoadText.count(book.roads.count, "road")), \(UnitFormatter.distance(book.newRoadMeters, metric: Preferences.metric)) explored, "
-            + "\(book.count(.touge)) touge"
-        if book.waiting > 0 { text += "\n\(RoadText.count(book.waiting, "drive")) still to look up. This needs internet." }
-        summary.text = text
+        totals.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        totals.addArrangedSubview(StatsRow([
+            (book.roads.count == 1 ? "Road" : "Roads", "\(book.roads.count)"),
+            ("Explored", UnitFormatter.distance(book.newRoadMeters, metric: Preferences.metric)),
+            ("Touge", "\(book.count(.touge))")
+        ]))
+        summary.isHidden = book.waiting == 0
+        summary.text = "\(RoadText.count(book.waiting, "drive")) still to look up. This needs internet."
         table.isHidden = order == .map
         mapBox.isHidden = order != .map
         table.backgroundView = roads.isEmpty
@@ -119,12 +126,12 @@ final class RoadBookViewController: UIViewController, UITableViewDataSource, UIT
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let road = roads[indexPath.row]
-        let cell = tableView.dequeueReusableCell(withIdentifier: "road") ?? RowCell(style: .subtitle, reuseIdentifier: "road")
-        cell.textLabel?.text = road.title
-        cell.detailTextLabel?.text = "\(road.tier.label), \(RoadText.driven(road))" + (road.share.map { ", \(RoadText.share($0).lowercased())" } ?? "")
-        cell.imageView?.image = UIImage(systemName: "circle.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 12))
-        cell.imageView?.tintColor = road.tier.color
-        cell.accessoryType = .disclosureIndicator
+        let cell = tableView.dequeueReusableCell(withIdentifier: "road", for: indexPath)
+        guard let row = cell as? RouteCell else { return cell }
+        row.tile.show(road.driven.map { $0.map { Stage.Spot(lat: $0.lat, lng: $0.lng) } }, road.tier.color)
+        row.title.text = road.title
+        row.detail.text = "\(road.tier.label)\n\(RoadText.driven(road))"
+        row.value.text = road.share.map(RoadText.share)
         return cell
     }
 

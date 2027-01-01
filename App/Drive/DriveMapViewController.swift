@@ -69,7 +69,11 @@ final class DriveMapViewController: UIViewController {
         center.addObserver(self, selector: #selector(showCompleted), name: DriveSession.completed, object: nil)
         center.addObserver(self, selector: #selector(resume), name: UIApplication.didBecomeActiveNotification, object: nil)
         center.addObserver(self, selector: #selector(pause), name: UIApplication.didEnterBackgroundNotification, object: nil)
+        // The first style is ready before the map has a delegate to tell.
+        if let style = mapView.style, !style.layers.isEmpty { styleLoaded(style) }
         refresh()
+        // Made again for a new color, it goes straight to where the phone is.
+        if let fix = session.fix { receive(fix) }
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -105,6 +109,10 @@ final class DriveMapViewController: UIViewController {
             self?.lastTouchMs = Self.nowMs
         })
         mapView.addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(heldMap)))
+        let tap = UITapGestureRecognizer(target: self, action: #selector(tappedMap))
+        // Two taps zoom in.
+        for case let other as UITapGestureRecognizer in mapView.gestureRecognizers ?? [] where other.numberOfTapsRequired > 1 { tap.require(toFail: other) }
+        mapView.addGestureRecognizer(tap)
     }
 
     private func makeSearchButton() -> UIButton {
@@ -205,7 +213,7 @@ final class DriveMapViewController: UIViewController {
     }
 
     private var styleJSON: String {
-        Preferences.mapLook.styleJSON(dark: traitCollection.userInterfaceStyle == .dark, buildings3D: Preferences.tiltedMap, tiles: savedTiles)
+        Preferences.mapLook.styleJSON(dark: traitCollection.userInterfaceStyle == .dark, buildings3D: Preferences.tiltedMap, tiles: savedTiles, places: true)
     }
 
     private var styleKey: String {
@@ -229,6 +237,7 @@ final class DriveMapViewController: UIViewController {
 
     @objc private func refresh() {
         updateStyle()
+        if let style = mapView.style { MapPlaces.show(on: style) }
         if following { tilt(Preferences.tiltedMap) }
         marker.show(GarageStore.shared.showsCarOnMap ? GarageStore.shared.activeCar : nil)
         card.refresh()
@@ -383,6 +392,25 @@ final class DriveMapViewController: UIViewController {
         menu.popoverPresentationController?.sourceView = mapView
         menu.popoverPresentationController?.sourceRect = CGRect(origin: at, size: .zero)
         present(menu, animated: true)
+    }
+
+    /// A gas station, a cafe or another place on the map.
+    @objc private func tappedMap(_ tap: UITapGestureRecognizer) { showPlace(at: tap.location(in: mapView)) }
+
+    /// False when there is no place to go to.
+    @discardableResult
+    func showPlace(at: CGPoint) -> Bool {
+        guard !session.isDriving, let (place, kind) = MapPlaces.place(at: at, on: mapView) else { return false }
+        UISelectionFeedbackGenerator().selectionChanged()
+        let away = session.fix.map { Geo.haversineMeters($0.lat, $0.lng, place.lat, place.lng) }
+            .map { ", \(UnitFormatter.distance($0, metric: Preferences.metric)) away" } ?? ""
+        let menu = UIAlertController(title: place.name, message: kind + away, preferredStyle: .actionSheet)
+        menu.addAction(UIAlertAction(title: "Directions", style: .default) { [weak self] _ in self?.session.go(to: place) })
+        menu.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        menu.popoverPresentationController?.sourceView = mapView
+        menu.popoverPresentationController?.sourceRect = CGRect(origin: at, size: .zero)
+        present(menu, animated: true)
+        return true
     }
 
     private func saveStage(from start: Stage.Spot, to finish: Stage.Spot) {
@@ -554,14 +582,19 @@ extension DriveMapViewController: MLNMapViewDelegate {
         placeMarker()
     }
 
-    func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
+    func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) { styleLoaded(style) }
+
+    private func styleLoaded(_ style: MLNStyle) {
         if style.source(withIdentifier: "rally-scenery") != nil {
             RallyScenery.addPictures(to: style, dark: traitCollection.userInterfaceStyle == .dark)
         }
+        MapPlaces.show(on: style)
         lines.redraw(on: style)
         signs.draw(on: style)
         scenery.styleLoaded(style, route: session.route)
     }
+
+    func mapView(_ mapView: MLNMapView, didFailToLoadImage imageName: String) -> UIImage? { MapPlaces.picture(named: imageName) }
 
     func mapView(_ mapView: MLNMapView, annotationCanShowCallout annotation: MLNAnnotation) -> Bool { true }
 

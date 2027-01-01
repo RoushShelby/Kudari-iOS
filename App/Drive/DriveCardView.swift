@@ -28,6 +28,8 @@ final class DriveCardView: UIView {
     private let gMeter = GMeterView()
     private let road = UILabel.make(Theme.bodyFont(size: 13), .secondaryLabel)
 
+    private var gauges = UIStackView()
+
     private let notice = UILabel.make(Theme.bodyFont(size: 13), .secondaryLabel, lines: 2)
 
     // Drive
@@ -67,7 +69,7 @@ final class DriveCardView: UIView {
 
         sign.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tappedSign)))
         let speedRow = UIStackView(.horizontal, spacing: 6, alignment: .lastBaseline, [speed, unit])
-        let gauges = UIStackView(.horizontal, spacing: 12, alignment: .center, [speedRow, UIView(), sign, gMeter])
+        gauges = UIStackView(.horizontal, spacing: 12, alignment: .center, [speedRow, UIView(), sign, gMeter])
         let buttons = UIStackView(.horizontal, spacing: 10, [start, pause, stop])
         buttons.distribution = .fillEqually
         let all = UIStackView(.vertical, spacing: 8, [planRow, routePicker, gauges, road, stageInfo, infoRow, notice, buttons, testInfo])
@@ -126,6 +128,8 @@ final class DriveCardView: UIView {
         let planning = session.hasPlan && !driving
         hide(planRow, !planning)
         hide(routePicker, !planning || session.routes.count < 2)
+        // Standing still, the route matters and the speed doesn't.
+        hide(gauges, planning && speedMph < 3)
         guard planning else { return }
         planTitle.show(session.destination?.name)
         if let error = session.routeError {
@@ -138,7 +142,7 @@ final class DriveCardView: UIView {
             if route.usesTolls { parts.append("toll road") }
             planDetail.show(parts.joined(separator: ", "))
         }
-        let titles = session.routes.map { TripInfo.timeLeft($0.durationSeconds) }
+        let titles = session.routes.map { "\(TripInfo.timeLeft($0.durationSeconds)), \(TripInfo.distanceLeft($0.distanceMeters, metric: Preferences.metric))" }
         let shown = (0..<routePicker.numberOfSegments).map { routePicker.titleForSegment(at: $0) ?? "" }
         if titles != shown {
             routePicker.removeAllSegments()

@@ -137,6 +137,11 @@ final class RallyScenery {
     static func addPictures(to style: MLNStyle, dark: Bool) {
         style.setImage(dirt(dark), forName: "rally-dirt")
         style.setImage(grass(dark), forName: "rally-grass")
+        // Added only now: a ground that is drawn once before its picture is there stays empty for good in MapLibre 6.27.
+        guard style.layer(withIdentifier: "rally-ground") == nil, let below = style.layer(withIdentifier: "background") else { return }
+        let ground = MLNBackgroundStyleLayer(identifier: "rally-ground")
+        ground.backgroundPattern = NSExpression(forConstantValue: "rally-grass")
+        style.insertLayer(ground, above: below)
     }
 
     private static func dirt(_ dark: Bool) -> UIImage {

@@ -54,7 +54,7 @@ final class BinderViewController: UICollectionViewController, UICollectionViewDe
 
     override func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         let (entry, card) = cards[indexPath.item]
-        navigationController?.pushViewController(CardViewController(entry, card), animated: true)
+        navigationController?.pushViewController(CardViewController(card, entry), animated: true)
     }
 
     private final class Cell: UICollectionViewCell {
@@ -73,10 +73,11 @@ final class BinderViewController: UICollectionViewController, UICollectionViewDe
 
 /// One friend's card, large.
 final class CardViewController: UIViewController {
-    private let entry: BinderCard
+    /// Nil for a card that is only known from a group.
+    private let entry: BinderCard?
     private let card: FriendCard
 
-    init(_ entry: BinderCard, _ card: FriendCard) {
+    init(_ card: FriendCard, _ entry: BinderCard?) {
         self.entry = entry
         self.card = card
         super.init(nibName: nil, bundle: nil)
@@ -89,7 +90,7 @@ final class CardViewController: UIViewController {
         super.viewDidLoad()
         title = card.driver.isEmpty ? "Friend's card" : card.driver
         navigationItem.largeTitleDisplayMode = .never
-        navigationItem.rightBarButtonItem = .round("trash", "Remove this card", self, #selector(remove))
+        if entry != nil { navigationItem.rightBarButtonItem = .round("trash", "Remove this card", self, #selector(remove)) }
         view.backgroundColor = .systemGroupedBackground
         let picture = FriendCardView()
         picture.show(card)
@@ -98,7 +99,9 @@ final class CardViewController: UIViewController {
         func day(_ ms: Int64) -> String { days.string(from: Date(timeIntervalSince1970: Double(ms) / 1000)) }
         let note = UILabel.make(Theme.bodyFont(size: 14), .secondaryLabel, lines: 0)
         note.textAlignment = .center
-        note.text = "First swapped \(day(entry.metAtMs)). Card from \(day(entry.updatedAtMs)).\nSwap again to see how far the car has come."
+        note.text = entry.map {
+            "First swapped \(day($0.metAtMs)). Card from \(day($0.updatedAtMs)).\nSwap again to see how far the car has come."
+        } ?? "This card comes from your group. Swap cards with this driver to keep it in your binder, with their own picture."
         var parts: [UIView] = [picture, note]
         if let social = card.social {
             // Shown and copied, never opened: it came from someone else's phone.

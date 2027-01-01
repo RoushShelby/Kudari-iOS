@@ -319,7 +319,7 @@ private struct CardBackArt {
     )
 }
 
-private extension UIColor {
+extension UIColor {
     private var parts: (CGFloat, CGFloat, CGFloat) {
         var (r, g, b, a): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
         getRed(&r, green: &g, blue: &b, alpha: &a)
@@ -331,6 +331,7 @@ private extension UIColor {
         return 0.299 * r + 0.587 * g + 0.114 * b
     }
 
+    /// This color with a share of another one, from 0 to 1.
     func mixed(with other: UIColor, _ share: CGFloat) -> UIColor {
         let (a, b) = (parts, other.parts)
         return UIColor(red: a.0 + (b.0 - a.0) * share, green: a.1 + (b.1 - a.1) * share, blue: a.2 + (b.2 - a.2) * share, alpha: 1)

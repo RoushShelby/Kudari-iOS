@@ -9,6 +9,8 @@ final class StagesViewController: ListViewController {
         super.viewDidLoad()
         title = "Stages"
         navigationItem.rightBarButtonItem = .round("plus", "New stage", self, #selector(add))
+        tableView.register(RouteCell.self, forCellReuseIdentifier: "stage")
+        tableView.estimatedRowHeight = 84
         NotificationCenter.default.addObserver(self, selector: #selector(reload), name: StageStore.changed, object: nil)
         reload()
     }
@@ -25,12 +27,13 @@ final class StagesViewController: ListViewController {
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let stage = stages[indexPath.row]
-        let cell = tableView.dequeueReusableCell(withIdentifier: "stage") ?? RowCell(style: .subtitle, reuseIdentifier: "stage")
-        cell.textLabel?.text = stage.name
-        cell.detailTextLabel?.text = stage.bestMs.map {
-            "Best \(StageTimer.format($0)), \(stage.runs) \(stage.runs == 1 ? "run" : "runs")"
-        } ?? "Not driven yet"
-        cell.accessoryType = .disclosureIndicator
+        let cell = tableView.dequeueReusableCell(withIdentifier: "stage", for: indexPath)
+        guard let row = cell as? RouteCell else { return cell }
+        let driven = stage.bestTrace.map { Stage.Spot(lat: $0.lat, lng: $0.lng) }
+        row.tile.show(driven.count > 1 ? driven : [stage.start, stage.finish])
+        row.title.text = stage.name
+        row.detail.text = stage.bestMs == nil ? "Not driven yet" : "\(stage.runs) \(stage.runs == 1 ? "run" : "runs"), best time"
+        row.value.text = stage.bestMs.map(StageTimer.format)
         return cell
     }
 
