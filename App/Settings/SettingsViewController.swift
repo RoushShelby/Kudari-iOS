@@ -40,6 +40,7 @@ final class SettingsViewController: ListViewController {
             Section(title: "Map", footer: "Turn 3D off if the map stutters.", rows: [
                 choice("Map look", MapLook.allCases, Preferences.mapLook, { $0.label }, { Preferences.mapLook = $0 }),
                 .toggle("3D view while driving", isOn: Preferences.tiltedMap) { Preferences.tiltedMap = $0 },
+                .page("Places on the map", value: places) { MapPlacesViewController() },
                 .page("Offline maps", value: "") { OfflineMapsViewController() },
                 choice("Speed", [SpeedUnit.mph, .kmh], Preferences.unit, { $0.label }, { Preferences.unit = $0 })
             ]),
@@ -79,6 +80,11 @@ final class SettingsViewController: ListViewController {
                 .text("Version", version)
             ])
         ]
+    }
+
+    private var places: String {
+        let count = PlaceKind.allCases.count - Preferences.hiddenPlaces.count
+        return count == 0 ? "None" : count == PlaceKind.allCases.count ? "All" : "\(count)"
     }
 
     static func colorPicker() -> UIViewController {
@@ -136,7 +142,7 @@ final class SettingsViewController: ListViewController {
     }
 
     private let icons: [String: (String, UIColor)] = [
-        "Map look": ("map.fill", .systemGreen), "3D view while driving": ("cube.fill", .systemBlue), "Offline maps": ("arrow.down.circle.fill", .systemTeal),
+        "Map look": ("map.fill", .systemGreen), "3D view while driving": ("cube.fill", .systemBlue), "Places on the map": ("mappin.and.ellipse", .systemRed), "Offline maps": ("arrow.down.circle.fill", .systemTeal),
         "Speed": ("speedometer", Theme.accent), "Glass": ("circle.lefthalf.fill", .systemIndigo), "Light or dark": ("moon.fill", .systemPurple),
         "Color": ("paintbrush.fill", Theme.accent), "Line behind the car": ("scribble", .systemPink), "Line color": ("pencil.tip", .systemOrange),
         "Start and stop by itself": ("play.fill", .systemGreen), "Warn when over the limit": ("exclamationmark.triangle.fill", .systemRed),

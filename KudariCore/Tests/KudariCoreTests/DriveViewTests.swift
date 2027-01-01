@@ -59,6 +59,22 @@ final class MapLookTests: XCTestCase {
         }
     }
 
+    func testOnlyTheDriveMapHasPlaces() throws {
+        func layers(_ look: MapLook, places: Bool) throws -> [[String: Any]] {
+            let style = look.styleJSON(dark: true, buildings3D: true, places: places)
+            let json = try JSONSerialization.jsonObject(with: Data(style.utf8)) as? [String: Any]
+            return (json?["layers"] as? [[String: Any]] ?? []).filter { ($0["id"] as? String)?.hasPrefix("places-") ?? false }
+        }
+        for look in [MapLook.minimal, .modern, .rally] {
+            XCTAssertTrue(try layers(look, places: false).isEmpty)
+            // Gas is on top, so it finds room first.
+            XCTAssertEqual(try layers(look, places: true).compactMap { $0["id"] as? String }, PlaceKind.allCases.reversed().map { $0.layerId })
+        }
+        XCTAssertTrue(try layers(.satellite, places: true).isEmpty)
+        let gas = try XCTUnwrap(layers(.rally, places: true).last)
+        XCTAssertTrue("\(gas["filter"] ?? "")".contains("charging_station"))
+    }
+
     func testLooksTakeOnTheAppsOrange() {
         XCTAssertEqual(MapTheme.mix("#000000", "#FFFFFF", 0.5), "#808080")
         XCTAssertEqual(MapTheme.mix("#0A0B0C", "#FFFFFF", 0), "#0A0B0C")

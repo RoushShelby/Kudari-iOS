@@ -103,6 +103,18 @@ enum TestDrive {
                 let new = UIApplication.shared.windows.first?.rootViewController as? UITabBarController
                 new?.selectedIndex = screen == "recolor" ? 2 : 0
             }
+        case "places":
+            // Taps all over the map until one finds a place.
+            later(12) {
+                guard let map = tabs.viewControllers?.first as? DriveMapViewController else { return }
+                for y in stride(from: 90, to: 420, by: 30) {
+                    for x in stride(from: 20, to: 360, by: 30) where map.showPlace(at: CGPoint(x: x, y: y)) { return }
+                }
+                fatalError("Kudari found no place on the map")
+            }
+        case "places-page":
+            tabs.selectedIndex = 4
+            later(1) { (tabs.selectedViewController as? UINavigationController)?.pushViewController(MapPlacesViewController(), animated: false) }
         case "roads":
             tabs.selectedIndex = 2
             later(1) { garage.navigationController?.pushViewController(RoadBookViewController(), animated: false) }

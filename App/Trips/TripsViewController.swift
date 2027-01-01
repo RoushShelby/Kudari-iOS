@@ -163,7 +163,11 @@ extension UIViewController {
             if result.alreadyHere > 0 { lines.append("\(result.alreadyHere) already on this phone.") }
             if result.unreadable > 0 { lines.append("\(result.unreadable) couldn't be read.") }
             lines += result.phone?.restore(withSettings: wasEmpty) ?? []
-            self?.showAlert("Backup imported", lines.joined(separator: "\n"))
+            // The screens take the color from the backup once the message is closed.
+            let isOtherColor = Preferences.accent.color != Theme.accent
+            self?.showAlert("Backup imported", lines.joined(separator: "\n")) {
+                if isOtherColor { (UIApplication.shared.delegate as? AppDelegate)?.recolor(showingPicker: false) }
+            }
         }
     }
 

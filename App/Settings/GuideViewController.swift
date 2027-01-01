@@ -14,6 +14,7 @@ struct GuidePage {
         GuidePage(title: "The map", blurb: "Look around, pick a look", icon: "map.fill", color: .systemGreen, points: [
             ("Look around", "by dragging the map. The arrow button brings it back to your car."),
             ("Zoom", "with a pinch, or turn the map with two fingers."),
+            ("Tap a place", "such as a gas station or a cafe to get directions there. Settings picks which ones show."),
             ("Hold a finger on the map", "to drive there or to start a rally stage."),
             ("Change the look", "in Settings, under Map look. Rally turns the map into a 3D rally world."),
             ("No internet in the car?", "Save the map of an area on Wi-Fi first, in Settings, under Offline maps.")

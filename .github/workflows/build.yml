@@ -82,11 +82,16 @@ jobs:
             --notes "Build ${{ github.run_number }} of ${SHA:0:7}. It compiles, but hasn't run in the simulator yet."
 
   simulator:
-    name: Simulator test
+    name: Simulator test, ${{ matrix.part }}
     needs: install-file
     # Only runs the app, so any Apple silicon Mac will do.
     runs-on: macos-26
-    timeout-minutes: 40
+    timeout-minutes: 30
+    # The parts run at the same time, each in its own new simulator.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [drives, garage, looks]
     steps:
       - uses: actions/checkout@v4
 
@@ -99,28 +104,47 @@ jobs:
       - name: Run it in the simulator on a moving test drive
         run: |
           tar -C build -xzf build/simulator-app.tgz
-          scripts/screenshots.sh build/Kudari.app build/screens
+          scripts/screenshots.sh build/Kudari.app build/screens ${{ matrix.part }}
 
-      - name: Keep the pictures of a failed run
-        if: failure()
+      - name: Keep the pictures, also of a failed run
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: screens
+          name: screens-${{ matrix.part }}
           path: |
             build/screens
             ~/Library/Logs/DiagnosticReports/Kudari*
           if-no-files-found: ignore
 
+  post:
+    name: Post the install file
+    # Only after every part of the simulator test passed.
+    needs: simulator
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: apps
+          path: build
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: screens-*
+          path: build/screens
+
       # A pre-release per pull request, replaced by each new build.
-      - name: Post the install file
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+      - name: Post it with the pictures
         env:
+          GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event_name == 'pull_request' && format('pr{0}-test', github.event.pull_request.number) || format('build-{0}', github.run_number) }}
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           gh release delete "$TAG" --cleanup-tag --yes 2>/dev/null || true
           gh release delete "${TAG%-test}-untested" --cleanup-tag --yes 2>/dev/null || true
-          gh release create "$TAG" build/Kudari.ipa build/screens/* \
+          find build/screens -type f \( -name '*.png' -o -name '*.gpx' \) -print0 | sort -z > build/pictures
+          test "$(tr -cd '\0' < build/pictures | wc -c)" -ge 50
+          xargs -0 -a build/pictures gh release create "$TAG" build/Kudari.ipa \
             --prerelease --target "$SHA" --title "Kudari for iPhone, $TAG" \
             --notes "Build ${{ github.run_number }} of ${SHA:0:7}, for a jailbroken iPhone with AppSync Unified. The test car in the pictures was photographed by stebbi66, CC BY 2.0, https://www.flickr.com/photos/28361207@N08/3679100484."

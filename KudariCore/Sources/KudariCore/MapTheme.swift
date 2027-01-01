@@ -21,8 +21,12 @@ public enum MapLook: String, CaseIterable {
     /// The map style. Only Modern has 3D buildings, as on Android. `tiles` is the tile address of a
     /// saved area, nil for the newest map from the internet. Rally in 3D has sources for `RallyWorld`,
     /// and needs the pictures `rally-dirt` and `rally-grass`.
-    public func styleJSON(dark: Bool, buildings3D: Bool = false, tiles: String? = nil) -> String {
-        theme(dark: dark)?.styleJSON(buildings3D: buildings3D && self == .modern, tiles: tiles, rally3D: buildings3D && self == .rally) ?? MapLook.satelliteJSON
+    /// `places` adds the layers of every `PlaceKind`, which need a picture each.
+    public func styleJSON(dark: Bool, buildings3D: Bool = false, tiles: String? = nil, places: Bool = false) -> String {
+        theme(dark: dark)?.styleJSON(
+            buildings3D: buildings3D && self == .modern, tiles: tiles, rally3D: buildings3D && self == .rally,
+            places: places, isDark: dark
+        ) ?? MapLook.satelliteJSON
     }
 
     /// The colors, touched up with Kudari's orange as much as the Android app does for each look.
@@ -218,7 +222,7 @@ public struct MapTheme: Equatable {
     }
 
     /// The full MapLibre style document for this theme.
-    public func styleJSON(buildings3D: Bool = false, tiles: String? = nil, rally3D: Bool = false) -> String {
+    public func styleJSON(buildings3D: Bool = false, tiles: String? = nil, rally3D: Bool = false, places: Bool = false, isDark: Bool = false) -> String {
         // Raised blocks read a touch lighter than flat ones, so walls and roofs separate.
         let raised = MapTheme.mix(buildingFill, buildingRim, 0.55)
         let buildings = buildings3D ? """
@@ -274,6 +278,7 @@ public struct MapTheme: Equatable {
             \(buildings)
             \(rally3D ? MapTheme.rallyWorld : "")
 
+            \(places ? PlaceKind.layers(halo: labelHalo, isDark: isDark) : "")
             { "id": "road-label", "type": "symbol", "source": "openmaptiles", "source-layer": "transportation_name", "minzoom": 13,
               "filter": ["has", "name"],
               "layout": {

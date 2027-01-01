@@ -261,9 +261,9 @@ final class MapButton: UIButton {
 }
 
 extension UIViewController {
-    func showAlert(_ title: String, _ message: String? = nil) {
+    func showAlert(_ title: String, _ message: String? = nil, then done: (() -> Void)? = nil) {
         let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in done?() })
         present(alert, animated: true)
     }
 

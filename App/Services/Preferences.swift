@@ -189,6 +189,12 @@ enum Preferences {
         set { set(newValue.map { $0.rawValue }, "hiddenGarageParts") }
     }
 
+    /// Kinds of places that don't show on the map.
+    static var hiddenPlaces: Set<PlaceKind> {
+        get { Set((store.stringArray(forKey: "hiddenPlaces") ?? []).compactMap(PlaceKind.init(rawValue:))) }
+        set { set(newValue.map { $0.rawValue }, "hiddenPlaces") }
+    }
+
     static var trailStyle: TrailStyle {
         get { choice("trailStyle", .neon) }
         set { set(newValue.rawValue, "trailStyle") }
@@ -255,7 +261,7 @@ enum Preferences {
     private static let backedUp = [
         "speedUnit", "mapLook", "tiltedMap", "shareLook", "driverName", "cardStyle", "garageOrder", "hiddenGarageParts", "trailStyle",
         "trailColor", "accent", "appearance", "voiceMode", "voiceStyle", "calloutTiming", "autoDrive", "avoidTolls", "speedAlert", "timeStagesOverLimit",
-        "glassLook", "voiceId"
+        "glassLook", "voiceId", "hiddenPlaces"
     ]
 
     static var backup: Data? {

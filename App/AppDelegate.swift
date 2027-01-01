@@ -51,8 +51,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
     /// Makes every screen again in the color that was just picked. Drives, routes and lists live
     /// outside the screens, so nothing is lost.
-    func recolor() {
+    func recolor(showingPicker: Bool = true) {
         guard let window = window else { return }
+        let open = tabs.selectedIndex
         Theme.takeAccent()
         tabs = FloatingTabController()
         drive = DriveMapViewController()
@@ -60,8 +61,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         garage = GarageViewController()
         stages = StagesViewController()
         fillTabs()
-        tabs.selectedIndex = 4
-        (tabs.selectedViewController as? UINavigationController)?.pushViewController(SettingsViewController.colorPicker(), animated: false)
+        tabs.selectedIndex = showingPicker ? 4 : open
+        if showingPicker { (tabs.selectedViewController as? UINavigationController)?.pushViewController(SettingsViewController.colorPicker(), animated: false) }
         UIView.transition(with: window, duration: 0.3, options: .transitionCrossDissolve, animations: {
             window.tintColor = Theme.accent
             window.rootViewController = self.tabs
