@@ -70,6 +70,8 @@ final class DriveMapViewController: UIViewController {
         center.addObserver(self, selector: #selector(resume), name: UIApplication.didBecomeActiveNotification, object: nil)
         center.addObserver(self, selector: #selector(pause), name: UIApplication.didEnterBackgroundNotification, object: nil)
         refresh()
+        // Made again for a new color, it goes straight to where the phone is.
+        if let fix = session.fix { receive(fix) }
     }
 
     override func viewWillAppear(_ animated: Bool) {
