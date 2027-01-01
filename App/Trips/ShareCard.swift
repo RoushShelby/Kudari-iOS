@@ -48,6 +48,8 @@ struct ShareLook: Codable, Equatable {
     var isDark = true
     var showsCar = false
     var showsDate = true
+    /// Nil for the shiniest one the car has unlocked.
+    var finish: CardFinish?
 }
 
 /// A picture of a drive to send to friends: the shape of the route and its numbers. It has no map
@@ -59,11 +61,12 @@ struct ShareCard {
     let look: ShareLook
     /// The picture of the car that was driven, when it is to be shown.
     let car: UIImage?
+    var finish = CardFinish.plain
 
     private var accent: UIColor { look.tint.color(dark: look.isDark) }
     private var ink: UIColor { look.isDark ? .white : UIColor(rgb: 0x09090B) }
     /// Small words need to stand out more on a picture.
-    private var quiet: UIColor { look.background.picture == nil ? UIColor(rgb: look.isDark ? 0xA1A1AA : 0x52525B) : ink.withAlphaComponent(0.85) }
+    private var quiet: UIColor { look.background.picture == nil && finish != .holo ? UIColor(rgb: look.isDark ? 0xA1A1AA : 0x52525B) : ink.withAlphaComponent(0.85) }
     private var paper: UIColor { UIColor(rgb: look.isDark ? 0x09090B : 0xFAFAFA) }
 
     func image() -> UIImage {
@@ -105,6 +108,49 @@ struct ShareCard {
             block(stats[0], at: CGPoint(x: 72, y: 480), valueSize: 220)
             columns([stats[1], stats[2], stats[3]], top: 1090)
         }
+        if finish != .plain { drawFinish() }
+    }
+
+    private static let rainbow: [UIColor] = [0xFF3D81, 0xFFB03A, 0xE9FF4D, 0x3DFFA2, 0x3DC8FF, 0x8A5CFF, 0xFF3D81].map { UIColor(rgb: $0) }
+
+    /// A shiny frame, and light (foil) or a rainbow (holofoil) over the whole card.
+    private func drawFinish() {
+        guard let context = UIGraphicsGetCurrentContext() else { return }
+        let all = CGRect(origin: .zero, size: ShareCard.size), w = all.width, h = all.height
+        func sweep(_ colors: [UIColor], from: CGPoint, to: CGPoint) {
+            guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors.map { $0.cgColor } as CFArray, locations: nil) else { return }
+            context.drawLinearGradient(gradient, start: from, end: to, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+        }
+        // Light can't be added to a white card, so there the finish is a tint instead.
+        let none: UIColor = look.isDark ? .black : .white, lit: UIColor = look.isDark ? .white : .black
+        context.saveGState()
+        context.setBlendMode(look.isDark ? .screen : .multiply)
+        if finish == .holo {
+            let tints = ShareCard.rainbow.map { none.mixed(with: $0, look.isDark ? 0.18 : 0.24) }
+            // The rainbow runs across the card two and a half times.
+            sweep(tints + tints.dropFirst() + tints.dropFirst(), from: .zero, to: CGPoint(x: w * 2.25, y: h * 1.65))
+        }
+        let reach = CGPoint(x: w * 0.95, y: h * 0.45), corner = CGPoint(x: w * 0.45 - reach.x / 2, y: h * 0.3 - reach.y / 2)
+        sweep(CardShine.stops.map { none.mixed(with: lit, CGFloat(CardShine.light($0) * CardShine.sheen(finish))) },
+              from: corner, to: CGPoint(x: corner.x + reach.x, y: corner.y + reach.y))
+        context.restoreGState()
+        // White flecks don't show on a white card.
+        if look.isDark {
+            for fleck in CardShine.flecks {
+                let x = CGFloat(fleck.x) * w, y = CGFloat(fleck.y) * h
+                let across = ((x - corner.x) * reach.x + (y - corner.y) * reach.y) / (reach.x * reach.x + reach.y * reach.y)
+                let alpha = CardShine.light(Double(across)) * fleck.sparkle * (0.4 + fleck.size * 0.55)
+                guard alpha > 0.02 else { continue }
+                let r = w / 300 * CGFloat(0.3 + fleck.size * 0.5)
+                UIColor(white: 1, alpha: CGFloat(alpha)).setFill()
+                context.fillEllipse(in: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r))
+            }
+        }
+        context.addRect(all)
+        context.addRect(all.insetBy(dx: 14, dy: 14))
+        context.clip(using: .evenOdd)
+        let shine = accent.mixed(with: .white, 0.65), shade = accent.mixed(with: .black, 0.35)
+        sweep(finish == .holo ? ShareCard.rainbow : [accent, shine, shade, accent, shine, accent, shade], from: .zero, to: CGPoint(x: w, y: h))
     }
 
     private func columns(_ stats: [(name: String, value: String)], top: CGFloat) {
@@ -201,12 +247,19 @@ final class ShareCardViewController: UIViewController {
     private let themes = UISegmentedControl(items: ["Dark", "Light"])
     private let dateSwitch = UISwitch()
     private let carSwitch = UISwitch()
+    /// The finishes the car that was driven has unlocked.
+    private let unlocked: [CardFinish]
+    private lazy var finishes = UISegmentedControl(items: unlocked.map { $0.label })
     private var swatches: [UIButton] = []
 
-    init(_ trip: Trip) {
+    /// The level of the car that was driven decides how shiny the picture can be.
+    init(_ trip: Trip, level: Int? = nil) {
         self.trip = trip
         let store = GarageStore.shared
-        car = store.cars.first { $0.id == trip.vehicleId }.flatMap { store.picture(of: $0) }
+        let driven = store.cars.first { $0.id == trip.vehicleId }
+        car = driven.flatMap { store.picture(of: $0) }
+        let reached = level ?? driven.map { store.progress(of: $0).level } ?? 1
+        unlocked = CardFinish.allCases.filter { $0.fromLevel <= reached }
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -227,7 +280,9 @@ final class ShareCardViewController: UIViewController {
         layouts.selectedSegmentIndex = ShareLook.Layout.allCases.firstIndex(of: look.layout) ?? 0
         backgrounds.selectedSegmentIndex = ShareLook.Background.allCases.firstIndex(of: look.background) ?? 0
         themes.selectedSegmentIndex = look.isDark ? 0 : 1
-        for picker in [layouts, backgrounds, themes] { picker.addTarget(self, action: #selector(changed), for: .valueChanged) }
+        finishes.selectedSegmentIndex = unlocked.firstIndex(of: finish) ?? 0
+        finishes.accessibilityLabel = "Finish"
+        for picker in [layouts, backgrounds, themes, finishes] { picker.addTarget(self, action: #selector(changed), for: .valueChanged) }
         dateSwitch.isOn = look.showsDate
         carSwitch.isOn = look.showsCar
         for item in [dateSwitch, carSwitch] {
@@ -247,6 +302,7 @@ final class ShareCardViewController: UIViewController {
         colors.distribution = .equalSpacing
 
         var rows: [UIView] = [layouts, backgrounds, themes, colors, row("Date", dateSwitch)]
+        if unlocked.count > 1 { rows.insert(finishes, at: 3) }
         if car != nil { rows.append(row("Your car", carSwitch)) }
         let options = UIStackView(.vertical, spacing: 14, rows)
         let shareButton = ActionButton("Share", icon: "square.and.arrow.up") { [weak self] in
@@ -283,7 +339,9 @@ final class ShareCardViewController: UIViewController {
         return UIStackView(.horizontal, spacing: 8, alignment: .center, [label, control])
     }
 
-    private var card: ShareCard { ShareCard(trip: trip, look: look, car: look.showsCar ? car : nil) }
+    /// The picked finish, or the best one when none is picked or the picked one isn't unlocked.
+    private var finish: CardFinish { look.finish.flatMap { unlocked.contains($0) ? $0 : nil } ?? unlocked.last ?? .plain }
+    private var card: ShareCard { ShareCard(trip: trip, look: look, car: look.showsCar ? car : nil, finish: finish) }
 
     private func redraw() {
         preview.image = card.image()
@@ -298,6 +356,9 @@ final class ShareCardViewController: UIViewController {
         look.layout = ShareLook.Layout.allCases[layouts.selectedSegmentIndex]
         look.background = ShareLook.Background.allCases[backgrounds.selectedSegmentIndex]
         look.isDark = themes.selectedSegmentIndex == 0
+        let picked = unlocked[finishes.selectedSegmentIndex]
+        // The best one stays unpicked, so the next unlocked finish shows by itself.
+        if unlocked.count > 1, picked != finish { look.finish = picked == unlocked.last ? nil : picked }
         look.showsDate = dateSwitch.isOn
         look.showsCar = carSwitch.isOn
         redraw()

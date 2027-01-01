@@ -120,7 +120,7 @@ private final class CardShineView: UIView {
             if finish == .holo {
                 colors = [0xFB7185, 0xFBBF24, 0x4ADE80, 0x38BDF8, 0xC084FC].map { UIColor(rgb: $0).withAlphaComponent(0.2) }
             } else {
-                colors = [UIColor.white.withAlphaComponent(0), UIColor.white.withAlphaComponent(0.22), UIColor.white.withAlphaComponent(0)]
+                colors = CardShine.stops.map { UIColor.white.withAlphaComponent(CGFloat(CardShine.light($0) * 0.24)) }
             }
             light.colors = colors.map { $0.cgColor }
         }

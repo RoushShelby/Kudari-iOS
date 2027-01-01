@@ -118,13 +118,15 @@ enum TestDrive {
         case "pick-area":
             tabs.selectedIndex = 4
             later(3) { (tabs.selectedViewController as? UINavigationController)?.pushViewController(PickAreaViewController(), animated: false) }
-        case "share", "share-rally":
+        case "share", "share-rally", "share-foil", "share-holo":
             tabs.selectedIndex = 1
-            Preferences.shareLook = screen == "share" ? ShareLook() : ShareLook(layout: .rally, background: .rally, tint: .gold, isDark: true, showsCar: true, showsDate: true)
+            Preferences.shareLook = screen == "share-rally"
+                ? ShareLook(layout: .rally, background: .rally, tint: .gold, isDark: true, showsCar: true, showsDate: true) : ShareLook()
+            let level = ["share-foil": 25, "share-holo": 50][screen]
             later(3) {
                 TripStore.shared.load(TripStore.shared.summaries.first?.id ?? "") { trip in
-                    guard let trip = trip else { return }
-                    tabs.present(UINavigationController(rootViewController: ShareCardViewController(varied(trip))), animated: false)
+                    let trip = trip ?? winding
+                    tabs.present(UINavigationController(rootViewController: ShareCardViewController(varied(trip), level: level)), animated: false)
                 }
             }
         case "add-car":
@@ -238,6 +240,18 @@ enum TestDrive {
                 }
             }
         }
+    }
+
+    /// A made-up drive with many bends, for a picture of it when none was recorded.
+    private static var winding: Trip {
+        var trip = Trip(title: "Test drive", createdAtMs: Clock.nowMs)
+        trip.durationSeconds = 1_500
+        trip.speedSamples = (0..<300).map { SpeedSample(t: $0 * 5, speed: 30, limit: 35, limitKnown: true) }
+        trip.routePoints = (0..<300).map { i in
+            let way = Double(i) / 300
+            return RoutePoint(lat: 30.25 + way * 0.06 + sin(way * 23) * 0.006, lng: -97.75 + sin(way * 9) * 0.02 + sin(way * 31) * 0.005, speed: 30)
+        }
+        return trip
     }
 
     /// Three friends' cards in the binder.

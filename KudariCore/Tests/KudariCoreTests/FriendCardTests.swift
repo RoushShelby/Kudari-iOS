@@ -123,4 +123,15 @@ final class FriendCardTests: XCTestCase {
         XCTAssertEqual(binder[0].updatedAtMs, 3)
         XCTAssertEqual(binder[0].card?.xp, progress.xp)
     }
+
+    func testTheLightOnFoilFadesAtItsEdges() {
+        XCTAssertEqual(CardShine.light(0), 0)
+        XCTAssertEqual(CardShine.light(0.5), 1, accuracy: 1e-9)
+        XCTAssertEqual(CardShine.light(7), 0)
+        XCTAssertEqual(CardShine.sheen(.plain), 0)
+        XCTAssertEqual(CardShine.flecks.count, 900)
+        XCTAssertTrue(CardShine.flecks.allSatisfy { fleck in [fleck.x, fleck.y, fleck.size, fleck.sparkle].allSatisfy { (0...1).contains($0) } })
+        // Spread over the whole card, not in lines.
+        for quarter in 0..<4 { XCTAssertTrue((180...270).contains(CardShine.flecks.filter { Int($0.x * 2) + Int($0.y * 2) * 2 == quarter }.count)) }
+    }
 }

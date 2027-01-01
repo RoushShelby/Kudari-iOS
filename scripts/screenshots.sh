@@ -74,6 +74,8 @@ show offline 30 19-offline-maps
 show pick-area 12 20-pick-area
 show share 7 21-share
 show share-rally 7 22-share-rally
+show share-foil 7 54-share-foil
+show share-holo 7 55-share-holo
 show setup 5 23-setup
 show swap 6 24-swap
 show binder 6 25-binder

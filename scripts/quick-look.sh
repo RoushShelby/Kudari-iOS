@@ -1,8 +1,10 @@
 #!/bin/bash
-# Takes a few pictures of what is being worked on. Usage: quick-look.sh Kudari.app output-folder
+# Takes pictures of what is being worked on. Usage: quick-look.sh Kudari.app output-folder [screen ...]
+# Without screens, it takes the ones of everything that is new.
 set -euo pipefail
 app=$1
 out=$2
+shift 2
 id=com.kudari.ios
 mkdir -p "$out"
 device=$(xcrun simctl create kudari-look 'iPhone SE (3rd generation)')
@@ -18,6 +20,14 @@ show() {
   sleep "$2"
   xcrun simctl io "$device" screenshot "$out/$3.png"
 }
+if [ $# -gt 0 ]; then
+  n=0
+  for screen in "$@"; do
+    n=$((n + 1))
+    show "$screen" 9 "$n-$screen"
+  done
+  exit
+fi
 show add-car 14 1-add-car
 xcrun simctl io "$device" recordVideo --codec h264 "$out/squish.mp4" &
 film=$!
@@ -35,6 +45,8 @@ show crew-code 8 10-crew-code
 show start-crew 6 11-start-crew
 show join-crew 6 11-join-crew
 show trips 8 11-trips
+show share-foil 8 16-share-foil
+show share-holo 8 16-share-holo
 show settings 6 12-settings
 show guide 6 13-guide
 show guide-page 6 14-guide-page
