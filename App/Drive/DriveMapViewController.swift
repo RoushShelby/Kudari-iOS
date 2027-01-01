@@ -402,7 +402,7 @@ final class DriveMapViewController: UIViewController {
         UISelectionFeedbackGenerator().selectionChanged()
         let away = session.fix.map { Geo.haversineMeters($0.lat, $0.lng, place.lat, place.lng) }
             .map { ", \(UnitFormatter.distance($0, metric: Preferences.metric)) away" } ?? ""
-        let menu = UIAlertController(title: place.name, message: kind.label + away, preferredStyle: .actionSheet)
+        let menu = UIAlertController(title: place.name, message: kind + away, preferredStyle: .actionSheet)
         menu.addAction(UIAlertAction(title: "Directions", style: .default) { [weak self] _ in self?.session.go(to: place) })
         menu.addAction(UIAlertAction(title: "Cancel", style: .cancel))
         menu.popoverPresentationController?.sourceView = mapView
@@ -584,12 +584,13 @@ extension DriveMapViewController: MLNMapViewDelegate {
         if style.source(withIdentifier: "rally-scenery") != nil {
             RallyScenery.addPictures(to: style, dark: traitCollection.userInterfaceStyle == .dark)
         }
-        MapPlaces.addPictures(to: style)
         MapPlaces.show(on: style)
         lines.redraw(on: style)
         signs.draw(on: style)
         scenery.styleLoaded(style, route: session.route)
     }
+
+    func mapView(_ mapView: MLNMapView, didFailToLoadImage imageName: String) -> UIImage? { MapPlaces.picture(named: imageName) }
 
     func mapView(_ mapView: MLNMapView, annotationCanShowCallout annotation: MLNAnnotation) -> Bool { true }
 

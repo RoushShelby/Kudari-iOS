@@ -4,8 +4,9 @@ import UIKit
 
 /// The gas stations, cafes and other places on the drive map.
 enum MapPlaces {
-    static func addPictures(to style: MLNStyle) {
-        for kind in PlaceKind.allCases { style.setImage(picture(kind), forName: kind.layerId) }
+    /// The dot that a map layer asks for, which has the layer's name.
+    static func picture(named name: String) -> UIImage? {
+        PlaceKind.allCases.first { $0.layerId == name }.map { picture($0) }
     }
 
     /// Shows only the kinds the driver wants to see.
@@ -17,25 +18,26 @@ enum MapPlaces {
         }
     }
 
-    /// The place closest to a finger, if there is one under it.
-    static func place(at point: CGPoint, on map: MLNMapView) -> (Place, PlaceKind)? {
+    /// The place closest to a finger and what it is, if there is one under it.
+    static func place(at point: CGPoint, on map: MLNMapView) -> (Place, String)? {
         let finger = CGRect(x: point.x - 22, y: point.y - 22, width: 44, height: 44)
-        var best: (place: Place, kind: PlaceKind, distance: CGFloat)?
+        var best: (place: Place, kind: String, distance: CGFloat)?
         for kind in PlaceKind.allCases {
             for feature in map.visibleFeatures(in: finger, styleLayerIdentifiers: [kind.layerId]) {
                 guard let text = (feature.attribute(forKey: "name:latin") ?? feature.attribute(forKey: "name")) as? String else { continue }
                 let name = Trip.plainText(text, max: 100), spot = feature.coordinate
                 let on = map.convert(spot, toPointTo: map), distance = hypot(on.x - point.x, on.y - point.y)
                 if !name.isEmpty, distance < best?.distance ?? .infinity {
-                    best = (Place(name: name, lat: spot.latitude, lng: spot.longitude), kind, distance)
+                    let charges = ["class", "subclass"].contains { feature.attribute(forKey: $0) as? String == "charging_station" }
+                    best = (Place(name: name, lat: spot.latitude, lng: spot.longitude), charges ? "Charging" : kind.label, distance)
                 }
             }
         }
         return best.map { ($0.place, $0.kind) }
     }
 
-    /// A white symbol on a round dot with a white rim. Apple's own symbols have no fuel pump or
-    /// fork before iOS 14, so those two are drawn here.
+    /// A white symbol on a round dot with a white rim. Apple's own symbols have no fuel pump,
+    /// fork or cross before iOS 14, so those are drawn here.
     static func picture(_ kind: PlaceKind, side: CGFloat = 24) -> UIImage {
         UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { context in
             UIColor.white.setFill()
@@ -84,8 +86,11 @@ enum MapPlaces {
                 blade.addLine(to: CGPoint(x: 15.6, y: 12.8))
                 blade.close()
                 blade.fill()
-            case .parts, .shopping, .health:
-                let name = kind == .parts ? "wrench.fill" : kind == .shopping ? "cart.fill" : "cross.fill"
+            case .health:
+                UIBezierPath(roundedRect: CGRect(x: 10, y: 6.5, width: 4, height: 11), cornerRadius: 0.8).fill()
+                UIBezierPath(roundedRect: CGRect(x: 6.5, y: 10, width: 11, height: 4), cornerRadius: 0.8).fill()
+            case .parts, .shopping:
+                let name = kind == .parts ? "wrench.fill" : "cart.fill"
                 let setup = UIImage.SymbolConfiguration(pointSize: 11, weight: .bold)
                 guard let symbol = UIImage(systemName: name, withConfiguration: setup)?.withTintColor(.white, renderingMode: .alwaysOriginal) else { return }
                 let fit = min(1, 12.5 / max(symbol.size.width, symbol.size.height))
